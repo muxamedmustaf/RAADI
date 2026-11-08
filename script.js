@@ -1,11 +1,37 @@
-document.addEventListener('DOMContentLoaded', () => {
+// استدعاء وتكوين اتصال Supabase السحابي من إعدادات مشروعك
+const SUPABASE_URL = 'https://[project-ref].supabase.co'; // تم ربطه من إعدادات ملف supabase.js لديك
+const SUPABASE_ANON_KEY = 'your-anon-key-here'; // المفتاح العام الخاص بمشروعك
+const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+const SECRET_KEY = "raadi2026"; // مفتاح حماية رابط القبول السريع عبر واتساب
+
+document.addEventListener('DOMContentLoaded', async () => {
     const addListingForm = document.getElementById('addListingForm');
     const imageInput = document.getElementById('listingImages');
     const previewContainer = document.getElementById('imagePreviewContainer');
     
     let uploadedImagesBase64 = [];
 
-    // معالجة ومعاينة الصور المتعددة محلياً
+    // 1. معالجة رابط القبول السريع عبر واتساب (يعمل من أي هاتف للمشرف)
+    const urlParams = new URLSearchParams(window.location.search);
+    const approveId = urlParams.get('approve_id');
+    const adminSecret = urlParams.get('key');
+
+    if (approveId && adminSecret === SECRET_KEY) {
+        const { error } = await supabaseClient
+            .from('listings')
+            .update({ status: 'approved', paid: true })
+            .eq('id', approveId);
+
+        if (!error) {
+            alert('✅ تم قبول الإعلان وتأكيد الدفع بنجاح! الإعلان منشور الآن لجميع الزوار.');
+        } else {
+            alert('❌ حدث خطأ أثناء تفعيل الإعلان: ' + error.message);
+        }
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
+
+    // 2. معالجة وضغط الصور المتعددة لرفعها بسلاسة للسحابة
     if (imageInput) {
         imageInput.addEventListener('change', (e) => {
             const files = e.target.files;
@@ -15,14 +41,27 @@ document.addEventListener('DOMContentLoaded', () => {
             if (files.length > 0) {
                 Array.from(files).forEach(file => {
                     const reader = new FileReader();
-                    reader.onload = (uploadEvent) => {
-                        const base64String = uploadEvent.target.result;
-                        uploadedImagesBase64.push(base64String);
+                    reader.onload = (event) => {
+                        const imgObj = new Image();
+                        imgObj.onload = () => {
+                            const canvas = document.createElement('canvas');
+                            const MAX_WIDTH = 800;
+                            const scale = MAX_WIDTH / imgObj.width;
+                            canvas.width = imgObj.width > MAX_WIDTH ? MAX_WIDTH : imgObj.width;
+                            canvas.height = imgObj.width > MAX_WIDTH ? imgObj.height * scale : imgObj.height;
 
-                        const img = document.createElement('img');
-                        img.src = base64String;
-                        img.style.cssText = 'width: 80px; height: 80px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc;';
-                        previewContainer.appendChild(img);
+                            const ctx = canvas.getContext('2d');
+                            ctx.drawImage(imgObj, 0, 0, canvas.width, canvas.height);
+                            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+                            
+                            uploadedImagesBase64.push(compressedBase64);
+
+                            const previewImg = document.createElement('img');
+                            previewImg.src = compressedBase64;
+                            previewImg.style.cssText = 'width: 80px; height: 80px; object-fit: cover; border-radius: 4px; border: 1px solid #ccc;';
+                            previewContainer.appendChild(previewImg);
+                        };
+                        imgObj.src = event.target.result;
                     };
                     reader.readAsDataURL(file);
                 });
@@ -30,60 +69,93 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // حفظ تفاصيل الإعلان
+    // 3. إرسال الإعلان للسحابة وتوجيه المستخدم لواتساب الإدارة مع رابط القبول
     if (addListingForm) {
-        addListingForm.addEventListener('submit', (e) => {
+        addListingForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const submitBtn = addListingForm.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري رفع الإعلان...';
             
             const title = document.getElementById('title').value;
             const category = document.getElementById('category').value;
             const price = document.getElementById('price').value;
-            const location = document.getElementById('location').value;
+            const city = document.getElementById('city').value.trim();
+            const village = document.getElementById('village').value.trim();
             const description = document.getElementById('description').value;
             const sellerWhatsapp = document.getElementById('sellerWhatsapp').value;
 
-            const newListing = {
-                id: Date.now(),
-                title,
-                category,
-                price,
-                location,
-                description,
-                images: uploadedImagesBase64,
-                sellerWhatsapp
-            };
+            const listingId = Date.now();
 
-            let listings = JSON.parse(localStorage.getItem('raadiListings')) || [];
-            listings.push(newListing);
-            localStorage.setItem('raadiListings', JSON.stringify(listings));
+            const { error } = await supabaseClient
+                .from('listings')
+                .insert([{
+                    id: listingId,
+                    title,
+                    category,
+                    price,
+                    city,
+                    village,
+                    location: `${village} - ${city}`,
+                    description,
+                    images: uploadedImagesBase64,
+                    seller_whatsapp: sellerWhatsapp,
+                    status: 'pending',
+                    paid: false
+                }]);
 
-            alert('تم نشر الإعلان بنجاح!');
-            window.location.href = 'index.html';
+            if (error) {
+                alert('حدث خطأ أثناء حفظ الإعلان: ' + error.message);
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'نشر الإعلان الآن';
+                return;
+            }
+
+            const adminPhone = "252907941910";
+            const siteBaseUrl = window.location.origin + "/index.html";
+            const approveUrl = `${siteBaseUrl}?approve_id=${listingId}&key=${SECRET_KEY}`;
+
+            const message = `السلام عليكم إدارة منصة راضي، طلب نشر إعلان جديد:\n\n` +
+                            `📌 العنوان: ${title}\n` +
+                            `📂 القسم: ${category}\n` +
+                            `💰 السعر: ${price}\n` +
+                            `📍 الموقع: ${village} (${city})\n` +
+                            `📱 واتساب البائع: ${sellerWhatsapp}\n\n` +
+                            `--------------------------\n` +
+                            `✅ للقبول والنشر الفوري بعد استلام الرسوم، اضغط الرابط التالي:\n` +
+                            `${approveUrl}\n` +
+                            `--------------------------\n` +
+                            `أرفق هنا صورة أو رسالة تحويل الرسوم:`;
+
+            const whatsappUrl = `https://wa.me/${adminPhone}?text=${encodeURIComponent(message)}`;
+            
+            alert('تم رفع إعلانك بنجاح! سيتم توجيهك إلى واتساب لإرسال إثبات الدفع وتفعيل الإعلان.');
+            window.location.href = whatsappUrl;
         });
     }
 
-    // عرض الإعلانات وتفعيل البحث والتصفية في الصفحة الرئيسية
+    // 4. عرض الإعلانات المقبولة وتفعيل البحث بالقرية والمواصفات في الصفحة الرئيسية
     const listingsContainer = document.getElementById('listingsContainer');
     const searchKeywordInput = document.getElementById('searchKeyword');
-    const searchLocationInput = document.getElementById('searchLocation');
+    const searchVillageInput = document.getElementById('searchVillage');
     const searchCategorySelect = document.getElementById('searchCategory');
+    let cachedApprovedListings = [];
 
     function renderListings(listingsToRender) {
         if (!listingsContainer) return;
 
         if (listingsToRender.length === 0) {
-            listingsContainer.innerHTML = '<p style="text-align: center; padding: 20px; background: white; border-radius: 8px;">لا توجد إعلانات مطابقة لبحثك حالياً.</p>';
+            listingsContainer.innerHTML = '<p style="text-align: center; padding: 20px; background: white; border-radius: 8px;">لا توجد إعلانات نشطة مطابقة لبحثك في هذه المنطقة حالياً.</p>';
             return;
         }
 
         listingsContainer.innerHTML = '';
-        // عرض الأحدث أولاً
-        listingsToRender.slice().reverse().forEach(listing => {
+        listingsToRender.forEach(listing => {
             const card = document.createElement('div');
             card.className = 'listing-item';
             card.style.cssText = 'border: 1px solid #ddd; padding: 15px; margin-bottom: 15px; border-radius: 8px; background: #fff; box-shadow: 0 2px 4px rgba(0,0,0,0.02);';
             
-            const cleanPhone = listing.sellerWhatsapp ? listing.sellerWhatsapp.replace(/[^0-9]/g, '') : '';
+            const cleanPhone = listing.seller_whatsapp ? listing.seller_whatsapp.replace(/[^0-9]/g, '') : '';
             const firstImg = listing.images && listing.images.length > 0 ? listing.images[0] : '';
 
             card.innerHTML = `
@@ -100,19 +172,36 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    function populateLocationsList(listings) {
+        const datalist = document.getElementById('availableVillages');
+        if (!datalist) return;
+        const locationsSet = new Set();
+        listings.forEach(item => {
+            if (item.village) locationsSet.add(item.village.trim());
+            if (item.city) locationsSet.add(item.city.trim());
+        });
+        datalist.innerHTML = '';
+        locationsSet.forEach(loc => {
+            const option = document.createElement('option');
+            option.value = loc;
+            datalist.appendChild(option);
+        });
+    }
+
     function filterListings() {
-        const allListings = JSON.parse(localStorage.getItem('raadiListings')) || [];
         const keyword = searchKeywordInput ? searchKeywordInput.value.trim().toLowerCase() : '';
-        const location = searchLocationInput ? searchLocationInput.value.trim().toLowerCase() : '';
+        const villageQuery = searchVillageInput ? searchVillageInput.value.trim().toLowerCase() : '';
         const category = searchCategorySelect ? searchCategorySelect.value : 'all';
 
-        const filtered = allListings.filter(item => {
+        const filtered = cachedApprovedListings.filter(item => {
             const matchKeyword = !keyword || 
                 (item.title && item.title.toLowerCase().includes(keyword)) || 
                 (item.description && item.description.toLowerCase().includes(keyword));
             
-            const matchLocation = !location || 
-                (item.location && item.location.toLowerCase().includes(location));
+            const matchLocation = !villageQuery || 
+                (item.village && item.village.toLowerCase().includes(villageQuery)) ||
+                (item.city && item.city.toLowerCase().includes(villageQuery)) ||
+                (item.location && item.location.toLowerCase().includes(villageQuery));
             
             const matchCategory = category === 'all' || item.category === category;
 
@@ -123,12 +212,24 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (listingsContainer) {
-        // التحميل الأولي لجميع الإعلانات
-        filterListings();
+        listingsContainer.innerHTML = '<p style="text-align: center; padding: 20px;">جاري تحميل الإعلانات من السحابة...</p>';
+        
+        const { data, error } = await supabaseClient
+            .from('listings')
+            .select('*')
+            .eq('status', 'approved')
+            .order('id', { ascending: false });
 
-        // الاستماع الفوري للكتابة أو تغيير القسم
+        if (!error && data) {
+            cachedApprovedListings = data;
+            populateLocationsList(cachedApprovedListings);
+            renderListings(cachedApprovedListings);
+        } else {
+            listingsContainer.innerHTML = '<p style="text-align: center; color: red;">تعذر الاتصال بقاعدة البيانات السحابية.</p>';
+        }
+
         if (searchKeywordInput) searchKeywordInput.addEventListener('input', filterListings);
-        if (searchLocationInput) searchLocationInput.addEventListener('input', filterListings);
+        if (searchVillageInput) searchVillageInput.addEventListener('input', filterListings);
         if (searchCategorySelect) searchCategorySelect.addEventListener('change', filterListings);
     }
 });

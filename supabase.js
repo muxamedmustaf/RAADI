@@ -1,15 +1,26 @@
-// إعداد والاتصال بقاعدة بيانات Supabase (في حال استخدامها في المشروع لاحقاً)
-// يرجى استبدال القيم أدناه ببيانات مشروعك الفعلية على Supabase عند الربط السحابي
+// إعداد والاتصال بقاعدة بيانات Supabase
 
-const SUPABASE_URL = 'YOUR_SUPABASE_URL';
-const SUPABASE_ANON_KEY = 'YOUR_SUPABASE_ANON_KEY';
+const SUPABASE_URL =
+    'https://lkrvrvxegtogewhxjlzv.supabase.co';
 
-// مثال على تهيئة عميل Supabase (إذا تم تحميل مكتبة Supabase JS في المشروع)
+const SUPABASE_ANON_KEY =
+    'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4';
+
+// تهيئة اتصال Supabase
 let supabaseClient = null;
+let raadiDB = null;
 
 if (window.supabase) {
-    supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
-    console.log('تم تهيئة اتصال Supabase بنجاح.');
+    supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_ANON_KEY
+    );
+
+    // اسم الاتصال المستخدم في ملفات RAADI
+    raadiDB = supabaseClient;
+
+    console.log('RAADI Supabase connected successfully.');
+
 } else {
-    console.log('مكتبة Supabase غير محملة حالياً، يتم الاعتماد على التخزين المحلي LocalStorage.');
+    console.error('Supabase library is not loaded.');
 }

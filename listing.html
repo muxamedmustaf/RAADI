@@ -3,307 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>تفاصيل الإعلان | RAADI</title>
-
-    <style>
-        * {
-            box-sizing: border-box;
-        }
-
-        body {
-            margin: 0;
-            font-family: Tahoma, Arial, sans-serif;
-            background: #f4f6f8;
-            color: #222;
-        }
-
-        header {
-            background: #087b55;
-            color: white;
-            padding: 18px;
-            text-align: center;
-        }
-
-        header h1 {
-            margin: 0;
-        }
-
-        .page {
-            max-width: 850px;
-            margin: 25px auto;
-            padding: 15px;
-        }
-
-        .listing-card {
-            background: white;
-            border-radius: 15px;
-            overflow: hidden;
-            box-shadow: 0 3px 15px #00000012;
-        }
-
-        .gallery {
-            position: relative;
-            background: #e9eef1;
-            padding: 12px;
-        }
-
-        .main-image-box {
-            height: 430px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #e9eef1;
-            border-radius: 12px;
-            overflow: hidden;
-        }
-
-        #listing-image {
-            width: 100%;
-            height: 100%;
-            object-fit: contain;
-            cursor: zoom-in;
-        }
-
-        .gallery-button {
-            position: absolute;
-            top: 45%;
-            width: 42px;
-            height: 42px;
-            border: none;
-            border-radius: 50%;
-            background: #ffffffdd;
-            color: #087b55;
-            font-size: 25px;
-            cursor: pointer;
-            z-index: 2;
-        }
-
-        #previous-image {
-            right: 20px;
-        }
-
-        #next-image {
-            left: 20px;
-        }
-
-        .gallery-count {
-            text-align: center;
-            color: #64748b;
-            font-size: 13px;
-            padding-top: 8px;
-        }
-
-        .thumbnails {
-            display: flex;
-            gap: 10px;
-            overflow-x: auto;
-            padding: 12px 0 3px;
-        }
-
-        .thumbnail {
-            width: 75px;
-            height: 65px;
-            flex: 0 0 75px;
-            object-fit: cover;
-            border: 2px solid transparent;
-            border-radius: 8px;
-            cursor: pointer;
-        }
-
-        .thumbnail.active {
-            border-color: #087b55;
-        }
-
-        .listing-content {
-            padding: 22px;
-        }
-
-        #listing-title {
-            font-size: 25px;
-            margin: 0 0 15px;
-        }
-
-        #listing-price {
-            color: #087b55;
-            font-size: 24px;
-            font-weight: bold;
-            margin: 15px 0;
-        }
-
-        .listing-city {
-            color: #666;
-            margin: 12px 0;
-        }
-
-        .description-title {
-            margin-top: 25px;
-            font-size: 19px;
-        }
-
-        #listing-description {
-            line-height: 1.9;
-            white-space: pre-wrap;
-            color: #444;
-        }
-
-        .back-button {
-            display: inline-block;
-            margin-top: 20px;
-            padding: 12px 25px;
-            background: #087b55;
-            color: white;
-            text-decoration: none;
-            border-radius: 8px;
-        }
-
-        /* نافذة تكبير الصورة */
-
-        .image-modal {
-            display: none;
-            position: fixed;
-            inset: 0;
-            z-index: 9999;
-            background: #000000f2;
-            align-items: center;
-            justify-content: center;
-            touch-action: none;
-        }
-
-        .image-modal.open {
-            display: flex;
-        }
-
-        #modal-image {
-            max-width: 95%;
-            max-height: 85%;
-            object-fit: contain;
-            transform-origin: center;
-            user-select: none;
-            -webkit-user-drag: none;
-        }
-
-        .modal-close {
-            position: absolute;
-            top: 15px;
-            right: 20px;
-            color: white;
-            background: transparent;
-            border: none;
-            font-size: 38px;
-            cursor: pointer;
-        }
-
-        .modal-controls {
-            position: absolute;
-            bottom: 25px;
-            display: flex;
-            gap: 15px;
-        }
-
-        .modal-controls button {
-            width: 45px;
-            height: 45px;
-            border: none;
-            border-radius: 50%;
-            font-size: 23px;
-            background: white;
-            color: #087b55;
-            cursor: pointer;
-        }
-
-        @media (max-width: 600px) {
-            .page {
-                margin: 12px auto;
-                padding: 10px;
-            }
-
-            .main-image-box {
-                height: 300px;
-            }
-
-            #listing-title {
-                font-size: 21px;
-            }
-
-            .listing-content {
-                padding: 16px;
-            }
-        }
-    </style>
+    <title>تفاصيل الإعلان - راضي</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="listing.css">
 </head>
-
 <body>
-
-<header>
-    <h1>RAADI</h1>
-    <p>تفاصيل الإعلان</p>
-</header>
-
-<main class="page">
-
-    <div id="listing-details-container">
-
-        <div class="listing-card">
-
-            <div class="gallery">
-
-                <div class="main-image-box">
-                    <img id="listing-image" src="" alt="صورة الإعلان">
-                </div>
-
-                <button id="previous-image" class="gallery-button" type="button">›</button>
-                <button id="next-image" class="gallery-button" type="button">‹</button>
-
-                <div id="gallery-count" class="gallery-count"></div>
-
-                <div id="listing-thumbnails" class="thumbnails"></div>
-
-            </div>
-
-            <div class="listing-content">
-
-                <h2 id="listing-title">جاري تحميل الإعلان...</h2>
-
-                <div id="listing-price"></div>
-
-                <div class="listing-city">
-                    المدينة: <span id="listing-city"></span>
-                </div>
-
-                <h3 class="description-title">وصف الإعلان</h3>
-
-                <p id="listing-description"></p>
-
-                <a href="index.html" class="back-button">
-                    العودة إلى الصفحة الرئيسية
-                </a>
-
-            </div>
-
+    <header>
+        <div class="container">
+            <h1>منصة راضي</h1>
+            <nav>
+                <a href="index.html">الرئيسية</a>
+                <a href="add-listing.html">إضافة إعلان</a>
+            </nav>
         </div>
+    </header>
 
-    </div>
+    <main class="container">
+        <div id="listingDetails" class="listing-card">
+            <h2 id="listingTitle">عنوان الإعلان</h2>
+            <p id="listingDescription">وصف الإعلان سيظهر هنا...</p>
+            
+            <!-- أزرار التواصل عبر واتساب -->
+            <div class="whatsapp-contact-section" style="margin-top: 25px;">
+                <!-- زر التواصل مع البائع (يتم تحديثه برمجياً برقم البائع) -->
+                <a id="contactSellerBtn" href="#" target="_blank" style="display: inline-block; background-color: #25D366; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold; margin-bottom: 10px;">
+                    💬 التواصل مع البائع عبر واتساب
+                </a>
+                <br>
+                <!-- زر التواصل الثابت مع مدير المنصة -->
+                <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                    🛠️ التواصل مع إدارة المنصة (+252907941910)
+                </a>
+            </div>
+        </div>
+    </main>
 
-</main>
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 منصة راضي. جميع الحقوق محفوظة.</p>
+        </div>
+    </footer>
 
-<!-- نافذة عرض الصورة الكبيرة -->
-
-<div id="image-modal" class="image-modal">
-
-    <button id="modal-close" class="modal-close" type="button">×</button>
-
-    <img id="modal-image" alt="الصورة المكبرة">
-
-    <div class="modal-controls">
-        <button id="zoom-out" type="button">−</button>
-        <button id="zoom-in" type="button">+</button>
-    </div>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="supabase.js"></script>
-<script src="listing.js"></script>
-
+    <script src="listing.js"></script>
 </body>
 </html>

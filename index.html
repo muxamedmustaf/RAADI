@@ -1,15 +1,21 @@
+
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة راضي الإعلانية</title>
+
+    <title>منصة RAADI الإعلانية</title>
+
     <link rel="stylesheet" href="style.css">
 </head>
+
 <body>
+
     <header>
         <div class="container">
-            <h1>منصة راضي</h1>
+            <h1>منصة RAADI</h1>
+
             <nav>
                 <a href="index.html">الرئيسية</a>
                 <a href="add-listing.html">إضافة إعلان</a>
@@ -18,60 +24,109 @@
     </header>
 
     <main class="container">
+
         <section class="hero">
-            <h2>مرحباً بك في منصة راضي للإعلانات</h2>
-            <p>تصفح أحدث الإعلانات أو أضف إعلانك بسهولة تامة.</p>
-            <a href="add-listing.html" class="btn">أضف إعلانك الآن</a>
-        </section>
+            <h2>مرحباً بك في منصة RAADI</h2>
+            <p>تصفح أحدث الإعلانات أو أضف إعلانك بسهولة.</p>
 
-        <!-- قسم البحث والتصفية للمشترين -->
-        <section class="search-section" style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-            <h3 style="margin-bottom: 15px; color: #007bff;">🔍 ابحث عن إعلان</h3>
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
-                <div>
-                    <label for="searchKeyword" style="display: block; margin-bottom: 5px; font-weight: bold;">اسم السلعة أو كلمة مفتاحية:</label>
-                    <input type="text" id="searchKeyword" placeholder="ابحث بالاسم أو الوصف..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
-                </div>
-                <div>
-                    <label for="searchLocation" style="display: block; margin-bottom: 5px; font-weight: bold;">المدينة / الموقع:</label>
-                    <input type="text" id="searchLocation" placeholder="مثال: Gaalkacyo، قالوكان..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
-                </div>
-                <div>
-                    <label for="searchCategory" style="display: block; margin-bottom: 5px; font-weight: bold;">القسم:</label>
-                    <select id="searchCategory" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
-                        <option value="all">جميع الأقسام</option>
-                        <option value="vehicles">سيارات ومركبات</option>
-                        <option value="realestate">عقارات</option>
-                        <option value="electronics">إلكترونيات وأجهزة</option>
-                        <option value="services">خدمات وأعمال</option>
-                        <option value="other">أخرى</option>
-                    </select>
-                </div>
-            </div>
-        </section>
-
-        <section class="listings-section">
-            <h3 style="margin-bottom: 15px;">أحدث الإعلانات</h3>
-            <div id="listingsContainer" class="listings-grid">
-                <!-- سيتم تعبئة الإعلانات برمجياً هنا -->
-            </div>
-        </section>
-
-        <!-- قسم التواصل مع مدير المنصة -->
-        <section class="admin-contact" style="margin-top: 30px; padding: 15px; background: #e8f5e9; border-radius: 8px; text-align: center;">
-            <p style="margin-bottom: 10px; font-weight: bold;">هل تحتاج إلى مساعدة أو استفسار من الإدارة؟</p>
-            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
-                🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
+            <a href="add-listing.html" class="btn">
+                أضف إعلانك الآن
             </a>
         </section>
+
+        <!-- البحث والتصفية -->
+
+        <section class="search-section">
+
+            <h3>🔍 ابحث عن إعلان</h3>
+
+            <div>
+                <label for="searchKeyword">اسم السلعة:</label>
+                <input
+                    type="text"
+                    id="searchKeyword"
+                    placeholder="ابحث بالاسم أو الوصف..."
+                >
+            </div>
+
+            <div>
+                <label for="searchLocation">المدينة أو الموقع:</label>
+                <input
+                    type="text"
+                    id="searchLocation"
+                    placeholder="مثال: Bosaso"
+                >
+            </div>
+
+            <div>
+                <label for="searchCategory">القسم:</label>
+
+                <select id="searchCategory">
+                    <option value="all">جميع الأقسام</option>
+                    <option value="vehicles">سيارات ومركبات</option>
+                    <option value="realestate">عقارات وأراضٍ</option>
+                    <option value="electronics">إلكترونيات وأجهزة</option>
+                    <option value="services">خدمات وأعمال</option>
+                    <option value="other">أخرى</option>
+                </select>
+            </div>
+
+        </section>
+
+        <!-- الإعلانات -->
+
+        <section class="listings-section">
+
+            <h3>أحدث الإعلانات</h3>
+
+            <div
+                id="listings-container"
+                class="listings-grid"
+            >
+                جاري تحميل الإعلانات...
+            </div>
+
+        </section>
+
+        <!-- التواصل مع الإدارة -->
+
+        <section class="admin-contact">
+
+            <p>
+                هل تحتاج إلى مساعدة أو استفسار؟
+            </p>
+
+            <a
+                href="https://wa.me/252907941910"
+                target="_blank"
+                rel="noopener"
+            >
+                تواصل مع إدارة RAADI عبر واتساب
+            </a>
+
+        </section>
+
     </main>
 
     <footer>
         <div class="container">
-            <p>&copy; 2026 منصة راضي. جميع الحقوق محفوظة.</p>
+            <p>
+                © 2026 منصة RAADI. جميع الحقوق محفوظة.
+            </p>
         </div>
     </footer>
 
+    <!-- تحميل مكتبة Supabase أولاً -->
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+    <!-- الاتصال بقاعدة البيانات -->
+
+    <script src="supabase.js"></script>
+
+    <!-- تشغيل واجهة الإعلانات -->
+
     <script src="script.js"></script>
+
 </body>
 </html>

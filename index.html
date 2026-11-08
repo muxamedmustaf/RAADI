@@ -24,19 +24,45 @@
             <a href="add-listing.html" class="btn">أضف إعلانك الآن</a>
         </section>
 
-        <!-- قسم التواصل مع مدير المنصة -->
-        <section class="admin-contact" style="margin-top: 30px; padding: 15px; background: #e8f5e9; border-radius: 5px; text-align: center;">
-            <p>هل تحتاج إلى مساعدة أو استفسار من الإدارة؟</p>
-            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
-                🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
-            </a>
+        <!-- قسم البحث والتصفية للمشترين -->
+        <section class="search-section" style="background: white; padding: 20px; border-radius: 8px; margin-bottom: 25px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
+            <h3 style="margin-bottom: 15px; color: #007bff;">🔍 ابحث عن إعلان</h3>
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+                <div>
+                    <label for="searchKeyword" style="display: block; margin-bottom: 5px; font-weight: bold;">اسم السلعة أو كلمة مفتاحية:</label>
+                    <input type="text" id="searchKeyword" placeholder="ابحث بالاسم أو الوصف..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
+                </div>
+                <div>
+                    <label for="searchLocation" style="display: block; margin-bottom: 5px; font-weight: bold;">المدينة / الموقع:</label>
+                    <input type="text" id="searchLocation" placeholder="مثال: Gaalkacyo، قالوكان..." style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
+                </div>
+                <div>
+                    <label for="searchCategory" style="display: block; margin-bottom: 5px; font-weight: bold;">القسم:</label>
+                    <select id="searchCategory" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 15px;">
+                        <option value="all">جميع الأقسام</option>
+                        <option value="vehicles">سيارات ومركبات</option>
+                        <option value="realestate">عقارات</option>
+                        <option value="electronics">إلكترونيات وأجهزة</option>
+                        <option value="services">خدمات وأعمال</option>
+                        <option value="other">أخرى</option>
+                    </select>
+                </div>
+            </div>
         </section>
 
         <section class="listings-section">
-            <h3>أحدث الإعلانات</h3>
+            <h3 style="margin-bottom: 15px;">أحدث الإعلانات</h3>
             <div id="listingsContainer" class="listings-grid">
                 <!-- سيتم تعبئة الإعلانات برمجياً هنا -->
             </div>
+        </section>
+
+        <!-- قسم التواصل مع مدير المنصة -->
+        <section class="admin-contact" style="margin-top: 30px; padding: 15px; background: #e8f5e9; border-radius: 8px; text-align: center;">
+            <p style="margin-bottom: 10px; font-weight: bold;">هل تحتاج إلى مساعدة أو استفسار من الإدارة؟</p>
+            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
+                🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
+            </a>
         </section>
     </main>
 

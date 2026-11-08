@@ -20,18 +20,47 @@
     <main class="container">
         <div class="hero" style="padding: 20px; margin-bottom: 20px;">
             <h2>إضافة إعلان جديد</h2>
-            <p>قم بملء البيانات أدناه لنشر إعلانك بكل سهولة</p>
+            <p>أضف تفاصيل إعلانك كاملة مع إمكانية رفع صور متعددة وتحديد السعر والموقع</p>
         </div>
 
         <form id="addListingForm" style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
             <div class="form-group">
                 <label for="title">عنوان الإعلان:</label>
-                <input type="text" id="title" name="title" required placeholder="أدخل عنوان الإعلان هنا...">
+                <input type="text" id="title" name="title" required placeholder="مثال: سيارة تويوتا بروبوكس للبيع...">
             </div>
 
             <div class="form-group">
-                <label for="description">وصف الإعلان:</label>
-                <textarea id="description" name="description" required placeholder="اكتب تفاصيل إعلانك هنا..."></textarea>
+                <label for="category">القسم / التصنيف:</label>
+                <select id="category" name="category" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px;">
+                    <option value="vehicles">سيارات ومركبات</option>
+                    <option value="realestate">عقارات</option>
+                    <option value="electronics">إلكترونيات وأجهزة</option>
+                    <option value="services">خدمات وأعمال</option>
+                    <option value="other">أخرى</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="price">السعر:</label>
+                <input type="text" id="price" name="price" placeholder="أدخل السعر (مثال: 5500$ أو الاتفاق)...">
+            </div>
+
+            <div class="form-group">
+                <label for="location">المدينة / الموقع:</label>
+                <input type="text" id="location" name="location" placeholder="مثال: قالوكان، جالكايو، مقديشو...">
+            </div>
+
+            <div class="form-group">
+                <label for="description">وصف الإعلان بالتفصيل:</label>
+                <textarea id="description" name="description" required placeholder="اكتب كافة تفاصيل ومواصفات السلعة أو الخدمة هنا..."></textarea>
+            </div>
+
+            <!-- تحسين رفع الصور المتعددة للإعلان -->
+            <div class="form-group">
+                <label for="listingImages">رفع صور متعددة للإعلان:</label>
+                <input type="file" id="listingImages" name="listingImages" accept="image/*" multiple style="padding: 5px; width: 100%; border: 1px solid #ccc; border-radius: 4px; background: #fafafa;">
+                <small style="color: #666; display: block; margin-top: 5px;">يمكنك اختيار عدة صور دفعة واحدة (ستظهر معاينتها أدناه).</small>
+                <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;"></div>
             </div>
 
             <!-- حقل رقم واتساب البائع للتواصل المباشر -->
@@ -40,13 +69,13 @@
                 <input type="tel" id="sellerWhatsapp" name="sellerWhatsapp" placeholder="+252..." required>
             </div>
 
-            <button type="submit" class="btn">نشر الإعلان</button>
+            <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 16px; margin-top: 10px;">نشر الإعلان الآن</button>
         </form>
 
-        <!-- قسم تواصل إضافي مع إدارة المنصة -->
+        <!-- قسم تواصل مع إدارة المنصة -->
         <div style="margin-top: 30px; text-align: center; padding: 15px; background: #e8f5e9; border-radius: 8px;">
-            <p style="margin-bottom: 10px; font-weight: bold;">هل تواجه مشكلة في إضافة الإعلان؟</p>
-            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; font-size: 14px;">
+            <p style="margin-bottom: 10px; font-weight: bold;">هل تحتاج إلى مساعدة أو استفسار من إدارة المنصة؟</p>
+            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; gallery: none; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
                 🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
             </a>
         </div>

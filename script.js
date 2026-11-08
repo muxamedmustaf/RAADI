@@ -1,7 +1,7 @@
-// استدعاء وتكوين اتصال Supabase السحابي من إعدادات مشروعك
-const SUPABASE_URL = 'https://[project-ref].supabase.co'; // تم ربطه من إعدادات ملف supabase.js لديك
-const SUPABASE_ANON_KEY = 'your-anon-key-here'; // المفتاح العام الخاص بمشروعك
-const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+// إعدادات اتصال Supabase السحابي للمشروع
+const SUPABASE_URL = "https://lkrvrvxegtogewhxjlzv.supabase.co";[span_1](start_span)[span_1](end_span)
+const SUPABASE_KEY = "sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4";[span_2](start_span)[span_2](end_span)
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);[span_3](start_span)[span_3](end_span)
 
 const SECRET_KEY = "raadi2026"; // مفتاح حماية رابط القبول السريع عبر واتساب
 
@@ -80,8 +80,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             const title = document.getElementById('title').value;
             const category = document.getElementById('category').value;
             const price = document.getElementById('price').value;
-            const city = document.getElementById('city').value.trim();
-            const village = document.getElementById('village').value.trim();
+            const city = document.getElementById('city') ? document.getElementById('city').value.trim() : '';
+            const village = document.getElementById('village') ? document.getElementById('village').value.trim() : '';
             const description = document.getElementById('description').value;
             const sellerWhatsapp = document.getElementById('sellerWhatsapp').value;
 
@@ -112,7 +112,7 @@ document.addEventListener('DOMContentLoaded', async () => {
             }
 
             const adminPhone = "252907941910";
-            const siteBaseUrl = window.location.origin + "/index.html";
+            const siteBaseUrl = window.location.origin + window.location.pathname.replace(/\/[^/]*$/, '/index.html');
             const approveUrl = `${siteBaseUrl}?approve_id=${listingId}&key=${SECRET_KEY}`;
 
             const message = `السلام عليكم إدارة منصة راضي، طلب نشر إعلان جديد:\n\n` +

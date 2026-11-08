@@ -1,97 +1,27 @@
-/* تنسيقات صفحة إضافة الإعلان */
-
-.listing-form {
-  max-width: 650px;
-  margin: 0 auto;
-  background: var(--surface);
-  padding: 30px;
-  border-radius: 16px;
-  border: 1px solid var(--border);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.03);
+/* تنسيقات صفحة تفاصيل الإعلان في منصة راضي */
+.listing-card {
+    background: white;
+    padding: 30px;
+    border-radius: 8px;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    margin-top: 20px;
 }
 
-.form-group {
-  margin-bottom: 20px;
+.listing-card h2 {
+    color: #007bff;
+    margin-bottom: 15px;
+    font-size: 24px;
 }
 
-.form-group label {
-  display: block;
-  margin-bottom: 8px;
-  font-weight: 700;
-  font-size: 14px;
-  color: var(--text);
+.listing-card p {
+    color: #444;
+    font-size: 18px;
+    line-height: 1.8;
+    white-space: pre-line;
 }
 
-.form-group input,
-.form-group select,
-.form-group textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  font-family: inherit;
-  font-size: 15px;
-  background: var(--background);
-  transition: border-color 0.2s;
-}
-
-.form-group input:focus,
-.form-group select:focus,
-.form-group textarea:focus {
-  outline: none;
-  border-color: var(--primary);
-  background: white;
-}
-
-/* تنسيق حقل الصورة */
-.form-group input[type="file"] {
-  padding: 10px;
-  background: white;
-  border: 1px dashed var(--primary);
-  cursor: pointer;
-}
-
-.image-preview-container {
-  margin-top: 15px;
-  text-align: center;
-  width: 100%;
-}
-
-/* تصغير حجم الصورة المعروضة */
-#image-preview {
-  width: 100%;
-  max-width: 300px;
-  height: 200px;
-  object-fit: cover;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  margin: 0 auto;
-  display: block;
-}
-
-.form-message {
-  margin-top: 20px;
-  padding: 12px;
-  border-radius: 8px;
-  font-weight: 700;
-  text-align: center;
-  display: none;
-}
-
-.form-message.success {
-  display: block;
-  background: #dcfce7;
-  color: #166534;
-}
-
-.form-message.error {
-  display: block;
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-@media (max-width: 560px) {
-  .listing-form {
-    padding: 20px 15px;
-  }
+.whatsapp-contact-section {
+    border-top: 1px solid #eee;
+    padding-top: 20px;
+    margin-top: 25px;
 }

@@ -3,29 +3,61 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إضافة إعلان جديد - راضي</title>
+    <title>إضافة إعلان جديد - منصة راضي</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>إضافة إعلان جديد</h1>
-        <form id="addListingForm">
+    <header>
+        <div class="container">
+            <h1>منصة راضي</h1>
+            <nav>
+                <a href="index.html">الرئيسية</a>
+                <a href="add-listing.html">إضافة إعلان</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="hero" style="padding: 20px; margin-bottom: 20px;">
+            <h2>إضافة إعلان جديد</h2>
+            <p>قم بملء البيانات أدناه لنشر إعلانك بكل سهولة</p>
+        </div>
+
+        <form id="addListingForm" style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
             <div class="form-group">
                 <label for="title">عنوان الإعلان:</label>
-                <input type="text" id="title" name="title" required>
+                <input type="text" id="title" name="title" required placeholder="أدخل عنوان الإعلان هنا...">
             </div>
+
             <div class="form-group">
                 <label for="description">وصف الإعلان:</label>
-                <textarea id="description" name="description" required></textarea>
+                <textarea id="description" name="description" required placeholder="اكتب تفاصيل إعلانك هنا..."></textarea>
             </div>
+
             <!-- حقل رقم واتساب البائع للتواصل المباشر -->
             <div class="form-group">
                 <label for="sellerWhatsapp">رقم واتساب البائع للتواصل:</label>
                 <input type="tel" id="sellerWhatsapp" name="sellerWhatsapp" placeholder="+252..." required>
             </div>
+
             <button type="submit" class="btn">نشر الإعلان</button>
         </form>
-    </div>
+
+        <!-- قسم تواصل إضافي مع إدارة المنصة -->
+        <div style="margin-top: 30px; text-align: center; padding: 15px; background: #e8f5e9; border-radius: 8px;">
+            <p style="margin-bottom: 10px; font-weight: bold;">هل تواجه مشكلة في إضافة الإعلان؟</p>
+            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; padding: 8px 15px; border-radius: 5px; text-decoration: none; font-size: 14px;">
+                🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
+            </a>
+        </div>
+    </main>
+
+    <footer>
+        <div class="container">
+            <p>&copy; 2026 منصة راضي. جميع الحقوق محفوظة.</p>
+        </div>
+    </footer>
+
     <script src="script.js"></script>
 </body>
 </html>

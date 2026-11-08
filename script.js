@@ -1,7 +1,5 @@
-// إعدادات اتصال Supabase السحابي للمشروع
-const SUPABASE_URL = "https://lkrvrvxegtogewhxjlzv.supabase.co";[span_1](start_span)[span_1](end_span)
-const SUPABASE_KEY = "sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4";[span_2](start_span)[span_2](end_span)
-const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);[span_3](start_span)[span_3](end_span)
+// استخدام الاتصال المعرف مسبقاً من ملف supabase.js (raadiDB أو supabaseClient)
+const db = window.raadiDB || window.supabaseClient;
 
 const SECRET_KEY = "raadi2026"; // مفتاح حماية رابط القبول السريع عبر واتساب
 
@@ -12,13 +10,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     
     let uploadedImagesBase64 = [];
 
+    if (!db) {
+        console.error('قاعدة البيانات غير متصلة. تأكد من تحميل ملف supabase.js أولاً.');
+        return;
+    }
+
     // 1. معالجة رابط القبول السريع عبر واتساب (يعمل من أي هاتف للمشرف)
     const urlParams = new URLSearchParams(window.location.search);
     const approveId = urlParams.get('approve_id');
     const adminSecret = urlParams.get('key');
 
     if (approveId && adminSecret === SECRET_KEY) {
-        const { error } = await supabaseClient
+        const { error } = await db
             .from('listings')
             .update({ status: 'approved', paid: true })
             .eq('id', approveId);
@@ -87,7 +90,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
             const listingId = Date.now();
 
-            const { error } = await supabaseClient
+            const { error } = await db
                 .from('listings')
                 .insert([{
                     id: listingId,
@@ -214,7 +217,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (listingsContainer) {
         listingsContainer.innerHTML = '<p style="text-align: center; padding: 20px;">جاري تحميل الإعلانات من السحابة...</p>';
         
-        const { data, error } = await supabaseClient
+        const { data, error } = await db
             .from('listings')
             .select('*')
             .eq('status', 'approved')

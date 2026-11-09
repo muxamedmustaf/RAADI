@@ -1,45 +1,100 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>منصة القوائم - الرئيسية</title>
-    <!-- ربط ملف التنسيق الأساسي -->
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>سوقنا | منصة الإعلانات والبيع المباشر</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-    <header class="main-header">
-        <div class="container">
-            <h1>لوحة القوائم الرئيسية</h1>
-            <nav>
-                <a href="index.html" class="active">الرئيسية</a>
-                <a href="add-listing.html" class="add-btn">إضافة عنصر جديد</a>
-            </nav>
-        </div>
-    </header>
+  <!-- الشريط العلوي -->
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="logo">🛒 <span>سوقنا</span></a>
+      
+      <div class="search-box">
+        <input type="text" id="searchInput" placeholder="ابحث عن هاتف، سيارة، مواشي..." />
+      </div>
 
-    <main class="container">
-        <section class="listings-section">
-            <h2>العناصر المتاحة</h2>
-            <!-- الحاوية التي سيتم تعبئتها ديناميكياً عبر script.js -->
-            <div id="listings-container" class="listings-grid">
-                <p class="loading-text">جاري تحميل البيانات...</p>
-            </div>
-        </section>
-    </main>
+      <div class="nav-actions">
+        <button id="themeToggle" class="icon-btn" title="الوضع الليلي">🌙</button>
+        <button id="adminToggleBtn" class="icon-btn" title="وضع الإدارة">🔐</button>
+        <a href="add.html" class="btn-primary">➕ أضف إعلان</a>
+      </div>
+    </div>
+  </header>
 
-    <footer class="main-footer">
-        <div class="container">
-            <p>&copy; 2026 جميع الحقوق محفوظة - Pure Web App</p>
-        </div>
-    </footer>
+  <!-- شريط الفلاتر والتصنيفات -->
+  <section class="filters-section">
+    <div class="container">
+      <div class="categories-bar" id="categoryPills">
+        <button class="pill active" data-cat="الكل">🏠 الكل</button>
+        <button class="pill" data-cat="إلكترونيات">📱 إلكترونيات</button>
+        <button class="pill" data-cat="سيارات">🚗 سيارات</button>
+        <button class="pill" data-cat="مواشي">🐑 مواشي</button>
+        <button class="pill" data-cat="عقارات">🏢 عقارات</button>
+        <button class="pill" data-cat="خدمات">🛠️ خدمات</button>
+      </div>
 
-    <!-- تحميل مكتبة Supabase عبر CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- ملف التهيئة والاتصال -->
-    <script src="supabase.js"></script>
-    <!-- المنطق البرمجي الرئيسي -->
-    <script src="script.js"></script>
+      <div class="sub-filters">
+        <select id="locationFilter">
+          <option value="الكل">📍 كل المدن والمناطق</option>
+          <option value="جالكعيو">جالكعيو</option>
+          <option value="قلوقان">قلوقان</option>
+          <option value="بوصاصو">بوصاصو</option>
+          <option value="غروي">غروي</option>
+          <option value="مقديشو">مقديشو</option>
+          <option value="أخرى">أخرى</option>
+        </select>
+
+        <select id="sortFilter">
+          <option value="newest">🕒 الأحدث أولاً</option>
+          <option value="price_asc">💰 السعر: من الأقل للأعلى</option>
+          <option value="price_desc">💎 السعر: من الأعلى للأقل</option>
+        </select>
+      </div>
+    </div>
+  </section>
+
+  <!-- شبكة الإعلانات -->
+  <main class="container">
+    <div id="adminBanner" class="admin-banner hidden">
+      <span>🛡️ وضع الإدارة مفعّل — يمكنك حذف أي إعلان أو تغيير حالته مباشرة.</span>
+      <button onclick="logoutAdmin()" class="btn-small">خروج</button>
+    </div>
+
+    <div id="listingsGrid" class="listings-grid">
+      <!-- هياكل تحميل مؤقتة -->
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+      <div class="skeleton-card"></div>
+    </div>
+  </main>
+
+  <!-- نافذة تفاصيل الإعلان المنبثقة (Modal) -->
+  <div id="detailModal" class="modal hidden">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeModal()">✕</button>
+      <div id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- تذييل الصفحة ورقم الإدارة -->
+  <footer class="footer">
+    <div class="container footer-content">
+      <div>
+        <h3>سوقنا للإعلانات</h3>
+        <p>منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.</p>
+      </div>
+      <div class="admin-contact">
+        <span>📞 دعم وتواصل الإدارة:</span>
+        <a id="adminWhatsAppLink" href="#" target="_blank" class="btn-whatsapp">تواصل مع الإدارة عبر واتساب</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
 </body>
 </html>

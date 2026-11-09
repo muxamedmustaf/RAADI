@@ -1,27 +1,66 @@
-/* تنسيقات صفحة تفاصيل الإعلان في منصة راضي */
-.listing-card {
-    background: white;
-    padding: 30px;
-    border-radius: 8px;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
-    margin-top: 20px;
+/* listing.css - تنسيقات خاصة بصفحة عرض تفاصيل العنصر الفردي */
+
+.detail-card-wrapper {
+    max-width: 800px;
+    margin: 0 auto;
 }
 
-.listing-card h2 {
-    color: #007bff;
-    margin-bottom: 15px;
-    font-size: 24px;
+.listing-detail-card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius);
+    padding: 2.5rem;
+    box-shadow: var(--shadow);
 }
 
-.listing-card p {
-    color: #444;
-    font-size: 18px;
+.listing-detail-card h1 {
+    font-size: 1.8rem;
+    margin-bottom: 0.5rem;
+    color: var(--text-color);
+}
+
+.listing-detail-card .price-tag {
+    font-size: 1.4rem;
+    font-weight: bold;
+    color: var(--primary-color);
+    margin-bottom: 1.5rem;
+}
+
+.description-box {
+    margin-bottom: 2rem;
+    border-top: 1px solid var(--border-color);
+    border-bottom: 1px solid var(--border-color);
+    padding: 1.5rem 0;
+}
+
+.description-box h3 {
+    font-size: 1.1rem;
+    margin-bottom: 0.75rem;
+    color: var(--text-muted);
+}
+
+.description-box p {
     line-height: 1.8;
-    white-space: pre-line;
+    color: var(--text-color);
 }
 
-.whatsapp-contact-section {
-    border-top: 1px solid #eee;
-    padding-top: 20px;
-    margin-top: 25px;
+.meta-info {
+    margin-bottom: 2rem;
+    color: var(--text-muted);
+    font-size: 0.85rem;
+}
+
+.actions .back-btn {
+    display: inline-block;
+    background-color: #e2e8f0;
+    color: var(--text-color);
+    text-decoration: none;
+    padding: 10px 20px;
+    border-radius: var(--radius);
+    font-weight: 500;
+    transition: background-color 0.2s;
+}
+
+.actions .back-btn:hover {
+    background-color: #cbd5e1;
 }

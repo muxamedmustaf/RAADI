@@ -3,90 +3,106 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إضافة إعلان جديد - منصة راضي</title>
+    <title>إضافة عنصر جديد</title>
+    <!-- ربط ملف التنسيق الأساسي -->
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <header>
+
+    <header class="main-header">
         <div class="container">
-            <h1>منصة راضي</h1>
+            <h1>إضافة قائمة جديدة</h1>
             <nav>
                 <a href="index.html">الرئيسية</a>
-                <a href="add-listing.html">إضافة إعلان</a>
+                <a href="add-listing.html" class="active">إضافة عنصر جديد</a>
             </nav>
         </div>
     </header>
 
     <main class="container">
-        <div class="hero" style="padding: 20px; margin-bottom: 20px;">
-            <h2>إضافة إعلان جديد</h2>
-            <p>أضف تفاصيل إعلانك كاملة مع إمكانية رفع صور متعددة وتحديد السعر والموقع</p>
-        </div>
+        <section class="form-section">
+            <h2>أدخل تفاصيل العنصر</h2>
+            <form id="add-listing-form" class="listing-form">
+                <div class="form-group">
+                    <label for="title">عنوان العنصر:</label>
+                    <input type="text" id="title" name="title" required placeholder="أدخل العنوان هنا...">
+                </div>
 
-        <form id="addListingForm" style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05);">
-            <div class="form-group">
-                <label for="title">عنوان الإعلان:</label>
-                <input type="text" id="title" name="title" required placeholder="مثال: سيارة تويوتا بروبوكس للبيع...">
-            </div>
+                <div class="form-group">
+                    <label for="price">السعر ($):</label>
+                    <input type="number" id="price" name="price" step="0.01" placeholder="أدخل السعر...">
+                </div>
 
-            <div class="form-group">
-                <label for="category">القسم / التصنيف:</label>
-                <select id="category" name="category" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; font-size: 16px;">
-                    <option value="vehicles">سيارات ومركبات</option>
-                    <option value="realestate">عقارات</option>
-                    <option value="electronics">إلكترونيات وأجهزة</option>
-                    <option value="services">خدمات وأعمال</option>
-                    <option value="other">أخرى</option>
-                </select>
-            </div>
+                <div class="form-group">
+                    <label for="description">الوصف:</label>
+                    <textarea id="description" name="description" rows="5" placeholder="أدخل تفاصيل الوصف..."></textarea>
+                </div>
 
-            <div class="form-group">
-                <label for="price">السعر:</label>
-                <input type="text" id="price" name="price" placeholder="أدخل السعر (مثال: 5500$ أو الاتفاق)...">
-            </div>
-
-            <div class="form-group">
-                <label for="location">المدينة / الموقع:</label>
-                <input type="text" id="location" name="location" placeholder="مثال: قالوكان، جالكايو، مقديشو...">
-            </div>
-
-            <div class="form-group">
-                <label for="description">وصف الإعلان بالتفصيل:</label>
-                <textarea id="description" name="description" required placeholder="اكتب كافة تفاصيل ومواصفات السلعة أو الخدمة هنا..."></textarea>
-            </div>
-
-            <!-- تحسين رفع الصور المتعددة للإعلان -->
-            <div class="form-group">
-                <label for="listingImages">رفع صور متعددة للإعلان:</label>
-                <input type="file" id="listingImages" name="listingImages" accept="image/*" multiple style="padding: 5px; width: 100%; border: 1px solid #ccc; border-radius: 4px; background: #fafafa;">
-                <small style="color: #666; display: block; margin-top: 5px;">يمكنك اختيار عدة صور دفعة واحدة (ستظهر معاينتها أدناه).</small>
-                <div id="imagePreviewContainer" style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;"></div>
-            </div>
-
-            <!-- حقل رقم واتساب البائع للتواصل المباشر -->
-            <div class="form-group">
-                <label for="sellerWhatsapp">رقم واتساب البائع للتواصل:</label>
-                <input type="tel" id="sellerWhatsapp" name="sellerWhatsapp" placeholder="+252..." required>
-            </div>
-
-            <button type="submit" class="btn" style="width: 100%; padding: 12px; font-size: 16px; margin-top: 10px;">نشر الإعلان الآن</button>
-        </form>
-
-        <!-- قسم تواصل مع إدارة المنصة -->
-        <div style="margin-top: 30px; text-align: center; padding: 15px; background: #e8f5e9; border-radius: 8px;">
-            <p style="margin-bottom: 10px; font-weight: bold;">هل تحتاج إلى مساعدة أو استفسار من إدارة المنصة؟</p>
-            <a href="https://wa.me/252907941910" target="_blank" style="display: inline-block; background-color: #075E54; color: white; gallery: none; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: bold;">
-                🛠️ تواصل مع إدارة المنصة عبر واتساب (+252907941910)
-            </a>
-        </div>
+                <button type="submit" id="submit-btn" class="submit-btn">حفظ وإضافة</button>
+                <p id="form-message" class="form-message"></p>
+            </form>
+        </section>
     </main>
 
-    <footer>
+    <footer class="main-footer">
         <div class="container">
-            <p>&copy; 2026 منصة راضي. جميع الحقوق محفوظة.</p>
+            <p>&copy; 2026 جميع الحقوق محفوظة - Pure Web App</p>
         </div>
     </footer>
 
-    <script src="script.js"></script>
+    <!-- تحميل مكتبة Supabase عبر CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- ملف التهيئة والاتصال -->
+    <script src="supabase.js"></script>
+    
+    <!-- كود إرسال البيانات وإضافتها إلى Supabase -->
+    <script>
+        document.getElementById('add-listing-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitBtn = document.getElementById('submit-btn');
+            const messageEl = document.getElementById('form-message');
+            
+            const title = document.getElementById('title').value.trim();
+            const price = parseFloat(document.getElementById('price').value) || null;
+            const description = document.getElementById('description').value.trim();
+
+            if (!title) {
+                messageEl.style.color = 'red';
+                messageEl.textContent = 'يرجى إدخال عنوان العنصر على الأقل.';
+                return;
+            }
+
+            try {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'جاري الحفظ...';
+                messageEl.textContent = '';
+
+                // إدخال البيانات إلى جدول listings في Supabase
+                const { data, error } = await window.supabaseClient
+                    .from('listings')
+                    .insert([{ title, price, description }]);
+
+                if (error) {
+                    throw error;
+                }
+
+                messageEl.style.color = 'green';
+                messageEl.textContent = 'تم إضافة العنصر بنجاح! جاري تحويلك...';
+                
+                // إعادة توجيه المستخدم للصفحة الرئيسية بعد ثانيتين
+                setTimeout(() => {
+                    window.location.href = 'index.html';
+                }, 2000);
+
+            } catch (err) {
+                console.error('خطأ أثناء الإضافة:', err.message);
+                messageEl.style.color = 'red';
+                messageEl.textContent = 'حدث خطأ أثناء الحفظ: ' + err.message;
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'حفظ وإضافة';
+            }
+        });
+    </script>
 </body>
 </html>

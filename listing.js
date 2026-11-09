@@ -1,54 +1,86 @@
-document.addEventListener('DOMContentLoaded', () => {
+// listing.js - إدارة وعرض تفاصيل عنصر معين بناءً على معرفه (ID)
+
+document.addEventListener('DOMContentLoaded', async () => {
     const urlParams = new URLSearchParams(window.location.search);
     const listingId = urlParams.get('id');
 
-    if (listingId) {
-        const listings = JSON.parse(localStorage.getItem('raadiListings')) || [];
-        const listing = listings.find(item => item.id == listingId);
-
-        if (listing) {
-            document.getElementById('listingTitle').textContent = listing.title;
-            
-            // إضافة تفاصيل القسم، السعر، والموقع لو توفرت العناصر
-            const detailsBox = document.getElementById('listingDetails');
-            
-            // تحديث الوصف والمعلومات الإضافية
-            document.getElementById('listingDescription').innerHTML = `
-                <p style="margin-bottom: 10px;"><strong>التصنيف:</strong> ${listing.category || 'عام'}</p>
-                <p style="margin-bottom: 10px;"><strong>السعر:</strong> ${listing.price || 'غير محدد'}</p>
-                <p style="margin-bottom: 15px;"><strong>الموقع:</strong> ${listing.location || 'غير محدد'}</p>
-                <hr style="border: 0; border-top: 1px solid #eee; margin: 15px 0;">
-                <p style="white-space: pre-line; line-height: 1.8;">${listing.description}</p>
-            `;
-
-            // عرض معرض الصور المتعددة إذا وجدت
-            if (listing.images && listing.images.length > 0) {
-                const galleryContainer = document.createElement('div');
-                galleryContainer.style.cssText = 'display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0;';
-                
-                listing.images.forEach(imgSrc => {
-                    const img = document.createElement('img');
-                    img.src = imgSrc;
-                    img.style.cssText = 'width: 120px; height: 120px; object-fit: cover; border-radius: 6px; border: 1px solid #ddd; cursor: pointer;';
-                    galleryContainer.appendChild(img);
-                });
-                
-                detailsBox.insertBefore(galleryContainer, document.getElementById('listingDescription'));
-            }
-
-            // تحديث زر التواصل مع البائع عبر واتساب
-            const contactSellerBtn = document.getElementById('contactSellerBtn');
-            if (listing.sellerWhatsapp && contactSellerBtn) {
-                const cleanPhone = listing.sellerWhatsapp.replace(/[^0-9]/g, '');
-                contactSellerBtn.href = `https://wa.me/${cleanPhone}`;
-                contactSellerBtn.style.display = 'inline-block';
-            } else if (contactSellerBtn) {
-                contactSellerBtn.style.display = 'none';
-            }
-        } else {
-            document.getElementById('listingDetails').innerHTML = '<h2>الإعلان غير موجود أو تم حذفه.</h2>';
-        }
-    } else {
-        document.getElementById('listingDetails').innerHTML = '<h2>لم يتم تحديد أي إعلان لعرضه.</h2>';
+    if (!listingId) {
+        showError('لم يتم تحديد العنصر المطلوب.');
+        return;
     }
+
+    await fetchListingDetails(listingId);
 });
+
+/**
+ * جلب تفاصيل قائمة معينة من Supabase وعرضها
+ */
+async function fetchListingDetails(id) {
+    const container = document.getElementById('listing-detail-container');
+    
+    if (!container) return;
+
+    try {
+        container.innerHTML = '<p class="loading-text">جاري تحميل التفاصيل...</p>';
+
+        const { data, error } = await window.supabaseClient
+            .from('listings')
+            .select('*')
+            .eq('id', id)
+            .single();
+
+        if (error) {
+            throw error;
+        }
+
+        if (!data) {
+            container.innerHTML = '<p class="no-data">العنصر غير موجود أو تم حذفه.</p>';
+            return;
+        }
+
+        // عرض التفاصيل بطريقة احترافية وآمنة
+        container.innerHTML = `
+            <div class="listing-detail-card">
+                <h1>${escapeHtml(data.title || 'بدون عنوان')}</h1>
+                <p class="price-tag">${data.price ? '$' + data.price : ''}</p>
+                <div class="description-box">
+                    <h3>الوصف:</h3>
+                    <p>${escapeHtml(data.description || 'لا يوجد وصف متاح.')}</p>
+                </div>
+                <div class="meta-info">
+                    <small>تاريخ الإضافة: ${new Date(data.created_at).toLocaleDateString('ar')}</small>
+                </div>
+                <div class="actions">
+                    <a href="index.html" class="back-btn">العودة للرئيسية</a>
+                </div>
+            </div>
+        `;
+
+    } catch (err) {
+        console.error('خطأ أثناء جلب تفاصيل العنصر:', err.message);
+        container.innerHTML = `<p class="error-text">حدث خطأ أثناء جلب البيانات: ${escapeHtml(err.message)}</p>`;
+    }
+}
+
+/**
+ * عرض رسالة الخطأ للمستخدم
+ */
+function showError(message) {
+    const container = document.getElementById('listing-detail-container');
+    if (container) {
+        container.innerHTML = `<p class="error-text">${escapeHtml(message)}</p>`;
+    }
+}
+
+/**
+ * دالة أمان لتطهير النصوص المدخلة وحمايتها من ثغرات الحقن (XSS)
+ */
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}

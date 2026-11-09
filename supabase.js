@@ -1,26 +1,18 @@
-// إعداد والاتصال بقاعدة بيانات Supabase
+"use strict";
 
-const SUPABASE_URL =
-    'https://lkrvrvxegtogewhxjlzv.supabase.co';
+// RAADI - Supabase Configuration
 
-const SUPABASE_ANON_KEY =
-    'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4';
+const SUPABASE_URL = "https://lkrvrvxegtogewhxjlzv.supabase.co";
 
-// تهيئة اتصال Supabase
-let supabaseClient = null;
-let raadiDB = null;
+const SUPABASE_ANON_KEY = "sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4";
 
-if (window.supabase) {
-    supabaseClient = window.supabase.createClient(
-        SUPABASE_URL,
-        SUPABASE_ANON_KEY
-    );
-
-    // اسم الاتصال المستخدم في ملفات RAADI
-    raadiDB = supabaseClient;
-
-    console.log('RAADI Supabase connected successfully.');
-
-} else {
-    console.error('Supabase library is not loaded.');
+// Check Supabase library
+if (!window.supabase) {
+    throw new Error("Supabase library is not loaded");
 }
+
+// Create database connection
+const raadiDB = window.supabase.createClient(
+    SUPABASE_URL,
+    SUPABASE_ANON_KEY
+);

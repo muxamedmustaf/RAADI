@@ -13,7 +13,7 @@ let allListings = [];
 let currentCategory = 'الكل';
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
-// ================= قاموس اللغات الشامل (يشمل الأزرار والبطاقات) =================
+// ================= قاموس اللغات الشامل =================
 const translations = {
   ar: {
     title: "سوقنا | منصة الإعلانات والبيع المباشر",
@@ -103,7 +103,6 @@ function changeLanguage(lang) {
   const footerSupport = document.querySelector('.admin-contact span');
   if (footerSupport) footerSupport.textContent = t.footerAdminSupport;
 
-  // إعادة رسم الإعلانات لتتحدث لغتها فوراً
   renderListings();
 }
 
@@ -386,6 +385,6 @@ async function toggleSold(id, newState) {
 
 async function deleteListing(id) {
   if (!confirm('هل أنت متأكد من حذف هذا الإعلان؟')) return;
-  await supabaseClient.from('listings'].delete().eq('id', id);
+  await supabaseClient.from('listings').delete().eq('id', id);
   fetchListings();
 }

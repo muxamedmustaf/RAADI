@@ -1,108 +1,106 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>إضافة عنصر جديد</title>
-    <!-- ربط ملف التنسيق الأساسي -->
-    <link rel="stylesheet" href="style.css">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>إضافة إعلان جديد | سوقنا</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
-    <header class="main-header">
-        <div class="container">
-            <h1>إضافة قائمة جديدة</h1>
-            <nav>
-                <a href="index.html">الرئيسية</a>
-                <a href="add-listing.html" class="active">إضافة عنصر جديد</a>
-            </nav>
+  <header class="navbar">
+    <div class="container nav-content">
+      <a href="index.html" class="logo">🛒 <span>سوقنا</span></a>
+      <a href="index.html" class="btn-secondary">🔙 العودة للرئيسية</a>
+    </div>
+  </header>
+
+  <main class="container form-container">
+    <div class="form-card">
+      <h2>➕ نشر إعلان جديد</h2>
+      <p class="subtitle">أدخل تفاصيل السلعة بوضوح لجذب المشترين</p>
+
+      <form id="addListingForm">
+        <!-- رفع الصورة -->
+        <div class="form-group">
+          <label>📸 صورة السلعة (من الهاتف أو الكاميرا)</label>
+          <input type="file" id="imageFile" accept="image/*" class="file-input" />
+          <div id="imagePreview" class="image-preview hidden"></div>
         </div>
-    </header>
 
-    <main class="container">
-        <section class="form-section">
-            <h2>أدخل تفاصيل العنصر</h2>
-            <form id="add-listing-form" class="listing-form">
-                <div class="form-group">
-                    <label for="title">عنوان العنصر:</label>
-                    <input type="text" id="title" name="title" required placeholder="أدخل العنوان هنا...">
-                </div>
-
-                <div class="form-group">
-                    <label for="price">السعر ($):</label>
-                    <input type="number" id="price" name="price" step="0.01" placeholder="أدخل السعر...">
-                </div>
-
-                <div class="form-group">
-                    <label for="description">الوصف:</label>
-                    <textarea id="description" name="description" rows="5" placeholder="أدخل تفاصيل الوصف..."></textarea>
-                </div>
-
-                <button type="submit" id="submit-btn" class="submit-btn">حفظ وإضافة</button>
-                <p id="form-message" class="form-message"></p>
-            </form>
-        </section>
-    </main>
-
-    <footer class="main-footer">
-        <div class="container">
-            <p>&copy; 2026 جميع الحقوق محفوظة - Pure Web App</p>
+        <div class="form-group">
+          <label>🏷️ عنوان الإعلان *</label>
+          <input type="text" id="title" required placeholder="مثال: هاتف سامسونج A15 نظيف 128GB" />
         </div>
-    </footer>
 
-    <!-- تحميل مكتبة Supabase عبر CDN -->
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <!-- ملف التهيئة والاتصال -->
-    <script src="supabase.js"></script>
-    
-    <!-- كود إرسال البيانات وإضافتها إلى Supabase -->
-    <script>
-        document.getElementById('add-listing-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const submitBtn = document.getElementById('submit-btn');
-            const messageEl = document.getElementById('form-message');
-            
-            const title = document.getElementById('title').value.trim();
-            const price = parseFloat(document.getElementById('price').value) || null;
-            const description = document.getElementById('description').value.trim();
+        <div class="form-row">
+          <div class="form-group">
+            <label>📂 التصنيف *</label>
+            <select id="category" required>
+              <option value="إلكترونيات">📱 إلكترونيات</option>
+              <option value="سيارات">🚗 سيارات</option>
+              <option value="مواشي">🐑 مواشي</option>
+              <option value="عقارات">🏢 عقارات</option>
+              <option value="خدمات">🛠️ خدمات</option>
+            </select>
+          </div>
 
-            if (!title) {
-                messageEl.style.color = 'red';
-                messageEl.textContent = 'يرجى إدخال عنوان العنصر على الأقل.';
-                return;
-            }
+          <div class="form-group">
+            <label>📍 المدينة / المنطقة *</label>
+            <select id="location" required>
+              <option value="جالكعيو">جالكعيو</option>
+              <option value="قلوقان">قلوقان</option>
+              <option value="بوصاصو">بوصاصو</option>
+              <option value="غروي">غروي</option>
+              <option value="مقديشو">مقديشو</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+        </div>
 
-            try {
-                submitBtn.disabled = true;
-                submitBtn.textContent = 'جاري الحفظ...';
-                messageEl.textContent = '';
+        <div class="form-row">
+          <div class="form-group">
+            <label>💰 السعر *</label>
+            <input type="number" id="price" required placeholder="75" step="any" />
+          </div>
 
-                // إدخال البيانات إلى جدول listings في Supabase
-                const { data, error } = await window.supabaseClient
-                    .from('listings')
-                    .insert([{ title, price, description }]);
+          <div class="form-group">
+            <label>💵 العملة</label>
+            <select id="currency">
+              <option value="USD">دولار ($)</option>
+              <option value="SOS">شلن صومالي (SOS)</option>
+              <option value="ETB">بر إثيوبي (ETB)</option>
+            </select>
+          </div>
+        </div>
 
-                if (error) {
-                    throw error;
-                }
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="isNegotiable" />
+          <label for="isNegotiable">السعر قابل للتفاوض</label>
+        </div>
 
-                messageEl.style.color = 'green';
-                messageEl.textContent = 'تم إضافة العنصر بنجاح! جاري تحويلك...';
-                
-                // إعادة توجيه المستخدم للصفحة الرئيسية بعد ثانيتين
-                setTimeout(() => {
-                    window.location.href = 'index.html';
-                }, 2000);
+        <div class="form-group">
+          <label>📞 رقم الهاتف / واتساب للتواصل *</label>
+          <input type="tel" id="phone" required placeholder="مثال: 252907000000" />
+          <small>اكتب الرقم مع رمز الدولة بدون علامة + (مثل 252 أو 251) لتفعيل زر واتساب تلقائياً</small>
+        </div>
 
-            } catch (err) {
-                console.error('خطأ أثناء الإضافة:', err.message);
-                messageEl.style.color = 'red';
-                messageEl.textContent = 'حدث خطأ أثناء الحفظ: ' + err.message;
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'حفظ وإضافة';
-            }
-        });
-    </script>
+        <div class="form-group">
+          <label>📝 الوصف والتفاصيل *</label>
+          <textarea id="description" rows="4" required placeholder="اذكر حالة السلعة، المواصفات، وأي تفاصيل إضافية..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>🔑 رمز سري للإعلان (4 أرقام لتعديل أو حذف إعلانك لاحقاً) *</label>
+          <input type="text" id="pinCode" maxlength="4" pattern="\d{4}" required placeholder="مثال: 1234" />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-primary btn-block">🚀 نشر الإعلان الآن</button>
+      </form>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
 </body>
 </html>

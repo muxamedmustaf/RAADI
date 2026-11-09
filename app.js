@@ -13,27 +13,77 @@ let allListings = [];
 let currentCategory = 'الكل';
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
-// ================= قاموس اللغات (معزول تماماً في هذا الملف) =================
+// ================= قاموس اللغات الشامل =================
 const translations = {
-  ar: { search: "ابحث عن هاتف، سيارة، مواشي، مدينة...", dir: "rtl" },
-  so: { search: "Raadi taleefon, gaari, xoolo, magaalo...", dir: "rtl" },
-  en: { search: "Search for phone, car, livestock, city...", dir: "ltr" }
+  ar: {
+    title: "سوقنا | منصة الإعلانات والبيع المباشر",
+    search: "ابحث عن هاتف، سيارة، مواشي، مدينة...",
+    btnAdd: "➕ أضف إعلان",
+    catAll: "🏠 الكل", catElec: "📱 إلكترونيات", catCars: "🚗 سيارات", catLivestock: "🐑 مواشي", catRealEstate: "🏢 عقارات", catServices: "🛠️ خدمات",
+    footerTitle: "سوقنا للإعلانات",
+    footerDesc: "منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.",
+    footerAdminSupport: "📞 دعم وتواصل الإدارة:",
+    dir: "rtl"
+  },
+  so: {
+    title: "Suuqayada | Barta Xayeysiiska iyo Iibka Tooska ah",
+    search: "Raadi taleefon, gaari, xoolo, magaalo...",
+    btnAdd: "➕ Ku dar Xayeysiis",
+    catAll: "🏠 Dhammaan", catElec: "📱 Aaladaha", catCars: "🚗 Baabuurta", catLivestock: "🐑 Xoolaha", catRealEstate: "🏢 Guryaha", catServices: "🛠️ Adeegyada",
+    footerTitle: "Suuqayada Xayeysiiska",
+    footerDesc: "Madal degdeg ah oo toos ah oo loogu talagalay iibka iyo xiriirka amaanka.",
+    footerAdminSupport: "📞 Taageerada Maamulka:",
+    dir: "rtl"
+  },
+  en: {
+    title: "Souqna | Classifieds & Direct Marketplace",
+    search: "Search for phone, car, livestock, city...",
+    btnAdd: "➕ Add Listing",
+    catAll: "🏠 All", catElec: "📱 Electronics", catCars: "🚗 Cars", catLivestock: "🐑 Livestock", catRealEstate: "🏢 Real Estate", catServices: "🛠️ Services",
+    footerTitle: "Souqna Ads",
+    footerDesc: "A fast and direct platform for buying, selling, and secure communication.",
+    footerAdminSupport: "📞 Admin Support:",
+    dir: "ltr"
+  }
 };
 
 function changeLanguage(lang) {
   localStorage.setItem('site_lang', lang);
-  const root = document.getElementById('htmlRoot');
-  const searchInput = document.getElementById('searchInput');
+  const t = translations[lang] || translations.ar;
+  const root = document.getElementById('htmlRoot') || document.documentElement;
   
-  if (translations[lang]) {
-    if (root) {
-      root.setAttribute('dir', translations[lang].dir);
-      root.setAttribute('lang', lang);
-    }
-    if (searchInput) {
-      searchInput.placeholder = translations[lang].search;
-    }
+  if (root) {
+    root.setAttribute('dir', t.dir);
+    root.setAttribute('lang', lang);
   }
+
+  // تحديث النصوص في الواجهة برمجياً بكل سلاسة
+  const searchInput = document.getElementById('searchInput');
+  if (searchInput) searchInput.placeholder = t.search;
+
+  const btnAdd = document.querySelector('button[onclick="openAddModal()"]');
+  if (btnAdd) btnAdd.innerHTML = t.btnAdd;
+
+  // تحديث التصنيفات
+  const pills = document.querySelectorAll('#categoryPills .pill');
+  if (pills.length >= 6) {
+    pills[0].textContent = t.catAll;
+    pills[1].textContent = t.catElec;
+    pills[2].textContent = t.catCars;
+    pills[3].textContent = t.catLivestock;
+    pills[4].textContent = t.catRealEstate;
+    pills[5].textContent = t.catServices;
+  }
+
+  // تحديث الفوتر
+  const footerTitle = document.querySelector('.footer h3');
+  if (footerTitle) footerTitle.textContent = t.footerTitle;
+
+  const footerDesc = document.querySelector('.footer p');
+  if (footerDesc) footerDesc.textContent = t.footerDesc;
+
+  const footerSupport = document.querySelector('.admin-contact span');
+  if (footerSupport) footerSupport.textContent = t.footerAdminSupport;
 }
 
 document.addEventListener('DOMContentLoaded', () => {

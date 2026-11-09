@@ -2,8 +2,8 @@
 const CONFIG = {
   SUPABASE_URL: 'https://lkrvrvxegtogewhxjlzv.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4',
-  ADMIN_PHONE: '252907941910',                          // رقم واتساب الإدارة الصحيح
-  ADMIN_PASSWORD: 'admin2026',                          // كلمة مرور الإدارة الافتراضية
+  ADMIN_PHONE: '252907941910',
+  ADMIN_PASSWORD: 'admin2026',
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'
 };
 
@@ -13,67 +13,29 @@ let allListings = [];
 let currentCategory = 'الكل';
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
-// ================= قاموس الترجمات =================
+// ================= قاموس اللغات (معزول تماماً في هذا الملف) =================
 const translations = {
-  ar: {
-    title: "سوقنا | منصة الإعلانات والبيع المباشر",
-    searchPlaceholder: "ابحث عن هاتف، سيارة، مواشي، مدينة...",
-    btnAdd: "➕ أضف إعلان",
-    catAll: "🏠 الكل", catElec: "📱 إلكترونيات", catCars: "🚗 سيارات", catLivestock: "🐑 مواشي", catRealEstate: "🏢 عقارات", catServices: "🛠️ خدمات",
-    footerTitle: "سوقنا للإعلانات",
-    footerDesc: "منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.",
-    footerAdminSupport: "📞 دعم وتواصل الإدارة:",
-    adminWhatsApp: "تواصل مع الإدارة عبر واتساب"
-  },
-  so: {
-    title: "Suuqayada | Barta Xayeysiiska iyo Iibka Tooska ah",
-    searchPlaceholder: "Raadi taleefon, gaari, xoolo, magaalo...",
-    btnAdd: "➕ Ku dar Xayeysiis",
-    catAll: "🏠 Dhammaan", catElec: "📱 Aaladaha", catCars: "🚗 Baabuurta", catLivestock: "🐑 Xoolaha", catRealEstate: "🏢 Guryaha", catServices: "🛠️ Adeegyada",
-    footerTitle: "Suuqayada Xayeysiiska",
-    footerDesc: "Madal degdeg ah oo toos ah oo loogu talagalay iibka iyo xiriirka amaanka.",
-    footerAdminSupport: "📞 Taageerada Maamulka:",
-    adminWhatsApp: "La xiriir Maamulka WhatsApp"
-  },
-  en: {
-    title: "Souqna | Classifieds & Direct Marketplace",
-    searchPlaceholder: "Search for phone, car, livestock, city...",
-    btnAdd: "➕ Add Listing",
-    catAll: "🏠 All", catElec: "📱 Electronics", catCars: "🚗 Cars", catLivestock: "🐑 Livestock", catRealEstate: "🏢 Real Estate", catServices: "🛠️ Services",
-    footerTitle: "Souqna Ads",
-    footerDesc: "A fast and direct platform for buying, selling, and secure communication.",
-    footerAdminSupport: "📞 Admin Support:",
-    adminWhatsApp: "Contact Admin via WhatsApp"
-  }
+  ar: { search: "ابحث عن هاتف، سيارة، مواشي، مدينة...", dir: "rtl" },
+  so: { search: "Raadi taleefon, gaari, xoolo, magaalo...", dir: "rtl" },
+  en: { search: "Search for phone, car, livestock, city...", dir: "ltr" }
 };
 
 function changeLanguage(lang) {
   localStorage.setItem('site_lang', lang);
-  const t = translations[lang] || translations.ar;
+  const root = document.getElementById('htmlRoot');
+  const searchInput = document.getElementById('searchInput');
   
-  document.getElementById('pageTitle').textContent = t.title;
-  document.getElementById('searchInput').placeholder = t.searchPlaceholder;
-  document.getElementById('btnAddListing').textContent = t.btnAdd;
-  document.getElementById('catAll').textContent = t.catAll;
-  document.getElementById('catElec').textContent = t.catElec;
-  document.getElementById('catCars').textContent = t.catCars;
-  document.getElementById('catLivestock').textContent = t.catLivestock;
-  document.getElementById('catRealEstate').textContent = t.catRealEstate;
-  document.getElementById('catServices').textContent = t.catServices;
-  document.getElementById('footerTitle').textContent = t.footerTitle;
-  document.getElementById('footerDesc').textContent = t.footerDesc;
-  document.getElementById('footerAdminSupport').textContent = t.footerAdminSupport;
-  
-  if (lang === 'en') {
-    document.getElementById('htmlRoot').setAttribute('dir', 'ltr');
-    document.getElementById('htmlRoot').setAttribute('lang', 'en');
-  } else {
-    document.getElementById('htmlRoot').setAttribute('dir', 'rtl');
-    document.getElementById('htmlRoot').setAttribute('lang', lang);
+  if (translations[lang]) {
+    if (root) {
+      root.setAttribute('dir', translations[lang].dir);
+      root.setAttribute('lang', lang);
+    }
+    if (searchInput) {
+      searchInput.placeholder = translations[lang].search;
+    }
   }
 }
 
-// ================= تهيئة التطبيق =================
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   setupAdminUI();
@@ -81,10 +43,11 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFilters();
   setupAddForm();
 
-  // استرجاع اللغة المحفوظة مسبقاً إن وجدت
+  // تفعيل اللغة المحفوظة مسبقاً
   const savedLang = localStorage.getItem('site_lang');
   if (savedLang) {
-    document.getElementById('langSelect').value = savedLang;
+    const langSelect = document.getElementById('langSelect');
+    if (langSelect) langSelect.value = savedLang;
     changeLanguage(savedLang);
   }
 
@@ -92,7 +55,6 @@ document.addEventListener('DOMContentLoaded', () => {
   if (waAdmin) waAdmin.href = `https://wa.me/${CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً إدارة سوقنا، لدي استفسار:')}`;
 });
 
-// ================= الوضع الليلي =================
 function initTheme() {
   if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
   const btn = document.getElementById('themeToggle');
@@ -104,7 +66,6 @@ function initTheme() {
   }
 }
 
-// ================= وضع الإدارة =================
 function setupAdminUI() {
   const adminBtn = document.getElementById('adminToggleBtn');
   const banner = document.getElementById('adminBanner');
@@ -113,7 +74,7 @@ function setupAdminUI() {
   if (adminBtn) {
     adminBtn.addEventListener('click', () => {
       if (isAdmin) return alert('وضع الإدارة مفعّل بالفعل!');
-      const pass = prompt('أدخل كلمة مرور الإدارة (الافتراضية: admin2026):');
+      const pass = prompt('أدخل كلمة مرور الإدارة:');
       if (pass === CONFIG.ADMIN_PASSWORD) {
         isAdmin = true;
         localStorage.setItem('isAdmin', 'true');
@@ -133,7 +94,6 @@ function logoutAdmin() {
   renderListings();
 }
 
-// ================= جلب وعرض الإعلانات =================
 async function fetchListings() {
   const { data, error } = await supabaseClient
     .from('listings')
@@ -222,7 +182,6 @@ function setupFilters() {
   });
 }
 
-// ================= النوافذ المنبثقة =================
 function openAddModal() {
   document.getElementById('addModal').classList.remove('hidden');
 }
@@ -268,7 +227,6 @@ function closeModal() {
   document.getElementById('detailModal').classList.add('hidden');
 }
 
-// ================= إضافة إعلان ورفع الصورة =================
 function setupAddForm() {
   const fileInput = document.getElementById('imageFile');
   const preview = document.getElementById('imagePreview');
@@ -307,7 +265,7 @@ function setupAddForm() {
     const newListing = {
       title: document.getElementById('title').value,
       category: document.getElementById('category').value,
-      location: document.getElementById('location').value, // حقل نصي حر صحيح
+      location: document.getElementById('location').value,
       price: parseFloat(document.getElementById('price').value),
       currency: document.getElementById('currency').value,
       is_negotiable: document.getElementById('isNegotiable').checked,
@@ -326,7 +284,7 @@ function setupAddForm() {
     } else {
       alert('✅ تم نشر إعلانك بنجاح! احتفظ برمزك السري (' + newListing.pin_code + ') لتعديل أو حذف إعلانك لاحقاً.');
       closeAddModal();
-      document.getElementById('addListingForm'].reset();
+      document.getElementById('addListingForm').reset();
       preview.classList.add('hidden');
       btn.disabled = false;
       btn.textContent = '🚀 نشر الإعلان الآن';

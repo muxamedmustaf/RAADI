@@ -1,9 +1,9 @@
 // ================= إعدادات المنصة =================
 const CONFIG = {
-  SUPABASE_URL: 'https://lkrvrvxegtoge插入.supabase.co', // ضع رابط مشروعك الكامل من Supabase هنا
-  SUPABASE_ANON_KEY: 'YOUR_SUPABASE_ANON_KEY_HERE',      // ضع مفتاح anon public key الخاص بك هنا
-  ADMIN_PHONE: '252907000000',                          // رقم الإدارة للواتساب
-  ADMIN_PASSWORD: 'admin2026',                          // كلمة مرور وضع الإدارة
+  SUPABASE_URL: 'https://lkrvrvxegtogewhxjlzv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4',
+  ADMIN_PHONE: '252907941910',                          // رقم واتساب الإدارة الصحيح
+  ADMIN_PASSWORD: 'admin2026',                          // كلمة مرور الإدارة
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'
 };
 
@@ -13,26 +13,17 @@ let allListings = [];
 let currentCategory = 'الكل';
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
-// ================= تهيئة التطبيق =================
 document.addEventListener('DOMContentLoaded', () => {
   initTheme();
   setupAdminUI();
+  fetchListings();
+  setupFilters();
+  setupAddForm();
 
-  // إذا كنا في الصفحة الرئيسية
-  if (document.getElementById('listingsGrid')) {
-    fetchListings();
-    setupFilters();
-    const waAdmin = document.getElementById('adminWhatsAppLink');
-    if (waAdmin) waAdmin.href = `https://wa.me/${CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً إدارة سوقنا، لدي استفسار:')}`;
-  }
-
-  // إذا كنا في صفحة إضافة إعلان
-  if (document.getElementById('addListingForm')) {
-    setupAddForm();
-  }
+  const waAdmin = document.getElementById('adminWhatsAppLink');
+  if (waAdmin) waAdmin.href = `https://wa.me/${CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً إدارة سوقنا، لدي استفسار:')}`;
 });
 
-// ================= الوضع الليلي =================
 function initTheme() {
   if (localStorage.getItem('theme') === 'dark') document.body.classList.add('dark');
   const btn = document.getElementById('themeToggle');
@@ -44,7 +35,6 @@ function initTheme() {
   }
 }
 
-// ================= وضع الإدارة =================
 function setupAdminUI() {
   const adminBtn = document.getElementById('adminToggleBtn');
   const banner = document.getElementById('adminBanner');
@@ -53,7 +43,7 @@ function setupAdminUI() {
   if (adminBtn) {
     adminBtn.addEventListener('click', () => {
       if (isAdmin) return alert('وضع الإدارة مفعّل بالفعل!');
-      const pass = prompt('أدخل كلمة مرور الإدارة:');
+      const pass = prompt('أدخل كلمة مرور الإدارة (الافتراضية: admin2026):');
       if (pass === CONFIG.ADMIN_PASSWORD) {
         isAdmin = true;
         localStorage.setItem('isAdmin', 'true');
@@ -73,7 +63,6 @@ function logoutAdmin() {
   renderListings();
 }
 
-// ================= جلب وعرض الإعلانات =================
 async function fetchListings() {
   const { data, error } = await supabaseClient
     .from('listings')
@@ -93,14 +82,12 @@ async function fetchListings() {
 function renderListings() {
   const grid = document.getElementById('listingsGrid');
   const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
-  const loc = document.getElementById('locationFilter')?.value || 'الكل';
   const sort = document.getElementById('sortFilter')?.value || 'newest';
 
   let filtered = allListings.filter(item => {
     const matchCat = currentCategory === 'الكل' || item.category === currentCategory;
-    const matchLoc = loc === 'الكل' || item.location === loc;
-    const matchSearch = (item.title || '').toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search);
-    return matchCat && matchLoc && matchSearch;
+    const matchSearch = (item.title || '').toLowerCase().includes(search) || (item.description || '').toLowerCase().includes(search) || (item.location || '').toLowerCase().includes(search);
+    return matchCat && matchSearch;
   });
 
   if (sort === 'price_asc') filtered.sort((a, b) => (a.price || 0) - (b.price || 0));
@@ -152,7 +139,6 @@ function renderListings() {
 
 function setupFilters() {
   document.getElementById('searchInput').addEventListener('input', renderListings);
-  document.getElementById('locationFilter').addEventListener('change', renderListings);
   document.getElementById('sortFilter').addEventListener('change', renderListings);
 
   document.querySelectorAll('#categoryPills .pill').forEach(btn => {
@@ -165,7 +151,14 @@ function setupFilters() {
   });
 }
 
-// ================= نافذة التفاصيل وإدارة صاحب الإعلان =================
+function openAddModal() {
+  document.getElementById('addModal').classList.remove('hidden');
+}
+
+function closeAddModal() {
+  document.getElementById('addModal').classList.add('hidden');
+}
+
 function openDetails(id) {
   const item = allListings.find(x => x.id === id);
   if (!item) return;
@@ -176,7 +169,7 @@ function openDetails(id) {
   const waText = encodeURIComponent(`مرحباً، أستفسر عن: "${item.title}"`);
 
   document.getElementById('modalBody').innerHTML = `
-    <img src="${img}" style="width:100%; max-height:280px; object-fit:cover; border-radius:12px; margin-bottom:14px;" />
+    <img src="${img}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:14px;" />
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
       <span class="price" style="font-size:1.5rem;">${item.price} ${currSymbol}</span>
       <span class="pill active">${item.category || 'عام'}</span>
@@ -186,13 +179,13 @@ function openDetails(id) {
     <p style="background:var(--bg); padding:12px; border-radius:10px; margin-bottom:16px; white-space:pre-line;">${item.description || 'لا يوجد وصف'}</p>
     
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
-      <a href="tel:${phone}" class="btn-call">📞 اتصال مباشر (${phone})</a>
+      <a href="tel:${phone}" class="btn-call">📞 اتصال (${phone})</a>
       <a href="https://wa.me/${phone}?text=${waText}" target="_blank" class="btn-whatsapp">💬 مراسلة واتساب</a>
     </div>
 
     <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; gap:8px; justify-content:flex-end;">
-      <button onclick="ownerAction('${item.id}', 'sold')" class="btn-secondary">✅ تم بيع السلعة (برمز PIN)</button>
-      <button onclick="ownerAction('${item.id}', 'delete')" class="btn-danger">🗑️ حذف الإعلان (برمز PIN)</button>
+      <button onclick="ownerAction('${item.id}', 'sold')" class="btn-secondary">✅ تم البيع (برمز PIN)</button>
+      <button onclick="ownerAction('${item.id}', 'delete')" class="btn-danger">🗑️ حذف (برمز PIN)</button>
     </div>
   `;
 
@@ -203,7 +196,6 @@ function closeModal() {
   document.getElementById('detailModal').classList.add('hidden');
 }
 
-// ================= إضافة إعلان ورفع الصورة =================
 function setupAddForm() {
   const fileInput = document.getElementById('imageFile');
   const preview = document.getElementById('imagePreview');
@@ -211,7 +203,7 @@ function setupAddForm() {
   fileInput.addEventListener('change', () => {
     const file = fileInput.files[0];
     if (file) {
-      preview.innerHTML = `<img src="${URL.createObjectURL(file)}" />`;
+      preview.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%; max-height:180px; object-fit:cover; border-radius:10px; margin-top:8px;" />`;
       preview.classList.remove('hidden');
     }
   });
@@ -220,12 +212,11 @@ function setupAddForm() {
     e.preventDefault();
     const btn = document.getElementById('submitBtn');
     btn.disabled = true;
-    btn.textContent = '⏳ جاري رفع الصورة ونشر الإعلان...';
+    btn.textContent = '⏳ جاري رفع الصورة والنشر...';
 
     let imageUrl = null;
     const file = fileInput.files[0];
 
-    // 1. رفع الصورة إلى Supabase Storage إن وجدت
     if (file) {
       const fileName = `${Date.now()}_${file.name.replace(/\s+/g, '_')}`;
       const { data: uploadData, error: uploadError } = await supabaseClient.storage
@@ -240,7 +231,6 @@ function setupAddForm() {
       }
     }
 
-    // 2. حفظ بيانات الإعلان في الجدول
     const newListing = {
       title: document.getElementById('title').value,
       category: document.getElementById('category').value,
@@ -261,16 +251,20 @@ function setupAddForm() {
       btn.disabled = false;
       btn.textContent = '🚀 نشر الإعلان الآن';
     } else {
-      alert('✅ تم نشر إعلانك بنجاح! احتفظ برمزك السري (' + newListing.pin_code + ') لتعديل أو حذف إعلانك مستقبلاً.');
-      window.location.href = 'index.html';
+      alert('✅ تم نشر إعلانك بنجاح! احتفظ برمزك السري (' + newListing.pin_code + ') لتعديل أو حذف إعلانك لاحقاً.');
+      closeAddModal();
+      document.getElementById('addListingForm').reset();
+      preview.classList.add('hidden');
+      btn.disabled = false;
+      btn.textContent = '🚀 نشر الإعلان الآن';
+      fetchListings();
     }
   });
 }
 
-// ================= دوال التحديث والحذف (للإدارة ولصاحب الإعلان) =================
 async function ownerAction(id, action) {
   const item = allListings.find(x => x.id === id);
-  const enteredPin = prompt('أدخل الرمز السري (PIN) المكون من 4 أرقام الخاص بهذا الإعلان:');
+  const enteredPin = prompt('أدخل الرمز السري (PIN) الخاص بهذا الإعلان أو كلمة مرور الإدارة:');
   if (!enteredPin) return;
 
   if (enteredPin === item.pin_code || enteredPin === CONFIG.ADMIN_PASSWORD) {
@@ -288,7 +282,7 @@ async function toggleSold(id, newState) {
 }
 
 async function deleteListing(id) {
-  if (!confirm('هل أنت متأكد من حذف هذا الإعلان نهائياً؟')) return;
+  if (!confirm('هل أنت متأكد من حذف هذا الإعلان؟')) return;
   await supabaseClient.from('listings').delete().eq('id', id);
   fetchListings();
 }

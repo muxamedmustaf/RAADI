@@ -13,13 +13,20 @@ let allListings = [];
 let currentCategory = 'الكل';
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
-// ================= قاموس اللغات الشامل =================
+// ================= قاموس اللغات الشامل (يشمل الأزرار والبطاقات) =================
 const translations = {
   ar: {
     title: "سوقنا | منصة الإعلانات والبيع المباشر",
     search: "ابحث عن هاتف، سيارة، مواشي، مدينة...",
     btnAdd: "➕ أضف إعلان",
     catAll: "🏠 الكل", catElec: "📱 إلكترونيات", catCars: "🚗 سيارات", catLivestock: "🐑 مواشي", catRealEstate: "🏢 عقارات", catServices: "🛠️ خدمات",
+    whatsapp: "💬 واتساب",
+    details: "التفاصيل",
+    soldBadge: "تم البيع",
+    negotiable: "قابل للتفاوض",
+    markSold: "وسم كـ تم البيع",
+    markAvailable: "إعادة كمتاح",
+    delete: "🗑️ حذف",
     footerTitle: "سوقنا للإعلانات",
     footerDesc: "منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.",
     footerAdminSupport: "📞 دعم وتواصل الإدارة:",
@@ -30,6 +37,13 @@ const translations = {
     search: "Raadi taleefon, gaari, xoolo, magaalo...",
     btnAdd: "➕ Ku dar Xayeysiis",
     catAll: "🏠 Dhammaan", catElec: "📱 Aaladaha", catCars: "🚗 Baabuurta", catLivestock: "🐑 Xoolaha", catRealEstate: "🏢 Guryaha", catServices: "🛠️ Adeegyada",
+    whatsapp: "💬 WhatsApp",
+    details: "Faahfaahin",
+    soldBadge: "Iibiyey",
+    negotiable: "Waa la kala soocon karaa",
+    markSold: "Calaamadi in la iibiyey",
+    markAvailable: "Dib u geli",
+    delete: "🗑️ Tirtir",
     footerTitle: "Suuqayada Xayeysiiska",
     footerDesc: "Madal degdeg ah oo toos ah oo loogu talagalay iibka iyo xiriirka amaanka.",
     footerAdminSupport: "📞 Taageerada Maamulka:",
@@ -40,6 +54,13 @@ const translations = {
     search: "Search for phone, car, livestock, city...",
     btnAdd: "➕ Add Listing",
     catAll: "🏠 All", catElec: "📱 Electronics", catCars: "🚗 Cars", catLivestock: "🐑 Livestock", catRealEstate: "🏢 Real Estate", catServices: "🛠️ Services",
+    whatsapp: "💬 WhatsApp",
+    details: "Details",
+    soldBadge: "Sold",
+    negotiable: "Negotiable",
+    markSold: "Mark as Sold",
+    markAvailable: "Mark Available",
+    delete: "🗑️ Delete",
     footerTitle: "Souqna Ads",
     footerDesc: "A fast and direct platform for buying, selling, and secure communication.",
     footerAdminSupport: "📞 Admin Support:",
@@ -57,14 +78,12 @@ function changeLanguage(lang) {
     root.setAttribute('lang', lang);
   }
 
-  // تحديث النصوص في الواجهة برمجياً بكل سلاسة
   const searchInput = document.getElementById('searchInput');
   if (searchInput) searchInput.placeholder = t.search;
 
   const btnAdd = document.querySelector('button[onclick="openAddModal()"]');
   if (btnAdd) btnAdd.innerHTML = t.btnAdd;
 
-  // تحديث التصنيفات
   const pills = document.querySelectorAll('#categoryPills .pill');
   if (pills.length >= 6) {
     pills[0].textContent = t.catAll;
@@ -75,7 +94,6 @@ function changeLanguage(lang) {
     pills[5].textContent = t.catServices;
   }
 
-  // تحديث الفوتر
   const footerTitle = document.querySelector('.footer h3');
   if (footerTitle) footerTitle.textContent = t.footerTitle;
 
@@ -84,6 +102,9 @@ function changeLanguage(lang) {
 
   const footerSupport = document.querySelector('.admin-contact span');
   if (footerSupport) footerSupport.textContent = t.footerAdminSupport;
+
+  // إعادة رسم الإعلانات لتتحدث لغتها فوراً
+  renderListings();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -93,13 +114,10 @@ document.addEventListener('DOMContentLoaded', () => {
   setupFilters();
   setupAddForm();
 
-  // تفعيل اللغة المحفوظة مسبقاً
-  const savedLang = localStorage.getItem('site_lang');
-  if (savedLang) {
-    const langSelect = document.getElementById('langSelect');
-    if (langSelect) langSelect.value = savedLang;
-    changeLanguage(savedLang);
-  }
+  const savedLang = localStorage.getItem('site_lang') || 'ar';
+  const langSelect = document.getElementById('langSelect');
+  if (langSelect) langSelect.value = savedLang;
+  changeLanguage(savedLang);
 
   const waAdmin = document.getElementById('adminWhatsAppLink');
   if (waAdmin) waAdmin.href = `https://wa.me/${CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً إدارة سوقنا، لدي استفسار:')}`;
@@ -164,6 +182,8 @@ function renderListings() {
   const grid = document.getElementById('listingsGrid');
   const search = (document.getElementById('searchInput')?.value || '').toLowerCase();
   const sort = document.getElementById('sortFilter')?.value || 'newest';
+  const currentLang = localStorage.getItem('site_lang') || 'ar';
+  const t = translations[currentLang] || translations.ar;
 
   let filtered = allListings.filter(item => {
     const matchCat = currentCategory === 'الكل' || item.category === currentCategory;
@@ -190,12 +210,12 @@ function renderListings() {
         <div class="card-img-wrap" onclick="openDetails('${item.id}')" style="cursor:pointer;">
           <img src="${img}" alt="${item.title}" loading="lazy" />
           <span class="badge-cat">${item.category || 'عام'}</span>
-          ${item.is_sold ? '<div class="badge-sold">تم البيع</div>' : ''}
+          ${item.is_sold ? `<div class="badge-sold">${t.soldBadge}</div>` : ''}
         </div>
         <div class="card-body">
           <div class="price-row">
             <span class="price">${item.price || 0} ${currSymbol}</span>
-            ${item.is_negotiable ? '<span class="negotiable">قابل للتفاوض</span>' : ''}
+            ${item.is_negotiable ? `<span class="negotiable">${t.negotiable}</span>` : ''}
           </div>
           <h3 class="card-title" onclick="openDetails('${item.id}')" style="cursor:pointer;">${item.title}</h3>
           <div class="card-meta">
@@ -203,13 +223,13 @@ function renderListings() {
             <span>🕒 ${new Date(item.created_at).toLocaleDateString('ar-EG')}</span>
           </div>
           <div class="card-actions">
-            <a href="https://wa.me/${phone}?text=${waText}" target="_blank" class="btn-whatsapp">💬 واتساب</a>
-            <button onclick="openDetails('${item.id}')" class="btn-secondary">التفاصيل</button>
+            <a href="https://wa.me/${phone}?text=${waText}" target="_blank" class="btn-whatsapp">${t.whatsapp}</a>
+            <button onclick="openDetails('${item.id}')" class="btn-secondary">${t.details}</button>
           </div>
           ${isAdmin ? `
             <div class="admin-controls">
-              <button onclick="toggleSold('${item.id}', ${!item.is_sold})" class="btn-warn">${item.is_sold ? 'إعادة كمتاح' : 'وسم كـ تم البيع'}</button>
-              <button onclick="deleteListing('${item.id}')" class="btn-danger">🗑️ حذف</button>
+              <button onclick="toggleSold('${item.id}', ${!item.is_sold})" class="btn-warn">${item.is_sold ? t.markAvailable : t.markSold}</button>
+              <button onclick="deleteListing('${item.id}')" class="btn-danger">${t.delete}</button>
             </div>
           ` : ''}
         </div>
@@ -248,6 +268,8 @@ function openDetails(id) {
   const phone = item.phone || CONFIG.ADMIN_PHONE;
   const currSymbol = item.currency === 'SOS' ? 'SOS' : item.currency === 'ETB' ? 'ETB' : '$';
   const waText = encodeURIComponent(`مرحباً، أستفسر عن: "${item.title}"`);
+  const currentLang = localStorage.getItem('site_lang') || 'ar';
+  const t = translations[currentLang] || translations.ar;
 
   document.getElementById('modalBody').innerHTML = `
     <img src="${img}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:14px;" />
@@ -261,12 +283,12 @@ function openDetails(id) {
     
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
       <a href="tel:${phone}" class="btn-call">📞 اتصال (${phone})</a>
-      <a href="https://wa.me/${phone}?text=${waText}" target="_blank" class="btn-whatsapp">💬 مراسلة واتساب</a>
+      <a href="https://wa.me/${phone}?text=${waText}" target="_blank" class="btn-whatsapp">${t.whatsapp}</a>
     </div>
 
     <div style="border-top:1px solid var(--border); padding-top:12px; display:flex; gap:8px; justify-content:flex-end;">
-      <button onclick="ownerAction('${item.id}', 'sold')" class="btn-secondary">✅ تم البيع (برمز PIN)</button>
-      <button onclick="ownerAction('${item.id}', 'delete')" class="btn-danger">🗑️ حذف (برمز PIN)</button>
+      <button onclick="ownerAction('${item.id}', 'sold')" class="btn-secondary">✅ ${t.soldBadge} (PIN)</button>
+      <button onclick="ownerAction('${item.id}', 'delete')" class="btn-danger">${t.delete} (PIN)</button>
     </div>
   `;
 
@@ -364,6 +386,6 @@ async function toggleSold(id, newState) {
 
 async function deleteListing(id) {
   if (!confirm('هل أنت متأكد من حذف هذا الإعلان؟')) return;
-  await supabaseClient.from('listings').delete().eq('id', id);
+  await supabaseClient.from('listings'].delete().eq('id', id);
   fetchListings();
 }

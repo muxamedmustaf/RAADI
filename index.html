@@ -21,7 +21,7 @@
       <div class="nav-actions">
         <button id="themeToggle" class="icon-btn" title="الوضع الليلي">🌙</button>
         <button id="adminToggleBtn" class="icon-btn" title="وضع الإدارة">🔐</button>
-        <a href="add.html" class="btn-primary">➕ أضف إعلان</a>
+        <button onclick="openAddModal()" class="btn-primary">➕ أضف إعلان</button>
       </div>
     </div>
   </header>
@@ -66,14 +66,97 @@
     </div>
 
     <div id="listingsGrid" class="listings-grid">
-      <!-- هياكل تحميل مؤقتة -->
-      <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>
       <div class="skeleton-card"></div>
     </div>
   </main>
 
-  <!-- نافذة تفاصيل الإعلان المنبثقة (Modal) -->
+  <!-- نافذة إضافة إعلان منبثقة (Modal) لحل مشكلة 404 نهائياً -->
+  <div id="addModal" class="modal hidden">
+    <div class="modal-content">
+      <button class="close-modal" onclick="closeAddModal()">✕</button>
+      <h2>➕ نشر إعلان جديد</h2>
+      <p class="subtitle">أدخل تفاصيل السلعة بوضوح لجذب المشترين</p>
+
+      <form id="addListingForm">
+        <div class="form-group">
+          <label>📸 صورة السلعة (من الهاتف أو الكاميرا)</label>
+          <input type="file" id="imageFile" accept="image/*" class="file-input" />
+          <div id="imagePreview" class="image-preview hidden"></div>
+        </div>
+
+        <div class="form-group">
+          <label>🏷️ عنوان الإعلان *</label>
+          <input type="text" id="title" required placeholder="مثال: هاتف سامسونج A15 نظيف" />
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>📂 التصنيف *</label>
+            <select id="category" required>
+              <option value="إلكترونيات">📱 إلكترونيات</option>
+              <option value="سيارات">🚗 سيارات</option>
+              <option value="مواشي">🐑 مواشي</option>
+              <option value="عقارات">🏢 عقارات</option>
+              <option value="خدمات">🛠️ خدمات</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>📍 المدينة / المنطقة *</label>
+            <select id="location" required>
+              <option value="جالكعيو">جالكعيو</option>
+              <option value="قلوقان">قلوقان</option>
+              <option value="بوصاصو">بوصاصو</option>
+              <option value="غروي">غروي</option>
+              <option value="مقديشو">مقديشو</option>
+              <option value="أخرى">أخرى</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>💰 السعر *</label>
+            <input type="number" id="price" required placeholder="75" step="any" />
+          </div>
+
+          <div class="form-group">
+            <label>💵 العملة</label>
+            <select id="currency">
+              <option value="USD">دولار ($)</option>
+              <option value="SOS">شلن صومالي (SOS)</option>
+              <option value="ETB">بر إثيوبي (ETB)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+          <input type="checkbox" id="isNegotiable" />
+          <label for="isNegotiable">السعر قابل للتفاوض</label>
+        </div>
+
+        <div class="form-group">
+          <label>📞 رقم الهاتف / واتساب للتواصل *</label>
+          <input type="tel" id="phone" required placeholder="مثال: 252907000000" />
+        </div>
+
+        <div class="form-group">
+          <label>📝 الوصف والتفاصيل *</label>
+          <textarea id="description" rows="3" required placeholder="اذكر حالة السلعة والمواصفات..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>🔑 رمز سري للإعلان (4 أرقام للحذف أو التعديل) *</label>
+          <input type="text" id="pinCode" maxlength="4" pattern="\d{4}" required placeholder="1234" />
+        </div>
+
+        <button type="submit" id="submitBtn" class="btn-primary btn-block">🚀 نشر الإعلان الآن</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- نافذة تفاصيل الإعلان المنبثقة -->
   <div id="detailModal" class="modal hidden">
     <div class="modal-content">
       <button class="close-modal" onclick="closeModal()">✕</button>
@@ -81,7 +164,7 @@
     </div>
   </div>
 
-  <!-- تذييل الصفحة ورقم الإدارة -->
+  <!-- تذييل الصفحة -->
   <footer class="footer">
     <div class="container footer-content">
       <div>

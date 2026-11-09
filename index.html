@@ -19,7 +19,7 @@
       </div>
 
       <div class="nav-actions">
-        <!-- خيار اختيار اللغات -->
+        <!-- اختيار اللغات -->
         <select id="langSelect" onchange="changeLanguage(this.value)" class="lang-dropdown" title="اختر اللغة">
           <option value="ar">🇸🇦 العربية</option>
           <option value="so">🇸🇴 Soomaali</option>
@@ -49,7 +49,7 @@
         <select id="sortFilter">
           <option value="newest" id="sortNewest">🕒 الأحدث أولاً</option>
           <option value="price_asc" id="sortPriceAsc">💰 السعر: من الأقل للأعلى</option>
-          <option value="sortPriceDesc" id="sortPriceDesc">💎 السعر: من الأعلى للأقل</option>
+          <option value="price_desc" id="sortPriceDesc">💎 السعر: من الأعلى للأقل</option>
         </select>
       </div>
     </div>
@@ -91,11 +91,11 @@
           <div class="form-group">
             <label id="lblCategory">📂 التصنيف *</label>
             <select id="category" required>
-              <option value="إلكترونيات" id="optElec">📱 إلكترونيات</option>
-              <option value="سيارات" id="optCars">🚗 سيارات</option>
-              <option value="مواشي" id="optLivestock">🐑 مواشي</option>
-              <option value="عقارات" id="optRealEstate">🏢 عقارات</option>
-              <option value="خدمات" id="optServices">🛠️ خدمات</option>
+              <option value="إلكترونيات">📱 إلكترونيات</option>
+              <option value="سيارات">🚗 سيارات</option>
+              <option value="مواشي">🐑 مواشي</option>
+              <option value="عقارات">🏢 عقارات</option>
+              <option value="خدمات">🛠️ خدمات</option>
             </select>
           </div>
 
@@ -168,7 +168,6 @@
     </div>
   </footer>
 
-  <!-- كود بسيط لتنسيق القائمة المنسدلة للغات داخل الـ CSS المباشر أو style.css -->
   <style>
     .lang-dropdown {
       background: var(--bg);

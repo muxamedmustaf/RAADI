@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>سوقنا | منصة الإعلانات والبيع المباشر</title>
+  <title id="pageTitle">سوقنا | منصة الإعلانات والبيع المباشر</title>
   <link rel="stylesheet" href="style.css" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -12,7 +12,7 @@
   <!-- الشريط العلوي -->
   <header class="navbar">
     <div class="container nav-content">
-      <a href="index.html" class="logo">🛒 <span>سوقنا</span></a>
+      <a href="index.html" class="logo">🛒 <span id="logoText">سوقنا</span></a>
       
       <div class="search-box">
         <input type="text" id="searchInput" placeholder="ابحث عن هاتف، سيارة، مواشي، مدينة..." />
@@ -28,7 +28,7 @@
 
         <button id="themeToggle" class="icon-btn" title="الوضع الليلي">🌙</button>
         <button id="adminToggleBtn" class="icon-btn" title="وضع الإدارة">🔐</button>
-        <button onclick="openAddModal()" class="btn-primary">➕ أضف إعلان</button>
+        <button onclick="openAddModal()" class="btn-primary" id="btnAddListing">➕ أضف إعلان</button>
       </div>
     </div>
   </header>
@@ -37,19 +37,19 @@
   <section class="filters-section">
     <div class="container">
       <div class="categories-bar" id="categoryPills">
-        <button class="pill active" data-cat="الكل">🏠 الكل</button>
-        <button class="pill" data-cat="إلكترونيات">📱 إلكترونيات</button>
-        <button class="pill" data-cat="سيارات">🚗 سيارات</button>
-        <button class="pill" data-cat="مواشي">🐑 مواشي</button>
-        <button class="pill" data-cat="عقارات">🏢 عقارات</button>
-        <button class="pill" data-cat="خدمات">🛠️ خدمات</button>
+        <button class="pill active" data-cat="الكل" id="catAll">🏠 الكل</button>
+        <button class="pill" data-cat="إلكترونيات" id="catElec">📱 إلكترونيات</button>
+        <button class="pill" data-cat="سيارات" id="catCars">🚗 سيارات</button>
+        <button class="pill" data-cat="مواشي" id="catLivestock">🐑 مواشي</button>
+        <button class="pill" data-cat="عقارات" id="catRealEstate">🏢 عقارات</button>
+        <button class="pill" data-cat="خدمات" id="catServices">🛠️ خدمات</button>
       </div>
 
       <div class="sub-filters">
         <select id="sortFilter">
-          <option value="newest">🕒 الأحدث أولاً</option>
-          <option value="price_asc">💰 السعر: من الأقل للأعلى</option>
-          <option value="price_desc">💎 السعر: من الأعلى للأقل</option>
+          <option value="newest" id="sortNewest">🕒 الأحدث أولاً</option>
+          <option value="price_asc" id="sortPriceAsc">💰 السعر: من الأقل للأعلى</option>
+          <option value="price_desc" id="sortPriceDesc">💎 السعر: من الأعلى للأقل</option>
         </select>
       </div>
     </div>
@@ -58,8 +58,8 @@
   <!-- شبكة الإعلانات -->
   <main class="container">
     <div id="adminBanner" class="admin-banner hidden">
-      <span>🛡️ وضع الإدارة مفعّل — يمكنك حذف أي إعلان أو تغيير حالته مباشرة.</span>
-      <button onclick="logoutAdmin()" class="btn-small">خروج</button>
+      <span id="adminBannerText">🛡️ وضع الإدارة مفعّل — يمكنك حذف أي إعلان أو إخفاؤه مباشرة.</span>
+      <button onclick="logoutAdmin()" class="btn-small" id="btnLogout">خروج</button>
     </div>
 
     <div id="listingsGrid" class="listings-grid">
@@ -69,27 +69,27 @@
   </main>
 
   <!-- نافذة إضافة إعلان منبثقة (Modal) -->
-  <div id="addModal" class="modal hidden">
+  <div id="addModal" class="modal hidden" style="display: none;">
     <div class="modal-content">
       <button class="close-modal" onclick="closeAddModal()">✕</button>
-      <h2>➕ نشر إعلان جديد</h2>
-      <p class="subtitle">أدخل تفاصيل السلعة بوضوح لجذب المشترين</p>
+      <h2 id="modalAddTitle">➕ نشر إعلان جديد</h2>
+      <p class="subtitle" id="modalAddSub">أدخل تفاصيل السلعة بوضوح لجذب المشترين</p>
 
-      <form id="addListingForm">
+      <form id="addListingForm" onsubmit="handlePublishSubmit(event)">
         <div class="form-group">
-          <label>📸 صورة السلعة (من الهاتف أو الكاميرا)</label>
+          <label id="lblImage">📸 صورة السلعة (من الهاتف أو الكاميرا)</label>
           <input type="file" id="imageFile" accept="image/*" class="file-input" />
           <div id="imagePreview" class="image-preview hidden"></div>
         </div>
 
         <div class="form-group">
-          <label>🏷️ عنوان الإعلان *</label>
+          <label id="lblTitle">🏷️ عنوان الإعلان *</label>
           <input type="text" id="title" required placeholder="مثال: هاتف سامسونج A15 نظيف" />
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>📂 التصنيف *</label>
+            <label id="lblCategory">📂 التصنيف *</label>
             <select id="category" required>
               <option value="إلكترونيات">📱 إلكترونيات</option>
               <option value="سيارات">🚗 سيارات</option>
@@ -100,19 +100,19 @@
           </div>
 
           <div class="form-group">
-            <label>📍 المدينة / المنطقة (اكتب مدينتك) *</label>
+            <label id="lblLocation">📍 المدينة / المنطقة (اكتب مدينتك) *</label>
             <input type="text" id="location" required placeholder="مثال: جالكعيو، قلوقان..." />
           </div>
         </div>
 
         <div class="form-row">
           <div class="form-group">
-            <label>💰 السعر *</label>
+            <label id="lblPrice">💰 السعر *</label>
             <input type="number" id="price" required placeholder="75" step="any" />
           </div>
 
           <div class="form-group">
-            <label>💵 العملة</label>
+            <label id="lblCurrency">💵 العملة</label>
             <select id="currency">
               <option value="USD">دولار ($)</option>
               <option value="SOS">شلن صومالي (SOS)</option>
@@ -123,21 +123,21 @@
 
         <div class="form-group checkbox-group">
           <input type="checkbox" id="isNegotiable" />
-          <label for="isNegotiable">السعر قابل للتفاوض</label>
+          <label id="lblNegotiable" for="isNegotiable">السعر قابل للتفاوض</label>
         </div>
 
         <div class="form-group">
-          <label>📞 رقم الهاتف / واتساب للتواصل *</label>
+          <label id="lblPhone">📞 رقم الهاتف / واتساب للتواصل *</label>
           <input type="tel" id="phone" required placeholder="مثال: 252907000000" />
         </div>
 
         <div class="form-group">
-          <label>📝 الوصف والتفاصيل *</label>
+          <label id="lblDesc">📝 الوصف والتفاصيل *</label>
           <textarea id="description" rows="3" required placeholder="اذكر حالة السلعة والمواصفات..."></textarea>
         </div>
 
         <div class="form-group">
-          <label>🔑 رمز سري للإعلان (4 أرقام للحذف أو التعديل) *</label>
+          <label id="lblPin">🔑 رمز سري للإعلان (4 أرقام للحذف أو التعديل) *</label>
           <input type="text" id="pinCode" maxlength="4" pattern="\d{4}" required placeholder="1234" />
         </div>
 
@@ -147,7 +147,7 @@
   </div>
 
   <!-- نافذة تفاصيل الإعلان المنبثقة -->
-  <div id="detailModal" class="modal hidden">
+  <div id="detailModal" class="modal hidden" style="display: none;">
     <div class="modal-content">
       <button class="close-modal" onclick="closeModal()">✕</button>
       <div id="modalBody"></div>
@@ -158,11 +158,11 @@
   <footer class="footer">
     <div class="container footer-content">
       <div>
-        <h3>سوقنا للإعلانات</h3>
-        <p>منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.</p>
+        <h3 id="footerTitle">سوقنا للإعلانات</h3>
+        <p id="footerDesc">منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.</p>
       </div>
       <div class="admin-contact">
-        <span>📞 دعم وتواصل الإدارة:</span>
+        <span id="footerAdminSupport">📞 دعم وتواصل الإدارة:</span>
         <a id="adminWhatsAppLink" href="#" target="_blank" class="btn-whatsapp">تواصل مع الإدارة عبر واتساب</a>
       </div>
     </div>

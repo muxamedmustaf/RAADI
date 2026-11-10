@@ -15,13 +15,13 @@
       <a href="index.html" class="logo">🛒 <span id="logoText">Souqna</span></a>
       
       <div class="search-box">
-        <input type="text" id="searchInput" placeholder="Search for phone, car, livestock, city..." />
+        <input type="text" id="searchInput" placeholder="Search for phone, car, livestock, store, city..." />
       </div>
 
       <div class="nav-actions">
         <!-- قائمة اللغات -->
         <select id="langSelect" onchange="changeLanguage(this.value)" class="lang-dropdown" title="Select Language">
-          <option value="en">🇬🇧 English</option>
+          <option value="en" selected>🇬🇧 English</option>
           <option value="ar">🇸🇦 العربية</option>
           <option value="so">🇸🇴 Soomaali</option>
         </select>
@@ -55,6 +55,20 @@
     </div>
   </section>
 
+  <!-- شريط تنبيه تصفية المعرض (يظهر عند فتح معرض معين في الصفحة الرئيسية) -->
+  <div id="activeStoreBanner" class="container hidden" style="display: none; margin-top: 15px;">
+    <div style="background: var(--card-bg); border: 2px solid var(--primary); padding: 14px 18px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+      <div>
+        <span style="font-size: 0.85rem; color: var(--text-muted);" id="viewingStoreLabel">🏪 Viewing Storefront:</span>
+        <h3 id="activeStoreTitle" style="margin: 2px 0; color: var(--primary);">Store Name</h3>
+      </div>
+      <div style="display: flex; gap: 8px;">
+        <button onclick="shareCurrentStore()" class="btn-whatsapp" id="btnShareStore">🔗 Share Store</button>
+        <button onclick="exitStoreFilter()" class="btn-secondary" id="btnBackAll">✕ Show All Ads</button>
+      </div>
+    </div>
+  </div>
+
   <!-- شبكة الإعلانات -->
   <main class="container">
     <div id="adminBanner" class="admin-banner hidden" style="display: none;">
@@ -80,6 +94,13 @@
           <label id="lblImage">📸 Item Image (Phone or Camera)</label>
           <input type="file" id="imageFile" accept="image/*" class="file-input" />
           <div id="imagePreview" class="image-preview hidden"></div>
+        </div>
+
+        <!-- الحقل الجديد: اسم المعرض الخاص بالبائع -->
+        <div class="form-group">
+          <label id="lblStoreName">🏪 Store / Gallery Name *</label>
+          <input type="text" id="storeName" required placeholder="Example: Galkayo Tech Store, Al-Barakah Livestock..." />
+          <small style="color: var(--text-muted); font-size: 0.78rem;" id="storeNameHint">Use the exact same store name in future ads to group them and number them automatically (#1, #2, #3...).</small>
         </div>
 
         <div class="form-group">
@@ -154,6 +175,14 @@
     </div>
   </div>
 
+  <!-- نافذة واجهة المعرض المستقلة (Storefront Modal) -->
+  <div id="storeModal" class="modal hidden" style="display: none;">
+    <div class="modal-content" style="max-width: 720px;">
+      <button class="close-modal" onclick="closeStoreModal()">✕</button>
+      <div id="storeModalBody"></div>
+    </div>
+  </div>
+
   <!-- تذييل الصفحة -->
   <footer class="footer">
     <div class="container footer-content">
@@ -178,8 +207,57 @@
       font-weight: 600;
       cursor: pointer;
     }
+    .store-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: rgba(39, 174, 96, 0.12);
+      color: #27ae60;
+      padding: 3px 9px;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+      margin-bottom: 6px;
+      border: 1px solid rgba(39, 174, 96, 0.3);
+      transition: 0.2s;
+    }
+    .store-badge:hover {
+      background: #27ae60;
+      color: #fff;
+    }
+    .store-gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .store-item-card {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .store-item-card:hover {
+      transform: translateY(-2px);
+    }
   </style>
 
+  <!-- سكريبت استباقي لضمان البدء بالإنجليزية قبل تحميل app.js -->
+  <script>
+    (function() {
+      const lang = localStorage.getItem('site_lang');
+      if (!lang || (lang !== 'en' && lang !== 'ar' && lang !== 'so')) {
+        localStorage.setItem('site_lang', 'en');
+      }
+      if (localStorage.getItem('site_lang') === 'en') {
+        document.documentElement.setAttribute('lang', 'en');
+        document.documentElement.setAttribute('dir', 'ltr');
+      }
+    })();
+  </script>
   <script src="app.js"></script>
 </body>
 </html>

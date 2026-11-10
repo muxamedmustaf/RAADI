@@ -11,6 +11,7 @@ const supabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABAS
 
 let allListings = [];
 let currentCategory = 'الكل';
+let currentStoreFilter = null; // لتخزين اسم المعرض الحالي عند التصفية
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
 // ================= قاموس اللغات الشامل (اللغة الافتراضية: الإنجليزية) =================
@@ -18,7 +19,7 @@ const translations = {
   en: {
     logoText: "Souqna",
     title: "Souqna | Classifieds & Direct Marketplace",
-    search: "Search for phone, car, livestock, city...",
+    search: "Search for phone, car, livestock, store, city...",
     btnAdd: "➕ Add Listing",
     catAll: "🏠 All", catElec: "📱 Electronics", catCars: "🚗 Cars", catLivestock: "🐑 Livestock", catRealEstate: "🏢 Real Estate", catServices: "🛠️ Services",
     sortNewest: "🕒 Newest First",
@@ -29,6 +30,8 @@ const translations = {
     modalAddTitle: "➕ Add New Listing",
     modalAddSub: "Enter item details clearly to attract buyers",
     lblImage: "📸 Item Image (Phone or Camera)",
+    lblStoreName: "🏪 Store / Gallery Name *",
+    storeNameHint: "Use the exact same store name in future ads to group them and number them automatically (#1, #2, #3...).",
     lblTitle: "🏷️ Listing Title *",
     phTitle: "Example: Clean Samsung A15 Phone",
     lblCategory: "📂 Category *",
@@ -62,6 +65,11 @@ const translations = {
     sendComment: "Send",
     noComments: "No comments yet. Be the first to comment!",
     visitorLabel: "👤 Visitor",
+    viewingStoreLabel: "🏪 Viewing Storefront:",
+    btnShareStore: "🔗 Share Store",
+    btnBackAll: "✕ Show All Ads",
+    storeModalTitle: "🏪 Storefront Details",
+    storeTotalAds: "Total Active Listings:",
     footerTitle: "Souqna Ads",
     footerDesc: "A fast and direct platform for buying, selling, and secure communication.",
     footerAdminSupport: "📞 Admin Support:",
@@ -72,7 +80,7 @@ const translations = {
   ar: {
     logoText: "سوقنا",
     title: "سوقنا | منصة الإعلانات والبيع المباشر",
-    search: "ابحث عن هاتف، سيارة، مواشي، مدينة...",
+    search: "ابحث عن هاتف، سيارة، مواشي، متجر، مدينة...",
     btnAdd: "➕ أضف إعلان",
     catAll: "🏠 الكل", catElec: "📱 إلكترونيات", catCars: "🚗 سيارات", catLivestock: "🐑 مواشي", catRealEstate: "🏢 عقارات", catServices: "🛠️ خدمات",
     sortNewest: "🕒 الأحدث أولاً",
@@ -83,6 +91,8 @@ const translations = {
     modalAddTitle: "➕ نشر إعلان جديد",
     modalAddSub: "أدخل تفاصيل السلعة بوضوح لجذب المشترين",
     lblImage: "📸 صورة السلعة (من الهاتف أو الكاميرا)",
+    lblStoreName: "🏪 اسم المتجر أو المعرض الخاص بك *",
+    storeNameHint: "اكتب نفس اسم متجرك بدقة في كل إعلاناتك القادمة ليتم تجميعها وترقيمها تلقائياً (#1، #2، #3...).",
     lblTitle: "🏷️ عنوان الإعلان *",
     phTitle: "مثال: هاتف سامسونج A15 نظيف",
     lblCategory: "📂 التصنيف *",
@@ -116,6 +126,11 @@ const translations = {
     sendComment: "إرسال",
     noComments: "لا توجد تعليقات بعد. كن أول من يعلق!",
     visitorLabel: "👤 زائر",
+    viewingStoreLabel: "🏪 استعراض معرض المتجر:",
+    btnShareStore: "🔗 مشاركة المعرض",
+    btnBackAll: "✕ إظهار كل الإعلانات",
+    storeModalTitle: "🏪 تفاصيل المعرض",
+    storeTotalAds: "إجمالي إعلانات المتجر:",
     footerTitle: "سوقنا للإعلانات",
     footerDesc: "منصة سريعة ومباشرة للبيع والشراء والتواصل الآمن.",
     footerAdminSupport: "📞 دعم وتواصل الإدارة:",
@@ -126,7 +141,7 @@ const translations = {
   so: {
     logoText: "Suuqayada",
     title: "Suuqayada | Barta Xayeysiiska iyo Iibka Tooska ah",
-    search: "Raadi taleefon, gaari, xoolo, magaalo...",
+    search: "Raadi taleefon, gaari, xoolo, dukaan, magaalo...",
     btnAdd: "➕ Ku dar Xayeysiis",
     catAll: "🏠 Dhammaan", catElec: "📱 Aaladaha", catCars: "🚗 Baabuurta", catLivestock: "🐑 Xoolaha", catRealEstate: "🏢 Guryaha", catServices: "🛠️ Adeegyada",
     sortNewest: "🕒 Kuwa u dambeeyay",
@@ -137,6 +152,8 @@ const translations = {
     modalAddTitle: "➕ Ku dar Xayeysiis Cusub",
     modalAddSub: "Geli faahfaahinta badeecada si cad",
     lblImage: "📸 Sawirka Badeecada",
+    lblStoreName: "🏪 Magaca Dukaanka ama Xarunta *",
+    storeNameHint: "Isticmaal magaca dukaankaaga si sax ah xayeysiisyadaada soo socda si loo tiriyo (#1, #2, #3...).",
     lblTitle: "🏷️ Ciwaanka Xayeysiiska *",
     phTitle: "Tusaale: Taleefon Samsung A15 nadiif ah",
     lblCategory: "📂 Qeybta *",
@@ -170,6 +187,11 @@ const translations = {
     sendComment: "Dir",
     noComments: "Weli faallo lama qorin. Noqo qofka ugu horreeya!",
     visitorLabel: "👤 Booqde",
+    viewingStoreLabel: "🏪 Dukaanka la eegayo:",
+    btnShareStore: "🔗 Wadaag Dukaanka",
+    btnBackAll: "✕ Tus Dhammaan",
+    storeModalTitle: "🏪 Faahfaahinta Dukaanka",
+    storeTotalAds: "Tirada Xayeysiisyada Dukaanka:",
     footerTitle: "Suuqayada Xayeysiiska",
     footerDesc: "Madal degdeg ah oo toos ah oo loogu talagalay iibka iyo xiriirka amaanka.",
     footerAdminSupport: "📞 Taageerada Maamulka:",
@@ -221,6 +243,9 @@ function changeLanguage(lang) {
   setTxt('modalAddTitle', t.modalAddTitle);
   setTxt('modalAddSub', t.modalAddSub);
   setTxt('lblImage', t.lblImage);
+  setTxt('lblStoreName', t.lblStoreName);
+  setPh('storeName', "Example: Galkayo Tech Store, Al-Barakah...");
+  setTxt('storeNameHint', t.storeNameHint);
   setTxt('lblTitle', t.lblTitle);
   setPh('title', t.phTitle);
   setTxt('lblCategory', t.lblCategory);
@@ -249,6 +274,9 @@ function changeLanguage(lang) {
   setTxt('footerDesc', t.footerDesc);
   setTxt('footerAdminSupport', t.footerAdminSupport);
   setTxt('adminWhatsAppLink', t.footerWaBtn);
+  setTxt('viewingStoreLabel', t.viewingStoreLabel);
+  setTxt('btnShareStore', t.btnShareStore);
+  setTxt('btnBackAll', t.btnBackAll);
 
   renderListings();
 }
@@ -261,8 +289,13 @@ document.addEventListener('DOMContentLoaded', () => {
   setupImagePreview();
   setupRealtimeNotifications();
 
-  // اللغة الافتراضية هي الإنجليزية إذا لم يتم اختيار لغة مسبقاً
-  const savedLang = localStorage.getItem('site_lang') || 'en';
+  // ضبط اللغة الافتراضية للإنجليزية حصراً عند الزيارة الأولى
+  let savedLang = localStorage.getItem('site_lang');
+  if (!savedLang || (savedLang !== 'en' && savedLang !== 'ar' && savedLang !== 'so')) {
+    savedLang = 'en';
+    localStorage.setItem('site_lang', 'en');
+  }
+
   const langSelect = document.getElementById('langSelect');
   if (langSelect) langSelect.value = savedLang;
   changeLanguage(savedLang);
@@ -348,10 +381,16 @@ function renderListings() {
   let filtered = allListings.filter(item => {
     if (!isAdmin && item.is_hidden) return false;
 
+    // تصفية المعرض إذا كان مفعلاً
+    if (currentStoreFilter && (item.store_name || '').trim().toLowerCase() !== currentStoreFilter.trim().toLowerCase()) {
+      return false;
+    }
+
     const matchCat = currentCategory === 'الكل' || item.category === currentCategory;
     const matchSearch = (item.title || '').toLowerCase().includes(search) || 
                         (item.description || '').toLowerCase().includes(search) || 
-                        (item.location || '').toLowerCase().includes(search);
+                        (item.location || '').toLowerCase().includes(search) ||
+                        (item.store_name || '').toLowerCase().includes(search);
     return matchCat && matchSearch;
   });
 
@@ -367,7 +406,9 @@ function renderListings() {
     const img = item.image_url || CONFIG.DEFAULT_IMG;
     const phone = item.phone || CONFIG.ADMIN_PHONE;
     const currSymbol = item.currency === 'SOS' ? 'SOS' : item.currency === 'ETB' ? 'ETB' : '$';
-    const waText = encodeURIComponent(`Hello, I saw your listing on Souqna: "${item.title}" priced at ${item.price} ${currSymbol}`);
+    const storeName = item.store_name || 'General Store';
+    const itemNo = item.store_item_no || 1;
+    const waText = encodeURIComponent(`Hello, I saw your listing on Souqna [Store: ${storeName} - #${itemNo}]: "${item.title}" priced at ${item.price} ${currSymbol}`);
 
     return `
       <div class="card" style="${item.is_hidden ? 'opacity: 0.65; border: 2px dashed #e74c3c;' : ''}">
@@ -378,6 +419,16 @@ function renderListings() {
           ${item.is_hidden ? `<div class="badge-sold" style="background:#e74c3c; left:10px; right:auto;">${t.hiddenBadge}</div>` : ''}
         </div>
         <div class="card-body">
+          <!-- شارة المعرض ورقم الإعلان المستقل -->
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+            <span class="store-badge" onclick="openStorefront('${escapeHtml(storeName)}')" title="View Store">
+              🏪 ${escapeHtml(storeName)}
+            </span>
+            <span style="font-size:0.75rem; font-weight:700; color:var(--text-muted); background:var(--bg); padding:2px 6px; border-radius:6px; border:1px solid var(--border);">
+              #${itemNo}
+            </span>
+          </div>
+
           <div class="price-row">
             <span class="price">${item.price || 0} ${currSymbol}</span>
             ${item.is_negotiable ? `<span class="negotiable">${t.negotiable}</span>` : ''}
@@ -466,6 +517,12 @@ async function handlePublishSubmit(e) {
       }
     }
 
+    const storeNameInput = (document.getElementById('storeName').value || 'General Store').trim();
+    
+    // حساب رقم تسلسلي مستقل للإعلان داخل نفس المعرض تلقائياً
+    const storeExistingItems = allListings.filter(x => (x.store_name || '').trim().toLowerCase() === storeNameInput.toLowerCase());
+    const nextItemNo = storeExistingItems.length + 1;
+
     const newListing = {
       title: document.getElementById('title').value,
       category: document.getElementById('category').value,
@@ -476,7 +533,9 @@ async function handlePublishSubmit(e) {
       phone: document.getElementById('phone').value.replace(/\D/g, ''),
       description: document.getElementById('description').value,
       pin_code: document.getElementById('pinCode').value,
-      image_url: imageUrl
+      image_url: imageUrl,
+      store_name: storeNameInput,
+      store_item_no: nextItemNo
     };
 
     const { error } = await supabaseClient.from('listings').insert([newListing]);
@@ -484,7 +543,7 @@ async function handlePublishSubmit(e) {
     if (error) {
       alert('Error publishing listing: ' + error.message);
     } else {
-      alert('✅ Listing published successfully! Keep your secret PIN (' + newListing.pin_code + ') to edit or delete your listing later.');
+      alert(`✅ Listing published successfully in store "${storeNameInput}" as Item #${nextItemNo}! Keep your secret PIN (` + newListing.pin_code + ') to edit or delete later.');
       closeAddModal();
       document.getElementById('addListingForm').reset();
       const preview = document.getElementById('imagePreview');
@@ -513,6 +572,95 @@ function setupImagePreview() {
   }
 }
 
+// دالة فتح واجهة المعرض المستقل (Storefront Modal)
+function openStorefront(storeName) {
+  const storeItems = allListings.filter(x => (x.store_name || '').trim().toLowerCase() === storeName.trim().toLowerCase() && (isAdmin || !x.is_hidden));
+  const currentLang = localStorage.getItem('site_lang') || 'en';
+  const t = translations[currentLang] || translations.en;
+  
+  // استخلاص رقم هاتف المتجر من أحدث إعلان له لتمكين التواصل المباشر مع صاحب المعرض
+  const sampleItem = storeItems[0] || {};
+  const storePhone = sampleItem.phone || CONFIG.ADMIN_PHONE;
+  const storeWaText = encodeURIComponent(`Hello, I am contacting you regarding your store "${storeName}" on Souqna.`);
+
+  const storeModalBody = document.getElementById('storeModalBody');
+  storeModalBody.innerHTML = `
+    <div style="text-align: center; margin-bottom: 20px;">
+      <span style="font-size: 2.2rem;">🏪</span>
+      <h2 style="margin: 8px 0 4px 0; color: var(--primary);">${escapeHtml(storeName)}</h2>
+      <p style="color: var(--text-muted); font-size: 0.9rem;">${t.storeTotalAds} <b>${storeItems.length}</b></p>
+      
+      <div style="display: flex; justify-content: center; gap: 10px; margin-top: 14px;">
+        <a href="https://wa.me/${storePhone}?text=${storeWaText}" target="_blank" class="btn-whatsapp">💬 Contact Store WhatsApp</a>
+        <button onclick="filterByStore('${escapeHtml(storeName)}')" class="btn-primary">🔍 Filter Home Feed</button>
+      </div>
+    </div>
+
+    <hr style="border: 0; border-top: 1px solid var(--border); margin: 16px 0;" />
+
+    <h3 style="font-size: 1.1rem; margin-bottom: 10px;">📦 Store Catalog & Items</h3>
+    <div class="store-gallery-grid">
+      ${storeItems.map(item => `
+        <div class="store-item-card" onclick="closeStoreModal(); openDetails('${item.id}');">
+          <div style="position:relative; height:120px;">
+            <img src="${item.image_url || CONFIG.DEFAULT_IMG}" style="width:100%; height:100%; object-fit:cover;" />
+            <span style="position:absolute; top:6px; left:6px; background:rgba(0,0,0,0.7); color:#fff; padding:2px 6px; border-radius:6px; font-size:0.75rem; font-weight:700;">#${item.store_item_no || 1}</span>
+          </div>
+          <div style="padding: 8px;">
+            <div style="font-weight: 700; color: var(--primary); font-size: 0.9rem; margin-bottom: 4px;">${item.price} ${item.currency || '$'}</div>
+            <div style="font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text);">${escapeHtml(item.title)}</div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+
+  const storeModal = document.getElementById('storeModal');
+  if (storeModal) {
+    storeModal.classList.remove('hidden');
+    storeModal.style.display = 'flex';
+  }
+}
+
+function closeStoreModal() {
+  const modal = document.getElementById('storeModal');
+  if (modal) {
+    modal.classList.add('hidden');
+    modal.style.display = 'none';
+  }
+}
+
+function filterByStore(storeName) {
+  currentStoreFilter = storeName;
+  closeStoreModal();
+  
+  const banner = document.getElementById('activeStoreBanner');
+  const titleEl = document.getElementById('activeStoreTitle');
+  if (banner && titleEl) {
+    titleEl.textContent = storeName;
+    banner.classList.remove('hidden');
+    banner.style.display = 'block';
+  }
+  renderListings();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function exitStoreFilter() {
+  currentStoreFilter = null;
+  const banner = document.getElementById('activeStoreBanner');
+  if (banner) {
+    banner.classList.add('hidden');
+    banner.style.display = 'none';
+  }
+  renderListings();
+}
+
+function shareCurrentStore() {
+  if (!currentStoreFilter) return;
+  const text = encodeURIComponent(`Check out this store "${currentStoreFilter}" on Souqna Marketplace!`);
+  window.open(`https://wa.me/?text=${text}`, '_blank');
+}
+
 async function openDetails(id) {
   const item = allListings.find(x => x.id === id);
   if (!item) return;
@@ -520,17 +668,26 @@ async function openDetails(id) {
   const img = item.image_url || CONFIG.DEFAULT_IMG;
   const phone = item.phone || CONFIG.ADMIN_PHONE;
   const currSymbol = item.currency === 'SOS' ? 'SOS' : item.currency === 'ETB' ? 'ETB' : '$';
-  const waText = encodeURIComponent(`Hello, I'm inquiring about: "${item.title}"`);
+  const storeName = item.store_name || 'General Store';
+  const itemNo = item.store_item_no || 1;
+  const waText = encodeURIComponent(`Hello, I'm inquiring about [Store: ${storeName} - #${itemNo}]: "${item.title}"`);
   const currentLang = localStorage.getItem('site_lang') || 'en';
   const t = translations[currentLang] || translations.en;
 
   const modalBody = document.getElementById('modalBody');
   modalBody.innerHTML = `
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+      <span class="store-badge" onclick="closeModal(); openStorefront('${escapeHtml(storeName)}')">🏪 ${escapeHtml(storeName)}</span>
+      <span style="font-size:0.8rem; font-weight:700; color:var(--text-muted); background:var(--bg); padding:2px 8px; border-radius:6px; border:1px solid var(--border);">Item #${itemNo}</span>
+    </div>
+
     <img src="${img}" style="width:100%; max-height:260px; object-fit:cover; border-radius:12px; margin-bottom:14px;" />
+    
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
       <span class="price" style="font-size:1.5rem;">${item.price} ${currSymbol}</span>
       <span class="pill active">${escapeHtml(item.category || 'General')}</span>
     </div>
+    
     <h2 style="margin-bottom:8px;">${escapeHtml(item.title)}</h2>
     <p style="color:var(--text-muted); margin-bottom:12px;">📍 ${escapeHtml(item.location || 'Not specified')} | 🕒 ${new Date(item.created_at).toLocaleDateString()}</p>
     <p style="background:var(--bg); padding:12px; border-radius:10px; margin-bottom:16px; white-space:pre-line;">${escapeHtml(item.description || 'No description')}</p>

@@ -17,8 +17,8 @@ let isAdmin = localStorage.getItem('isAdmin') === 'true';
 // ================= قاموس اللغات الشامل (اللغة الافتراضية: الإنجليزية) =================
 const translations = {
   en: {
-    logoText: "Souqna",
-    title: "Souqna | Classifieds & Direct Marketplace",
+    logoText: "iskaiibi.online",
+    title: "iskaiibi.online | Classifieds & Direct Marketplace",
     search: "Search for phone, car, livestock, store, city...",
     btnAdd: "➕ Add Listing",
     catAll: "🏠 All", catElec: "📱 Electronics", catCars: "🚗 Cars", catLivestock: "🐑 Livestock", catRealEstate: "🏢 Real Estate", catServices: "🛠️ Services",

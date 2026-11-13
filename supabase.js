@@ -2,7 +2,7 @@
 const CONFIG = {
   SUPABASE_URL: '',
   SUPABASE_ANON_KEY: '',
-  ADMIN_PHONE: '+252907941910',
+  ADMIN_PHONE: '252907941910',
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'
 };
 

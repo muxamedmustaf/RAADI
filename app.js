@@ -1,8 +1,9 @@
-// ================= إعدادات المنصة المحدثة (آمنة عبر Worker Proxy) =================
+// ================= إعدادات المنصة =================
 const CONFIG = {
-  SUPABASE_URL: window.location.origin + '/api',
-  SUPABASE_ANON_KEY: 'SECURE_PROXY_MODE',
+  SUPABASE_URL: 'https://lkrvrvxegtogewhxjlzv.supabase.co',
+  SUPABASE_ANON_KEY: 'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4',
   ADMIN_PHONE: '252907941910',
+  ADMIN_PASSWORD: 'admin2026',
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'
 };
 
@@ -10,7 +11,7 @@ const supabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABAS
 
 let allListings = [];
 let currentCategory = 'الكل';
-let currentStoreFilter = null;
+let currentStoreFilter = null; // لتخزين اسم المعرض الحالي عند التصفية
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
 // ================= قاموس اللغات الشامل (اللغة الافتراضية: الإنجليزية) =================
@@ -322,32 +323,19 @@ function setupAdminUI() {
   }
 
   if (adminBtn) {
-    adminBtn.addEventListener('click', async () => {
+    adminBtn.addEventListener('click', () => {
       if (isAdmin) return alert('Admin mode is already active!');
       const pass = prompt('Enter Admin Password:');
-      if (!pass) return;
-
-      try {
-        const res = await fetch('/api/verify-admin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ password: pass })
-        });
-        const result = await res.json();
-
-        if (result.valid) {
-          isAdmin = true;
-          localStorage.setItem('isAdmin', 'true');
-          if (banner) {
-            banner.classList.remove('hidden');
-            banner.style.display = 'flex';
-          }
-          renderListings();
-        } else {
-          alert('Incorrect password!');
+      if (pass === CONFIG.ADMIN_PASSWORD) {
+        isAdmin = true;
+        localStorage.setItem('isAdmin', 'true');
+        if (banner) {
+          banner.classList.remove('hidden');
+          banner.style.display = 'flex';
         }
-      } catch (err) {
-        alert('Verification error: ' + err.message);
+        renderListings();
+      } else if (pass !== null) {
+        alert('Incorrect password!');
       }
     });
   }
@@ -573,7 +561,7 @@ function setupImagePreview() {
       const file = fileInput.files[0];
       if (file) {
         preview.innerHTML = `<img src="${URL.createObjectURL(file)}" style="width:100%; max-height:180px; object-fit:cover; border-radius:10px; margin-top:8px;" />`;
-        preview.classList.remove('hidden');
+        preview.classList.add('hidden');
       }
     });
   }
@@ -795,14 +783,7 @@ async function ownerAction(id, action) {
   const enteredPin = prompt('Enter the Secret PIN for this listing or Admin Password:');
   if (!enteredPin) return;
 
-  const res = await fetch('/api/verify-admin', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ password: enteredPin })
-  });
-  const adminRes = await res.json();
-
-  if (enteredPin === item.pin_code || adminRes.valid) {
+  if (enteredPin === item.pin_code || enteredPin === CONFIG.ADMIN_PASSWORD) {
     if (action === 'sold') await toggleSold(id, !item.is_sold);
     if (action === 'delete') await deleteListing(id);
     closeModal();

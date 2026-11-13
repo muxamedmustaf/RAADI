@@ -1,106 +1,113 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="so" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>إضافة إعلان جديد | سوقنا</title>
-  <link rel="stylesheet" href="style.css" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iska Iibi | إضافة إعلان جديد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Cairo', sans-serif; }
+    </style>
 </head>
-<body>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
 
-  <header class="navbar">
-    <div class="container nav-content">
-      <a href="index.html" class="logo">🛒 <span>سوقنا</span></a>
-      <a href="index.html" class="btn-secondary">🔙 العودة للرئيسية</a>
-    </div>
-  </header>
-
-  <main class="container form-container">
-    <div class="form-card">
-      <h2>➕ نشر إعلان جديد</h2>
-      <p class="subtitle">أدخل تفاصيل السلعة بوضوح لجذب المشترين</p>
-
-      <form id="addListingForm">
-        <!-- رفع الصورة -->
-        <div class="form-group">
-          <label>📸 صورة السلعة (من الهاتف أو الكاميرا)</label>
-          <input type="file" id="imageFile" accept="image/*" class="file-input" />
-          <div id="imagePreview" class="image-preview hidden"></div>
+    <!-- رأس الصفحة -->
+    <header class="bg-emerald-600 text-white shadow-md sticky top-0 z-50">
+        <div class="max-w-4xl mx-auto px-4 py-3 flex justify-between items-center">
+            <a href="index.html" class="text-2xl font-black tracking-wide">Iska Iibi 🛒</a>
+            <a href="index.html" class="text-sm bg-emerald-700 hover:bg-emerald-800 px-3 py-1.5 rounded-xl transition">الرئيسية</a>
         </div>
+    </header>
 
-        <div class="form-group">
-          <label>🏷️ عنوان الإعلان *</label>
-          <input type="text" id="title" required placeholder="مثال: هاتف سامسونج A15 نظيف 128GB" />
+    <!-- محتوى النموذج -->
+    <main class="max-w-2xl mx-auto px-4 py-10 flex-grow w-full">
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-6 sm:p-8">
+            <h2 class="text-2xl font-extrabold text-slate-900 mb-6 text-center">إضافة إعلان جديد</h2>
+            
+            <form id="add-listing-form" class="space-y-5">
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">عنوان الإعلان</label>
+                    <input type="text" id="title" required placeholder="مثال: سيارة تويوتا للبيع" 
+                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-600 transition">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">السعر ($)</label>
+                        <input type="number" id="price" required placeholder="0.00" 
+                               class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-600 transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-bold text-slate-700 mb-1">المدينة / الموقع</label>
+                        <input type="text" id="location" required placeholder="مثال: مقديشو، جالكعيو" 
+                               class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-600 transition">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">صورة الإعلان (ملف أو رابط)</label>
+                    <input type="file" id="image-file" accept="image/*" 
+                           class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-sm file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 transition">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-bold text-slate-700 mb-1">وصف الإعلان</label>
+                    <textarea id="description" rows="4" placeholder="اكتب تفاصيل السلعة ومواصفاتها..." 
+                              class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-sm focus:outline-none focus:border-emerald-600 transition"></textarea>
+                </div>
+
+                <button type="submit" id="submit-btn" 
+                        class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl transition shadow-md">
+                    نشر الإعلان الآن
+                </button>
+            </form>
         </div>
+    </main>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>📂 التصنيف *</label>
-            <select id="category" required>
-              <option value="إلكترونيات">📱 إلكترونيات</option>
-              <option value="سيارات">🚗 سيارات</option>
-              <option value="مواشي">🐑 مواشي</option>
-              <option value="عقارات">🏢 عقارات</option>
-              <option value="خدمات">🛠️ خدمات</option>
-            </select>
-          </div>
+    <!-- الفوتر -->
+    <footer class="bg-slate-900 text-slate-400 py-6 text-center text-sm">
+        <p>© 2026 Iska Iibi. جميع الحقوق محفوظة.</p>
+    </footer>
 
-          <div class="form-group">
-            <label>📍 المدينة / المنطقة *</label>
-            <select id="location" required>
-              <option value="جالكعيو">جالكعيو</option>
-              <option value="قلوقان">قلوقان</option>
-              <option value="بوصاصو">بوصاصو</option>
-              <option value="غروي">غروي</option>
-              <option value="مقديشو">مقديشو</option>
-              <option value="أخرى">أخرى</option>
-            </select>
-          </div>
-        </div>
+    <!-- ملف الاتصال وجافاسكريبت الصفحة -->
+    <script src="supabase.js"></script>
+    <script>
+        document.getElementById('add-listing-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const submitBtn = document.getElementById('submit-btn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'جاري النشر...';
 
-        <div class="form-row">
-          <div class="form-group">
-            <label>💰 السعر *</label>
-            <input type="number" id="price" required placeholder="75" step="any" />
-          </div>
+            try {
+                const title = document.getElementById('title').value;
+                const price = document.getElementById('price').value;
+                const location = document.getElementById('location').value;
+                const description = document.getElementById('description').value;
+                const imageFile = document.getElementById('image-file').files[0];
 
-          <div class="form-group">
-            <label>💵 العملة</label>
-            <select id="currency">
-              <option value="USD">دولار ($)</option>
-              <option value="SOS">شلن صومالي (SOS)</option>
-              <option value="ETB">بر إثيوبي (ETB)</option>
-            </select>
-          </div>
-        </div>
+                let imageUrl = '';
+                if (imageFile) {
+                    imageUrl = await db.uploadImage(imageFile);
+                }
 
-        <div class="form-group checkbox-group">
-          <input type="checkbox" id="isNegotiable" />
-          <label for="isNegotiable">السعر قابل للتفاوض</label>
-        </div>
+                await db.createListing({
+                    title,
+                    price: parseFloat(price),
+                    location,
+                    description,
+                    image_url: imageUrl || CONFIG.DEFAULT_IMG
+                });
 
-        <div class="form-group">
-          <label>📞 رقم الهاتف / واتساب للتواصل *</label>
-          <input type="tel" id="phone" required placeholder="مثال: 252907000000" />
-          <small>اكتب الرقم مع رمز الدولة بدون علامة + (مثل 252 أو 251) لتفعيل زر واتساب تلقائياً</small>
-        </div>
-
-        <div class="form-group">
-          <label>📝 الوصف والتفاصيل *</label>
-          <textarea id="description" rows="4" required placeholder="اذكر حالة السلعة، المواصفات، وأي تفاصيل إضافية..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label>🔑 رمز سري للإعلان (4 أرقام لتعديل أو حذف إعلانك لاحقاً) *</label>
-          <input type="text" id="pinCode" maxlength="4" pattern="\d{4}" required placeholder="مثال: 1234" />
-        </div>
-
-        <button type="submit" id="submitBtn" class="btn-primary btn-block">🚀 نشر الإعلان الآن</button>
-      </form>
-    </div>
-  </main>
-
-  <script src="app.js"></script>
+                alert('تم نشر الإعلان بنجاح!');
+                window.location.href = 'index.html';
+            } catch (error) {
+                console.error('خطأ أثناء النشر:', error);
+                alert('فشل نشر الإعلان. يرجى المحاولة مرة أخرى.');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'نشر الإعلان الآن';
+            }
+        });
+    </script>
 </body>
 </html>

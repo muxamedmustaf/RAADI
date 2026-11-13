@@ -1,201 +1,534 @@
+
 <!DOCTYPE html>
 <html lang="en" dir="ltr" id="htmlRoot">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title id="pageTitle">Iska Iibi | Classifieds & Direct Marketplace</title>
+
   <link rel="stylesheet" href="style.css" />
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
+
 <body>
 
-  <!-- الشريط العلوي -->
-  <header class="navbar">
-    <div class="container nav-content">
-      <a href="index.html" class="logo">🛒 <span id="logoText">Iska Iibi</span></a>
-      
-      <div class="search-box">
-        <input type="text" id="searchInput" placeholder="Search for phone, car, livestock, store, city..." />
-      </div>
+<header class="navbar">
+  <div class="container nav-content">
 
-      <div class="nav-actions">
-        <!-- قائمة اللغات -->
-        <select id="langSelect" onchange="changeLanguage(this.value)" class="lang-dropdown" title="Select Language">
-          <option value="en" selected>🇬🇧 English</option>
-          <option value="ar">🇸🇦 العربية</option>
-          <option value="so">🇸🇴 Soomaali</option>
-        </select>
+    <a href="index.html" class="logo">
+      🛒 <span id="logoText">Iska Iibi</span>
+    </a>
 
-        <button id="themeToggle" class="icon-btn" title="Toggle Theme">🌙</button>
-        <button id="adminToggleBtn" class="icon-btn" title="Admin Mode">🔐</button>
-        <button onclick="openAddModal()" class="btn-primary" id="btnAddListing">➕ Add Listing</button>
-      </div>
+    <div class="search-box">
+      <input
+        type="text"
+        id="searchInput"
+        placeholder="Search for phone, car, livestock, store, city..."
+      />
     </div>
-  </header>
 
-  <!-- شريط التصنيفات والفلترة -->
-  <section class="filters-section">
-    <div class="container">
-      <div class="categories-bar" id="categoryPills">
-        <button class="pill active" data-cat="الكل" id="catAll">🏠 All</button>
-        <button class="pill" data-cat="إلكترونيات" id="catElec">📱 Electronics</button>
-        <button class="pill" data-cat="سيارات" id="catCars">🚗 Cars</button>
-        <button class="pill" data-cat="مواشي" id="catLivestock">🐑 Livestock</button>
-        <button class="pill" data-cat="عقارات" id="catRealEstate">🏢 Real Estate</button>
-        <button class="pill" data-cat="خدمات" id="catServices">🛠️ Services</button>
-      </div>
+    <div class="nav-actions">
 
-      <div class="sub-filters">
-        <select id="sortFilter">
-          <option value="newest" id="sortNewest">🕒 Newest First</option>
-          <option value="price_asc" id="sortPriceAsc">💰 Price: Low to High</option>
-          <option value="price_desc" id="sortPriceDesc">💎 Price: High to Low</option>
-        </select>
-      </div>
-    </div>
-  </section>
+      <select
+        id="langSelect"
+        onchange="changeLanguage(this.value)"
+        class="lang-dropdown"
+        title="Select Language"
+      >
+        <option value="en" selected>🇬🇧 English</option>
+        <option value="ar">🇸🇦 العربية</option>
+        <option value="so">🇸🇴 Soomaali</option>
+      </select>
 
-  <!-- شريط تنبيه تصفية المعرض -->
-  <div id="activeStoreBanner" class="container hidden" style="display: none; margin-top: 15px;">
-    <div style="background: var(--card-bg); border: 2px solid var(--primary); padding: 14px 18px; border-radius: 14px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-      <div>
-        <span style="font-size: 0.85rem; color: var(--text-muted);" id="viewingStoreLabel">🏪 Viewing Storefront:</span>
-        <h3 id="activeStoreTitle" style="margin: 2px 0; color: var(--primary);">Store Name</h3>
-      </div>
-      <div style="display: flex; gap: 8px;">
-        <button onclick="shareCurrentStore()" class="btn-whatsapp" id="btnShareStore">🔗 Share Store</button>
-        <button onclick="exitStoreFilter()" class="btn-secondary" id="btnBackAll">✕ Show All Ads</button>
-      </div>
+      <button
+        id="themeToggle"
+        class="icon-btn"
+        title="Toggle Theme"
+      >🌙</button>
+
+      <button
+        id="adminToggleBtn"
+        class="icon-btn"
+        title="Admin Mode"
+      >🔐</button>
+
+      <button
+        onclick="openAddModal()"
+        class="btn-primary"
+        id="btnAddListing"
+      >➕ Add Listing</button>
+
     </div>
   </div>
+</header>
 
-  <!-- شبكة الإعلانات -->
-  <main class="container">
-    <div id="adminBanner" class="admin-banner hidden" style="display: none;">
-      <span id="adminBannerText">🛡️ Admin Mode Active — You can delete, hide, or update any listing directly.</span>
-      <button onclick="logoutAdmin()" class="btn-small" id="btnLogout">Logout</button>
+
+<section class="filters-section">
+  <div class="container">
+
+    <div class="categories-bar" id="categoryPills">
+
+      <button class="pill active" data-cat="الكل" id="catAll">
+        🏠 All
+      </button>
+
+      <button class="pill" data-cat="إلكترونيات" id="catElec">
+        📱 Electronics
+      </button>
+
+      <button class="pill" data-cat="سيارات" id="catCars">
+        🚗 Cars
+      </button>
+
+      <button class="pill" data-cat="مواشي" id="catLivestock">
+        🐑 Livestock
+      </button>
+
+      <button class="pill" data-cat="عقارات" id="catRealEstate">
+        🏢 Real Estate
+      </button>
+
+      <button class="pill" data-cat="خدمات" id="catServices">
+        🛠️ Services
+      </button>
+
     </div>
 
-    <div id="listingsGrid" class="listings-grid">
-      <div class="skeleton-card"></div>
-      <div class="skeleton-card"></div>
+    <div class="sub-filters">
+      <select id="sortFilter">
+        <option value="newest" id="sortNewest">
+          🕒 Newest First
+        </option>
+
+        <option value="price_asc" id="sortPriceAsc">
+          💰 Price: Low to High
+        </option>
+
+        <option value="price_desc" id="sortPriceDesc">
+          💎 Price: High to Low
+        </option>
+      </select>
     </div>
-  </main>
 
-  <!-- نافذة إضافة إعلان منبثقة -->
-  <div id="addModal" class="modal hidden" style="display: none;">
-    <div class="modal-content">
-      <button class="close-modal" onclick="closeAddModal()">✕</button>
-      <h2 id="modalAddTitle">➕ Add New Listing</h2>
-      <p class="subtitle" id="modalAddSub">Enter item details clearly to attract buyers</p>
+  </div>
+</section>
 
-      <form id="addListingForm" onsubmit="handlePublishSubmit(event)">
-        <div class="form-group">
-          <label id="lblImage">📸 Item Image (Phone or Camera)</label>
-          <input type="file" id="imageFile" accept="image/*" class="file-input" />
-          <div id="imagePreview" class="image-preview hidden"></div>
-        </div>
 
-        <div class="form-group">
-          <label id="lblStoreName">🏪 Store / Gallery Name *</label>
-          <input type="text" id="storeName" required placeholder="Example: Galkayo Tech Store..." />
-        </div>
+<div
+  id="activeStoreBanner"
+  class="container hidden"
+  style="display: none; margin-top: 15px;"
+>
+  <div
+    style="
+      background: var(--card-bg);
+      border: 2px solid var(--primary);
+      padding: 14px 18px;
+      border-radius: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    "
+  >
 
-        <div class="form-group">
-          <label id="lblTitle">🏷️ Listing Title *</label>
-          <input type="text" id="title" required placeholder="Example: Clean Samsung A15 Phone" />
-        </div>
+    <div>
+      <span
+        style="font-size: 0.85rem; color: var(--text-muted);"
+        id="viewingStoreLabel"
+      >🏪 Viewing Storefront:</span>
 
-        <div class="form-row">
-          <div class="form-group">
-            <label id="lblCategory">📂 Category *</label>
-            <select id="category" required>
-              <option value="إلكترونيات" id="optElec">📱 Electronics</option>
-              <option value="سيارات" id="optCars">🚗 Cars</option>
-              <option value="مواشي" id="optLivestock">🐑 Livestock</option>
-              <option value="عقارات" id="optRealEstate">🏢 Real Estate</option>
-              <option value="خدمات" id="optServices">🛠️ Services</option>
-            </select>
-          </div>
+      <h3
+        id="activeStoreTitle"
+        style="margin: 2px 0; color: var(--primary);"
+      >Store Name</h3>
+    </div>
 
-          <div class="form-group">
-            <label id="lblLocation">📍 City / Region *</label>
-            <input type="text" id="location" required placeholder="Example: Galkayo..." />
-          </div>
-        </div>
+    <div style="display: flex; gap: 8px;">
 
-        <div class="form-row">
-          <div class="form-group">
-            <label id="lblPrice">💰 Price *</label>
-            <input type="number" id="price" required placeholder="75" step="any" />
-          </div>
+      <button
+        onclick="shareCurrentStore()"
+        class="btn-whatsapp"
+        id="btnShareStore"
+      >🔗 Share Store</button>
 
-          <div class="form-group">
-            <label id="lblCurrency">💵 Currency</label>
-            <select id="currency">
-              <option value="USD" id="optUsd">Dollar ($)</option>
-              <option value="SOS" id="optSos">Somali Shilling (SOS)</option>
-              <option value="ETB" id="optEtb">Ethiopian Birr (ETB)</option>
-            </select>
-          </div>
-        </div>
+      <button
+        onclick="exitStoreFilter()"
+        class="btn-secondary"
+        id="btnBackAll"
+      >✕ Show All Ads</button>
 
-        <div class="form-group checkbox-group">
-          <input type="checkbox" id="isNegotiable" />
-          <label id="lblNegotiable" for="isNegotiable">Price is Negotiable</label>
-        </div>
-
-        <div class="form-group">
-          <label id="lblPhone">📞 Phone / WhatsApp *</label>
-          <input type="tel" id="phone" required placeholder="Example: 252907000000" />
-        </div>
-
-        <div class="form-group">
-          <label id="lblDesc">📝 Description & Details *</label>
-          <textarea id="description" rows="3" required placeholder="Mention item condition..."></textarea>
-        </div>
-
-        <div class="form-group">
-          <label id="lblPin">🔑 Secret PIN (4 digits to edit/delete) *</label>
-          <input type="text" id="pinCode" maxlength="4" pattern="\d{4}" required placeholder="1234" />
-        </div>
-
-        <button type="submit" id="submitBtn" class="btn-primary btn-block">🚀 Publish Listing Now</button>
-      </form>
     </div>
   </div>
+</div>
 
-  <!-- نافذة تفاصيل الإعلان -->
-  <div id="detailModal" class="modal hidden" style="display: none;">
-    <div class="modal-content">
-      <button class="close-modal" onclick="closeModal()">✕</button>
-      <div id="modalBody"></div>
-    </div>
+
+<main class="container">
+
+  <div
+    id="adminBanner"
+    class="admin-banner hidden"
+    style="display: none;"
+  >
+    <span id="adminBannerText">
+      🛡️ Admin Mode Active — You can delete, hide, or update any listing directly.
+    </span>
+
+    <button
+      onclick="logoutAdmin()"
+      class="btn-small"
+      id="btnLogout"
+    >Logout</button>
   </div>
 
-  <!-- نافذة واجهة المعرض -->
-  <div id="storeModal" class="modal hidden" style="display: none;">
-    <div class="modal-content" style="max-width: 720px;">
-      <button class="close-modal" onclick="closeStoreModal()">✕</button>
-      <div id="storeModalBody"></div>
-    </div>
+
+  <div id="listingsGrid" class="listings-grid">
+
+    <div class="skeleton-card"></div>
+    <div class="skeleton-card"></div>
+
   </div>
 
-  <!-- تذييل الصفحة -->
-  <footer class="footer">
-    <div class="container footer-content">
-      <div>
-        <h3 id="footerTitle">Iska Iibi Ads</h3>
-        <p id="footerDesc">A fast and direct platform for buying, selling, and secure communication.</p>
+</main>
+
+
+<!-- ADD LISTING MODAL -->
+<div
+  id="addModal"
+  class="modal hidden"
+  style="display: none;"
+>
+  <div class="modal-content">
+
+    <button
+      class="close-modal"
+      onclick="closeAddModal()"
+    >✕</button>
+
+    <h2 id="modalAddTitle">➕ Add New Listing</h2>
+
+    <p class="subtitle" id="modalAddSub">
+      Enter item details clearly to attract buyers
+    </p>
+
+
+    <form
+      id="addListingForm"
+      onsubmit="handlePublishSubmit(event)"
+    >
+
+      <div class="form-group">
+
+        <label id="lblImage">
+          📸 Item Images (Phone or Camera)
+        </label>
+
+        <input
+          type="file"
+          id="imageFile"
+          accept="image/*"
+          class="file-input"
+          multiple
+        />
+
+        <div
+          id="imagePreview"
+          class="image-preview hidden"
+        ></div>
+
       </div>
-      <div class="admin-contact">
-        <span id="footerAdminSupport">📞 Admin Support:</span>
-        <a id="adminWhatsAppLink" href="#" target="_blank" class="btn-whatsapp">WhatsApp</a>
-      </div>
-    </div>
-  </footer>
 
-  <script src="supabase.js"></script>
-  <script src="app.js"></script>
+
+      <div class="form-group">
+
+        <label id="lblStoreName">
+          🏪 Store / Gallery Name *
+        </label>
+
+        <input
+          type="text"
+          id="storeName"
+          required
+          placeholder="Example: Galkayo Tech Store..."
+        />
+
+      </div>
+
+
+      <div class="form-group">
+
+        <label id="lblTitle">
+          🏷️ Listing Title *
+        </label>
+
+        <input
+          type="text"
+          id="title"
+          required
+          placeholder="Example: Clean Samsung A15 Phone"
+        />
+
+      </div>
+
+
+      <div class="form-row">
+
+        <div class="form-group">
+
+          <label id="lblCategory">
+            📂 Category *
+          </label>
+
+          <select id="category" required>
+
+            <option value="إلكترونيات" id="optElec">
+              📱 Electronics
+            </option>
+
+            <option value="سيارات" id="optCars">
+              🚗 Cars
+            </option>
+
+            <option value="مواشي" id="optLivestock">
+              🐑 Livestock
+            </option>
+
+            <option value="عقارات" id="optRealEstate">
+              🏢 Real Estate
+            </option>
+
+            <option value="خدمات" id="optServices">
+              🛠️ Services
+            </option>
+
+          </select>
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label id="lblLocation">
+            📍 City / Region *
+          </label>
+
+          <input
+            type="text"
+            id="location"
+            required
+            placeholder="Example: Galkayo..."
+          />
+
+        </div>
+
+      </div>
+
+
+      <div class="form-row">
+
+        <div class="form-group">
+
+          <label id="lblPrice">
+            💰 Price *
+          </label>
+
+          <input
+            type="number"
+            id="price"
+            required
+            placeholder="75"
+            step="any"
+          />
+
+        </div>
+
+
+        <div class="form-group">
+
+          <label id="lblCurrency">
+            💵 Currency
+          </label>
+
+          <select id="currency">
+
+            <option value="USD" id="optUsd">
+              Dollar ($)
+            </option>
+
+            <option value="SOS" id="optSos">
+              Somali Shilling (SOS)
+            </option>
+
+            <option value="ETB" id="optEtb">
+              Ethiopian Birr (ETB)
+            </option>
+
+          </select>
+
+        </div>
+
+      </div>
+
+
+      <div class="form-group checkbox-group">
+
+        <input
+          type="checkbox"
+          id="isNegotiable"
+        />
+
+        <label
+          id="lblNegotiable"
+          for="isNegotiable"
+        >Price is Negotiable</label>
+
+      </div>
+
+
+      <div class="form-group">
+
+        <label id="lblPhone">
+          📞 Phone / WhatsApp *
+        </label>
+
+        <input
+          type="tel"
+          id="phone"
+          required
+          placeholder="Example: 252907000000"
+        />
+
+      </div>
+
+
+      <div class="form-group">
+
+        <label id="lblDesc">
+          📝 Description & Details *
+        </label>
+
+        <textarea
+          id="description"
+          rows="3"
+          required
+          placeholder="Mention item condition..."
+        ></textarea>
+
+      </div>
+
+
+      <div class="form-group">
+
+        <label id="lblPin">
+          🔑 Secret PIN (4 digits to edit/delete) *
+        </label>
+
+        <input
+          type="text"
+          id="pinCode"
+          maxlength="4"
+          pattern="\d{4}"
+          required
+          placeholder="1234"
+        />
+
+      </div>
+
+
+      <button
+        type="submit"
+        id="submitBtn"
+        class="btn-primary btn-block"
+      >🚀 Publish Listing Now</button>
+
+    </form>
+
+  </div>
+</div>
+
+
+<!-- LISTING DETAILS MODAL -->
+<div
+  id="detailModal"
+  class="modal hidden"
+  style="display: none;"
+>
+  <div class="modal-content">
+
+    <button
+      class="close-modal"
+      onclick="closeModal()"
+    >✕</button>
+
+    <div id="modalBody"></div>
+
+  </div>
+</div>
+
+
+<!-- STORE DETAILS MODAL -->
+<div
+  id="storeModal"
+  class="modal hidden"
+  style="display: none;"
+>
+  <div
+    class="modal-content"
+    style="max-width: 720px;"
+  >
+
+    <button
+      class="close-modal"
+      onclick="closeStoreModal()"
+    >✕</button>
+
+    <div id="storeModalBody"></div>
+
+  </div>
+</div>
+
+
+<!-- FOOTER -->
+<footer class="footer">
+
+  <div class="container footer-content">
+
+    <div>
+
+      <h3 id="footerTitle">Iska Iibi Ads</h3>
+
+      <p id="footerDesc">
+        A fast and direct platform for buying, selling, and secure communication.
+      </p>
+
+    </div>
+
+
+    <div class="admin-contact">
+
+      <span id="footerAdminSupport">
+        📞 Admin Support:
+      </span>
+
+      <a
+        id="adminWhatsAppLink"
+        href="#"
+        target="_blank"
+        class="btn-whatsapp"
+      >WhatsApp</a>
+
+    </div>
+
+  </div>
+
+</footer>
+
+
+<!-- IMPORTANT: KEEP THESE SCRIPT CONNECTIONS IN THIS ORDER -->
+<script src="supabase.js"></script>
+<script src="app.js"></script>
+
 </body>
 </html>

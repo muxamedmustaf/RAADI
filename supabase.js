@@ -25,6 +25,7 @@ async function initSupabaseClient() {
 }
 
 const db = {
+  // 1. دالة جلب الإعلانات
   async getListings() {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
@@ -33,14 +34,37 @@ const db = {
     return data || [];
   },
 
+  // 2. دالة إضافة إعلان جديد
   async createListing(listingData) {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
     const { data, error } = await sb.from('listings').insert([listingData]).select();
     if (error) throw error;
     return data;
+  },
+
+  // 3. دالة رفع الصورة (التي كانت مفقودة)
+  async uploadImage(file) {
+    const sb = await initSupabaseClient();
+    if (!sb) throw new Error('Supabase client not initialized');
+
+    // إنشاء اسم فريد للصورة لتجنب تكرار الأسماء
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+    
+    // ⚠️ ملاحظة هامة: تأكد أن اسم الـ Bucket في Supabase هو 'listings' 
+    // أو قم بتغيير الكلمة أدناه لاسم الـ Bucket الذي أنشأته
+    const bucketName = 'listings'; 
+
+    // رفع الملف إلى Supabase Storage
+    const { error: uploadError } = await sb.storage
+      .from(bucketName)
+      .upload(fileName, file);
+
+    if (uploadError) throw uploadError;
+
+    // جلب الرابط العام للصورة لكي يتم حفظه في قاعدة البيانات
+    const { data } = sb.storage.from(bucketName).getPublicUrl(fileName);
+    return data.publicUrl;
   }
 };
-```eof
-
-قم بتحديث هذا الملف في GitHub، انتظر دقيقة واحدة ريثما يتم النشر، ثم توجه إلى `iskaiibi.online` وحدث الصفحة، وسترى أن كل شيء سيعمل بشكل مذهل!

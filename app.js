@@ -10,11 +10,24 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 /**
+ * دالة أمان لتطهير النصوص المدخلة وحمايتها من ثغرات الحقن (XSS)
+ * تم دمجها من ملف script.js القديم
+ */
+function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+}
+
+/**
  * 1. جلب الإعلانات وعرضها في الصفحة مع تفعيل تأثيرات الـ 3D التفاعلية
  */
 async function loadAndDisplayListings(searchTerm = '', category = '') {
-  // تصحيح المعرف ليتطابق مع index.html
-  const gridContainer = document.getElementById('listingsGrid');
+  const gridContainer = document.getElementById('listingsGrid'); // متوافق مع index.html
   if (!gridContainer) return;
 
   try {
@@ -24,7 +37,7 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
       </div>
     `;
 
-    const listings = await db.getListings();
+    const listings = await db.getListings(); // متوافق مع supabase.js
 
     if (!listings || listings.length === 0) {
       gridContainer.innerHTML = `
@@ -62,24 +75,29 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
     gridContainer.innerHTML = '';
 
     filtered.forEach(item => {
-      // ملاحظة: تم استخدام كلاسات متوافقة مع Tailwind لتنسيق البطاقات
+      // استخدام دالة escapeHtml لحماية البيانات قبل عرضها
+      const safeTitle = escapeHtml(item.title || 'بدون عنوان');
+      const safeDesc = escapeHtml(item.description || '');
+      const safeLoc = escapeHtml(item.location || 'الصومال');
+      const safeImage = item.image_url || CONFIG.DEFAULT_IMG;
+
       const cardHTML = `
         <div class="card-3d-wrapper bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-4 transition hover:shadow-lg">
           <div class="card-3d relative overflow-hidden rounded-xl bg-slate-100 h-48 cursor-pointer flex items-center justify-center" onclick="window.location.href='listing.html?id=${item.id}'">
-            <img src="${item.image_url || CONFIG.DEFAULT_IMG}" 
-                 alt="${item.title || 'إعلان'}" 
+            <img src="${safeImage}" 
+                 alt="${safeTitle}" 
                  class="w-full h-full object-cover transition duration-300 pointer-events-none">
             <span class="absolute bottom-2 right-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg backdrop-blur">معاينة 3D</span>
           </div>
           <div class="mt-4">
-            <h3 class="font-bold text-lg text-slate-800 truncate">${item.title || 'بدون عنوان'}</h3>
+            <h3 class="font-bold text-lg text-slate-800 truncate">${safeTitle}</h3>
             <p class="text-emerald-600 font-extrabold mt-1">${item.price || '0'} ${item.currency || '$'}</p>
-            <p class="text-slate-500 text-xs mt-2 truncate">📍 ${item.location || 'الصومال'}</p>
+            <p class="text-slate-500 text-xs mt-2 truncate">📍 ${safeLoc}</p>
             <div class="mt-4 flex gap-2">
               <a href="listing.html?id=${item.id}" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-sm font-bold transition">
                 التفاصيل
               </a>
-              <a href="https://wa.me/${item.phone || CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + (item.title || ''))}" 
+              <a href="https://wa.me/${item.phone || CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + safeTitle)}" 
                  target="_blank" 
                  class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center">
                 💬 واتساب
@@ -107,7 +125,6 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
  * 2. تفعيل البحث والفلترة الفورية
  */
 function initSearchAndFilters() {
-  // تصحيح المعرف ليتطابق مع index.html
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
@@ -161,26 +178,23 @@ function initMobileMenu() {
 
 // ================= إدارة النافذة المنبثقة (Modal) وإضافة الإعلانات =================
 
-// فتح النافذة
 function openAddModal() {
   const modal = document.getElementById('addModal');
   if (modal) {
-    modal.style.display = 'flex'; // استخدام flex لإظهارها
+    modal.style.display = 'flex';
     modal.classList.remove('hidden');
   }
 }
 
-// إغلاق النافذة
 function closeAddModal() {
   const modal = document.getElementById('addModal');
   if (modal) {
     modal.style.display = 'none';
     modal.classList.add('hidden');
-    document.getElementById('addListingForm').reset(); // تفريغ الحقول
+    document.getElementById('addListingForm').reset();
   }
 }
 
-// دالة النشر (المسؤولة عن إرسال البيانات لـ Supabase)
 async function handlePublishSubmit(event) {
   event.preventDefault();
   
@@ -191,7 +205,6 @@ async function handlePublishSubmit(event) {
   submitBtn.textContent = 'جاري النشر... ⏳';
 
   try {
-    // جمع البيانات من الحقول بناءً على الـ IDs في index.html
     const title = document.getElementById('title').value;
     const storeName = document.getElementById('storeName').value;
     const category = document.getElementById('category').value;
@@ -206,12 +219,10 @@ async function handlePublishSubmit(event) {
     const imageFile = document.getElementById('imageFile').files[0];
 
     let imageUrl = '';
-    // رفع الصورة إذا تم اختيارها
     if (imageFile) {
       imageUrl = await db.uploadImage(imageFile);
     }
 
-    // تجهيز البيانات للحفظ
     const listingData = {
       title: title,
       store_name: storeName,
@@ -226,7 +237,6 @@ async function handlePublishSubmit(event) {
       image_url: imageUrl || CONFIG.DEFAULT_IMG
     };
 
-    // إرسال البيانات إلى قاعدة البيانات
     await db.createListing(listingData);
 
     alert('تم نشر الإعلان بنجاح! 🎉');

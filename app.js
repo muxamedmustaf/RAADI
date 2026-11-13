@@ -1,7 +1,8 @@
-// ================= إعدادات المنصة =================
+// ================= إعدادات المنصة المحدثة (آمنة عبر Worker Proxy) =================
 const CONFIG = {
-  SUPABASE_URL: 'https://lkrvrvxegtogewhxjlzv.supabase.co',
-  SUPABASE_ANON_KEY: 'sb_publishable_uIE_onET4cxGVd8f2TZIOA_7trbzdf4',
+  // نقوم بتوجيه الـ Supabase URL ليمر عبر مسار الـ API الآمن في نطاقك
+  SUPABASE_URL: window.location.origin + '/api',
+  SUPABASE_ANON_KEY: 'SECURE_PROXY_MODE', // مفتاح وهمي لأن المصادقة تتم في السيرفر بأمان
   ADMIN_PHONE: '252907941910',
   ADMIN_PASSWORD: 'admin2026',
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'

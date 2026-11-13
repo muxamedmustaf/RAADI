@@ -1,10 +1,8 @@
 // ================= إعدادات المنصة المحدثة (آمنة عبر Worker Proxy) =================
 const CONFIG = {
-  // نقوم بتوجيه الـ Supabase URL ليمر عبر مسار الـ API الآمن في نطاقك
   SUPABASE_URL: window.location.origin + '/api',
-  SUPABASE_ANON_KEY: 'SECURE_PROXY_MODE', // مفتاح وهمي لأن المصادقة تتم في السيرفر بأمان
+  SUPABASE_ANON_KEY: 'SECURE_PROXY_MODE',
   ADMIN_PHONE: '252907941910',
-  ADMIN_PASSWORD: 'admin2026',
   DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=600&q=80'
 };
 
@@ -12,7 +10,7 @@ const supabaseClient = supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABAS
 
 let allListings = [];
 let currentCategory = 'الكل';
-let currentStoreFilter = null; // لتخزين اسم المعرض الحالي عند التصفية
+let currentStoreFilter = null;
 let isAdmin = localStorage.getItem('isAdmin') === 'true';
 
 // ================= قاموس اللغات الشامل (اللغة الافتراضية: الإنجليزية) =================
@@ -290,7 +288,6 @@ document.addEventListener('DOMContentLoaded', () => {
   setupImagePreview();
   setupRealtimeNotifications();
 
-  // ضبط اللغة الافتراضية للإنجليزية حصراً عند الزيارة الأولى
   let savedLang = localStorage.getItem('site_lang');
   if (!savedLang || (savedLang !== 'en' && savedLang !== 'ar' && savedLang !== 'so')) {
     savedLang = 'en';
@@ -325,19 +322,32 @@ function setupAdminUI() {
   }
 
   if (adminBtn) {
-    adminBtn.addEventListener('click', () => {
+    adminBtn.addEventListener('click', async () => {
       if (isAdmin) return alert('Admin mode is already active!');
       const pass = prompt('Enter Admin Password:');
-      if (pass === CONFIG.ADMIN_PASSWORD) {
-        isAdmin = true;
-        localStorage.setItem('isAdmin', 'true');
-        if (banner) {
-          banner.classList.remove('hidden');
-          banner.style.display = 'flex';
+      if (!pass) return;
+
+      try {
+        const res = await fetch('/api/verify-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pass })
+        });
+        const result = await res.json();
+
+        if (result.valid) {
+          isAdmin = true;
+          localStorage.setItem('isAdmin', 'true');
+          if (banner) {
+            banner.classList.remove('hidden');
+            banner.style.display = 'flex';
+          }
+          renderListings();
+        } else {
+          alert('Incorrect password!');
         }
-        renderListings();
-      } else if (pass !== null) {
-        alert('Incorrect password!');
+      } catch (err) {
+        alert('Verification error: ' + err.message);
       }
     });
   }
@@ -382,7 +392,6 @@ function renderListings() {
   let filtered = allListings.filter(item => {
     if (!isAdmin && item.is_hidden) return false;
 
-    // تصفية المعرض إذا كان مفعلاً
     if (currentStoreFilter && (item.store_name || '').trim().toLowerCase() !== currentStoreFilter.trim().toLowerCase()) {
       return false;
     }
@@ -420,7 +429,6 @@ function renderListings() {
           ${item.is_hidden ? `<div class="badge-sold" style="background:#e74c3c; left:10px; right:auto;">${t.hiddenBadge}</div>` : ''}
         </div>
         <div class="card-body">
-          <!-- شارة المعرض ورقم الإعلان المستقل -->
           <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
             <span class="store-badge" onclick="openStorefront('${escapeHtml(storeName)}')" title="View Store">
               🏪 ${escapeHtml(storeName)}
@@ -519,8 +527,6 @@ async function handlePublishSubmit(e) {
     }
 
     const storeNameInput = (document.getElementById('storeName').value || 'General Store').trim();
-    
-    // حساب رقم تسلسلي مستقل للإعلان داخل نفس المعرض تلقائياً
     const storeExistingItems = allListings.filter(x => (x.store_name || '').trim().toLowerCase() === storeNameInput.toLowerCase());
     const nextItemNo = storeExistingItems.length + 1;
 
@@ -573,13 +579,11 @@ function setupImagePreview() {
   }
 }
 
-// دالة فتح واجهة المعرض المستقل (Storefront Modal)
 function openStorefront(storeName) {
   const storeItems = allListings.filter(x => (x.store_name || '').trim().toLowerCase() === storeName.trim().toLowerCase() && (isAdmin || !x.is_hidden));
   const currentLang = localStorage.getItem('site_lang') || 'en';
   const t = translations[currentLang] || translations.en;
   
-  // استخلاص رقم هاتف المتجر من أحدث إعلان له لتمكين التواصل المباشر مع صاحب المعرض
   const sampleItem = storeItems[0] || {};
   const storePhone = sampleItem.phone || CONFIG.ADMIN_PHONE;
   const storeWaText = encodeURIComponent(`Hello, I am contacting you regarding your store "${storeName}" on Souqna.`);
@@ -791,7 +795,14 @@ async function ownerAction(id, action) {
   const enteredPin = prompt('Enter the Secret PIN for this listing or Admin Password:');
   if (!enteredPin) return;
 
-  if (enteredPin === item.pin_code || enteredPin === CONFIG.ADMIN_PASSWORD) {
+  const res = await fetch('/api/verify-admin', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: enteredPin })
+  });
+  const adminRes = await res.json();
+
+  if (enteredPin === item.pin_code || adminRes.valid) {
     if (action === 'sold') await toggleSold(id, !item.is_sold);
     if (action === 'delete') await deleteListing(id);
     closeModal();

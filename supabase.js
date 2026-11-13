@@ -25,7 +25,7 @@ async function initSupabaseClient() {
 }
 
 const db = {
-  // 1. دالة جلب الإعلانات
+  // 1. دالة جلب كل الإعلانات (للعرض في الصفحة الرئيسية)
   async getListings() {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
@@ -34,7 +34,16 @@ const db = {
     return data || [];
   },
 
-  // 2. دالة إضافة إعلان جديد
+  // 2. دالة جلب إعلان واحد فقط (لصفحة التفاصيل listing.html) - [تمت الإضافة]
+  async getListingById(id) {
+    const sb = await initSupabaseClient();
+    if (!sb) throw new Error('Supabase client not initialized');
+    const { data, error } = await sb.from('listings').select('*').eq('id', id).single();
+    if (error) throw error;
+    return data;
+  },
+
+  // 3. دالة إضافة إعلان جديد
   async createListing(listingData) {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
@@ -43,27 +52,23 @@ const db = {
     return data;
   },
 
-  // 3. دالة رفع الصورة (التي كانت مفقودة)
+  // 4. دالة رفع الصورة
   async uploadImage(file) {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
 
-    // إنشاء اسم فريد للصورة لتجنب تكرار الأسماء
     const fileExt = file.name.split('.').pop();
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
     
-    // ⚠️ ملاحظة هامة: تأكد أن اسم الـ Bucket في Supabase هو 'listings' 
-    // أو قم بتغيير الكلمة أدناه لاسم الـ Bucket الذي أنشأته
+    // تأكد أن اسم الـ Bucket في Supabase هو 'listings'
     const bucketName = 'listings'; 
 
-    // رفع الملف إلى Supabase Storage
     const { error: uploadError } = await sb.storage
       .from(bucketName)
       .upload(fileName, file);
 
     if (uploadError) throw uploadError;
 
-    // جلب الرابط العام للصورة لكي يتم حفظه في قاعدة البيانات
     const { data } = sb.storage.from(bucketName).getPublicUrl(fileName);
     return data.publicUrl;
   }

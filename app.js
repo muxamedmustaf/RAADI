@@ -1,18 +1,22 @@
-// ================= التطبيق الرئيسي المتكامل (app.js) =================
+// ================= التطبيق الرئيسي المتكامل (app.js) - النسخة الآمنة =================
 
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('Iska Iibi Full App Initialized 🚀');
   
-  // 1. تفعيل اللغة المحفوظة عند تحميل الصفحة
-  const savedLang = localStorage.getItem('appLang') || 'en';
-  const langSelect = document.getElementById('langSelect');
-  if (langSelect) langSelect.value = savedLang;
-  changeLanguage(savedLang);
+  try {
+    // 1. تفعيل اللغة المحفوظة (بأمان)
+    const savedLang = localStorage.getItem('appLang') || 'en';
+    const langSelect = document.getElementById('langSelect');
+    if (langSelect) langSelect.value = savedLang;
+    changeLanguage(savedLang);
 
-  // 2. تهيئة الأحداث وعرض الإعلانات
-  await loadAndDisplayListings();
-  initSearchAndFilters();
-  initMobileMenu();
+    // 2. تهيئة الأحداث وعرض الإعلانات
+    await loadAndDisplayListings();
+    initSearchAndFilters();
+    initMobileMenu();
+  } catch (error) {
+    console.error("Initialization Error:", error);
+  }
 });
 
 // ================= 1. نظام اللغات (Language System) =================
@@ -108,57 +112,67 @@ const translations = {
 };
 
 function changeLanguage(lang) {
-  localStorage.setItem('appLang', lang);
-  
-  // تعديل اتجاه الصفحة للعربية
-  const htmlRoot = document.getElementById('htmlRoot');
-  if (lang === 'ar') {
-    htmlRoot.setAttribute('dir', 'rtl');
-    htmlRoot.setAttribute('lang', 'ar');
-  } else {
-    htmlRoot.setAttribute('dir', 'ltr');
-    htmlRoot.setAttribute('lang', lang);
-  }
+  try {
+    localStorage.setItem('appLang', lang);
+    
+    // تعديل اتجاه الصفحة للعربية (بأمان)
+    const htmlRoot = document.getElementById('htmlRoot');
+    if (htmlRoot) {
+      if (lang === 'ar') {
+        htmlRoot.setAttribute('dir', 'rtl');
+        htmlRoot.setAttribute('lang', 'ar');
+      } else {
+        htmlRoot.setAttribute('dir', 'ltr');
+        htmlRoot.setAttribute('lang', lang);
+      }
+    }
 
-  const t = translations[lang] || translations['en'];
+    const t = translations[lang] || translations['en'];
 
-  // تحديث النصوص باستخدام المعرفات (IDs) الموجودة في ملف HTML الخاص بك
-  if(document.getElementById('searchInput')) document.getElementById('searchInput').placeholder = t.search_placeholder;
-  if(document.getElementById('btnAddListing')) document.getElementById('btnAddListing').innerHTML = t.add_listing;
-  
-  if(document.getElementById('catAll')) document.getElementById('catAll').innerHTML = t.cat_all;
-  if(document.getElementById('catElec')) document.getElementById('catElec').innerHTML = t.cat_elec;
-  if(document.getElementById('catCars')) document.getElementById('catCars').innerHTML = t.cat_cars;
-  if(document.getElementById('catLivestock')) document.getElementById('catLivestock').innerHTML = t.cat_livestock;
-  if(document.getElementById('catRealEstate')) document.getElementById('catRealEstate').innerHTML = t.cat_realestate;
-  if(document.getElementById('catServices')) document.getElementById('catServices').innerHTML = t.cat_services;
+    // تحديث النصوص (استخدام الدالة الآمنة)
+    const setText = (id, text, isPlaceholder = false) => {
+      const el = document.getElementById(id);
+      if (el) {
+        if (isPlaceholder) el.placeholder = text;
+        else el.innerHTML = text; 
+      }
+    };
 
-  if(document.getElementById('sortNewest')) document.getElementById('sortNewest').innerText = t.sort_newest;
-  if(document.getElementById('sortPriceAsc')) document.getElementById('sortPriceAsc').innerText = t.sort_price_asc;
-  if(document.getElementById('sortPriceDesc')) document.getElementById('sortPriceDesc').innerText = t.sort_price_desc;
-
-  if(document.getElementById('modalAddTitle')) document.getElementById('modalAddTitle').innerHTML = t.modal_add_title;
-  if(document.getElementById('modalAddSub')) document.getElementById('modalAddSub').innerText = t.modal_add_sub;
-  if(document.getElementById('lblImage')) document.getElementById('lblImage').innerText = t.lbl_image;
-  if(document.getElementById('lblStoreName')) document.getElementById('lblStoreName').innerText = t.lbl_store;
-  if(document.getElementById('lblTitle')) document.getElementById('lblTitle').innerText = t.lbl_title;
-  if(document.getElementById('lblCategory')) document.getElementById('lblCategory').innerText = t.lbl_cat;
-  if(document.getElementById('lblLocation')) document.getElementById('lblLocation').innerText = t.lbl_loc;
-  if(document.getElementById('lblPrice')) document.getElementById('lblPrice').innerText = t.lbl_price;
-  if(document.getElementById('lblCurrency')) document.getElementById('lblCurrency').innerText = t.lbl_currency;
-  if(document.getElementById('lblNegotiable')) document.getElementById('lblNegotiable').innerText = t.lbl_negotiable;
-  if(document.getElementById('lblPhone')) document.getElementById('lblPhone').innerText = t.lbl_phone;
-  if(document.getElementById('lblDesc')) document.getElementById('lblDesc').innerText = t.lbl_desc;
-  if(document.getElementById('lblPin')) document.getElementById('lblPin').innerText = t.lbl_pin;
-  
-  // تحديث زر النشر فقط إذا لم يكن في حالة تحميل
-  const submitBtn = document.getElementById('submitBtn');
-  if(submitBtn && !submitBtn.disabled) {
-    submitBtn.innerHTML = t.btn_publish;
+    setText('searchInput', t.search_placeholder, true);
+    setText('btnAddListing', t.add_listing);
+    setText('catAll', t.cat_all);
+    setText('catElec', t.cat_elec);
+    setText('catCars', t.cat_cars);
+    setText('catLivestock', t.cat_livestock);
+    setText('catRealEstate', t.cat_realestate);
+    setText('catServices', t.cat_services);
+    setText('sortNewest', t.sort_newest);
+    setText('sortPriceAsc', t.sort_price_asc);
+    setText('sortPriceDesc', t.sort_price_desc);
+    setText('modalAddTitle', t.modal_add_title);
+    setText('modalAddSub', t.modal_add_sub);
+    setText('lblImage', t.lbl_image);
+    setText('lblStoreName', t.lbl_store);
+    setText('lblTitle', t.lbl_title);
+    setText('lblCategory', t.lbl_cat);
+    setText('lblLocation', t.lbl_loc);
+    setText('lblPrice', t.lbl_price);
+    setText('lblCurrency', t.lbl_currency);
+    setText('lblNegotiable', t.lbl_negotiable);
+    setText('lblPhone', t.lbl_phone);
+    setText('lblDesc', t.lbl_desc);
+    setText('lblPin', t.lbl_pin);
+    
+    const submitBtn = document.getElementById('submitBtn');
+    if (submitBtn && !submitBtn.disabled) {
+      submitBtn.innerHTML = t.btn_publish;
+    }
+  } catch (e) {
+    console.error("Language Error:", e);
   }
 }
 
-// ================= 2. ضغط الصور (Image Compression) =================
+// ================= 2. ضغط الصور =================
 
 async function compressImage(file, maxWidth = 800, maxHeight = 800, quality = 0.7) {
   return new Promise((resolve, reject) => {
@@ -201,7 +215,7 @@ function escapeHtml(str) {
 
 async function loadAndDisplayListings(searchTerm = '', category = '') {
   const gridContainer = document.getElementById('listingsGrid');
-  if (!gridContainer) return;
+  if (!gridContainer) return; // تأمين إذا لم تكن الحاوية موجودة
 
   try {
     gridContainer.innerHTML = `
@@ -209,6 +223,11 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
         <p class="animate-pulse">جاري تحميل الإعلانات...</p>
       </div>
     `;
+
+    // التحقق من وجود دالة db
+    if (typeof db === 'undefined' || !db.getListings) {
+        throw new Error("Database not loaded");
+    }
 
     const listings = await db.getListings();
 
@@ -249,7 +268,7 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
     filtered.forEach(item => {
       const safeTitle = escapeHtml(item.title || 'بدون عنوان');
       const safeLoc = escapeHtml(item.location || 'الصومال');
-      const safeImage = item.image_url || CONFIG.DEFAULT_IMG;
+      const safeImage = item.image_url || (typeof CONFIG !== 'undefined' ? CONFIG.DEFAULT_IMG : '');
 
       const cardHTML = `
         <div class="card-3d-wrapper bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-4 transition hover:shadow-lg">
@@ -263,7 +282,7 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
             <p class="text-slate-500 text-xs mt-2 truncate">📍 ${safeLoc}</p>
             <div class="mt-4 flex gap-2">
               <a href="listing.html?id=${item.id}" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-sm font-bold transition">التفاصيل</a>
-              <a href="https://wa.me/${item.phone || CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + safeTitle)}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center">💬 واتساب</a>
+              <a href="https://wa.me/${item.phone || (typeof CONFIG !== 'undefined' ? CONFIG.ADMIN_PHONE : '')}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + safeTitle)}" target="_blank" class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center">💬 واتساب</a>
             </div>
           </div>
         </div>
@@ -330,53 +349,63 @@ function closeAddModal() {
   if (modal) {
     modal.style.display = 'none';
     modal.classList.add('hidden');
-    document.getElementById('addListingForm').reset();
+    const form = document.getElementById('addListingForm');
+    if (form) form.reset();
   }
 }
 
-// ================= 5. نشر الإعلان (مع ضغط الصورة) =================
+// ================= 5. نشر الإعلان =================
 
 async function handlePublishSubmit(event) {
-  event.preventDefault();
+  if (event) event.preventDefault();
   
   const submitBtn = document.getElementById('submitBtn');
+  if (!submitBtn) return; 
+
   const currentLang = localStorage.getItem('appLang') || 'en';
   const t = translations[currentLang] || translations['en'];
   
   submitBtn.disabled = true;
-  submitBtn.textContent = t.btn_loading;
+  submitBtn.textContent = t.btn_loading || "Loading...";
 
   try {
-    const title = document.getElementById('title').value;
-    const storeName = document.getElementById('storeName').value;
-    const category = document.getElementById('category').value;
-    const location = document.getElementById('location').value;
-    const price = parseFloat(document.getElementById('price').value);
-    const currency = document.getElementById('currency').value;
-    const phone = document.getElementById('phone').value;
-    const description = document.getElementById('description').value;
-    const pinCode = document.getElementById('pinCode').value;
-    const isNegotiable = document.getElementById('isNegotiable').checked;
+    const title = document.getElementById('title')?.value;
+    const storeName = document.getElementById('storeName')?.value;
+    const category = document.getElementById('category')?.value;
+    const location = document.getElementById('location')?.value;
+    const price = parseFloat(document.getElementById('price')?.value);
+    const currency = document.getElementById('currency')?.value;
+    const phone = document.getElementById('phone')?.value;
+    const description = document.getElementById('description')?.value;
+    const pinCode = document.getElementById('pinCode')?.value;
+    const isNegotiable = document.getElementById('isNegotiable')?.checked || false;
     
-    const imageFile = document.getElementById('imageFile').files[0];
+    const imageFileInput = document.getElementById('imageFile');
+    const imageFile = imageFileInput && imageFileInput.files ? imageFileInput.files[0] : null;
+    
     let imageUrl = '';
 
     if (imageFile) {
-      // 1. ضغط الصورة أولاً
-      submitBtn.textContent = t.btn_compressing;
+      submitBtn.textContent = t.btn_compressing || "Compressing...";
       const compressedFile = await compressImage(imageFile);
       
-      // 2. رفع الصورة المضغوطة
-      submitBtn.textContent = t.btn_loading;
+      submitBtn.textContent = t.btn_loading || "Uploading...";
+      
+      if (typeof db === 'undefined' || !db.uploadImage) {
+          throw new Error("Upload function not found");
+      }
       imageUrl = await db.uploadImage(compressedFile);
     }
 
     const listingData = {
       title, store_name: storeName, category, location, price, currency, 
       phone, description, pin_code: pinCode, is_negotiable: isNegotiable,
-      image_url: imageUrl || CONFIG.DEFAULT_IMG
+      image_url: imageUrl || (typeof CONFIG !== 'undefined' ? CONFIG.DEFAULT_IMG : '')
     };
 
+    if (typeof db === 'undefined' || !db.createListing) {
+        throw new Error("Create function not found");
+    }
     await db.createListing(listingData);
 
     alert('تم نشر الإعلان بنجاح! 🎉');
@@ -388,6 +417,6 @@ async function handlePublishSubmit(event) {
     alert('فشل نشر الإعلان. يرجى المحاولة مرة أخرى.\n' + error.message);
   } finally {
     submitBtn.disabled = false;
-    submitBtn.textContent = t.btn_publish; // إعادة النص حسب اللغة
+    submitBtn.textContent = t.btn_publish || "🚀 Publish Listing Now"; 
   }
 }

@@ -1,8 +1,9 @@
 // ================= التطبيق الرئيسي المتكامل (app.js) =================
+
 document.addEventListener('DOMContentLoaded', async () => {
   console.log('Iska Iibi Full App Initialized 🚀');
   
-  // تهيئة الأحداث وعرض الإعلانات حسب الصفحة الحالية
+  // تهيئة الأحداث وعرض الإعلانات
   await loadAndDisplayListings();
   initSearchAndFilters();
   initMobileMenu();
@@ -12,12 +13,13 @@ document.addEventListener('DOMContentLoaded', async () => {
  * 1. جلب الإعلانات وعرضها في الصفحة مع تفعيل تأثيرات الـ 3D التفاعلية
  */
 async function loadAndDisplayListings(searchTerm = '', category = '') {
-  const gridContainer = document.getElementById('listings-grid');
+  // تصحيح المعرف ليتطابق مع index.html
+  const gridContainer = document.getElementById('listingsGrid');
   if (!gridContainer) return;
 
   try {
     gridContainer.innerHTML = `
-      <div class="col-span-full text-center py-12 text-slate-400">
+      <div class="text-center py-12 text-slate-400" style="grid-column: 1 / -1;">
         <p class="animate-pulse">جاري تحميل الإعلانات...</p>
       </div>
     `;
@@ -26,15 +28,15 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
 
     if (!listings || listings.length === 0) {
       gridContainer.innerHTML = `
-        <div class="col-span-full text-center py-12 text-slate-500">
+        <div class="text-center py-12 text-slate-500" style="grid-column: 1 / -1;">
           <p class="text-lg">لا توجد إعلانات مضافة حالياً.</p>
-          <a href="add-listing.html" class="text-emerald-600 font-bold underline mt-2 inline-block">أضف أول إعلان الآن</a>
+          <button onclick="openAddModal()" class="btn-primary mt-4">أضف أول إعلان الآن</button>
         </div>
       `;
       return;
     }
 
-    // تطبيق الفلترة حسب البحث أو التصنيف إن وجدت
+    // تطبيق الفلترة
     let filtered = listings;
     if (searchTerm) {
       const term = searchTerm.toLowerCase();
@@ -50,7 +52,7 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
 
     if (filtered.length === 0) {
       gridContainer.innerHTML = `
-        <div class="col-span-full text-center py-12 text-slate-500">
+        <div class="text-center py-12 text-slate-500" style="grid-column: 1 / -1;">
           <p class="text-lg">لا توجد نتائج مطابقة لبحثك.</p>
         </div>
       `;
@@ -60,9 +62,10 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
     gridContainer.innerHTML = '';
 
     filtered.forEach(item => {
+      // ملاحظة: تم استخدام كلاسات متوافقة مع Tailwind لتنسيق البطاقات
       const cardHTML = `
         <div class="card-3d-wrapper bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden p-4 transition hover:shadow-lg">
-          <div class="card-3d relative overflow-hidden rounded-xl bg-slate-100 h-48 cursor-pointer flex items-center justify-center">
+          <div class="card-3d relative overflow-hidden rounded-xl bg-slate-100 h-48 cursor-pointer flex items-center justify-center" onclick="window.location.href='listing.html?id=${item.id}'">
             <img src="${item.image_url || CONFIG.DEFAULT_IMG}" 
                  alt="${item.title || 'إعلان'}" 
                  class="w-full h-full object-cover transition duration-300 pointer-events-none">
@@ -70,13 +73,13 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
           </div>
           <div class="mt-4">
             <h3 class="font-bold text-lg text-slate-800 truncate">${item.title || 'بدون عنوان'}</h3>
-            <p class="text-emerald-600 font-extrabold mt-1">$${item.price || '0'}</p>
+            <p class="text-emerald-600 font-extrabold mt-1">${item.price || '0'} ${item.currency || '$'}</p>
             <p class="text-slate-500 text-xs mt-2 truncate">📍 ${item.location || 'الصومال'}</p>
             <div class="mt-4 flex gap-2">
               <a href="listing.html?id=${item.id}" class="flex-1 text-center bg-slate-100 hover:bg-slate-200 text-slate-700 py-2 rounded-xl text-sm font-bold transition">
                 التفاصيل
               </a>
-              <a href="https://wa.me/${CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + (item.title || ''))}" 
+              <a href="https://wa.me/${item.phone || CONFIG.ADMIN_PHONE}?text=${encodeURIComponent('مرحباً، أنا مهتم بالإعلان: ' + (item.title || ''))}" 
                  target="_blank" 
                  class="bg-emerald-500 hover:bg-emerald-600 text-white px-3 py-2 rounded-xl text-sm font-bold transition flex items-center justify-center">
                 💬 واتساب
@@ -93,7 +96,7 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
   } catch (error) {
     console.error('خطأ في جلب الإعلانات:', error);
     gridContainer.innerHTML = `
-      <div class="col-span-full text-center py-12 text-red-500">
+      <div class="text-center py-12 text-red-500" style="grid-column: 1 / -1;">
         <p>حدث خطأ أثناء تحميل الإعلانات. يرجى المحاولة لاحقاً.</p>
       </div>
     `;
@@ -104,7 +107,8 @@ async function loadAndDisplayListings(searchTerm = '', category = '') {
  * 2. تفعيل البحث والفلترة الفورية
  */
 function initSearchAndFilters() {
-  const searchInput = document.getElementById('search-input');
+  // تصحيح المعرف ليتطابق مع index.html
+  const searchInput = document.getElementById('searchInput');
   if (searchInput) {
     searchInput.addEventListener('input', (e) => {
       loadAndDisplayListings(e.target.value);
@@ -152,5 +156,90 @@ function initMobileMenu() {
     menuBtn.addEventListener('click', () => {
       mobileMenu.classList.toggle('hidden');
     });
+  }
+}
+
+// ================= إدارة النافذة المنبثقة (Modal) وإضافة الإعلانات =================
+
+// فتح النافذة
+function openAddModal() {
+  const modal = document.getElementById('addModal');
+  if (modal) {
+    modal.style.display = 'flex'; // استخدام flex لإظهارها
+    modal.classList.remove('hidden');
+  }
+}
+
+// إغلاق النافذة
+function closeAddModal() {
+  const modal = document.getElementById('addModal');
+  if (modal) {
+    modal.style.display = 'none';
+    modal.classList.add('hidden');
+    document.getElementById('addListingForm').reset(); // تفريغ الحقول
+  }
+}
+
+// دالة النشر (المسؤولة عن إرسال البيانات لـ Supabase)
+async function handlePublishSubmit(event) {
+  event.preventDefault();
+  
+  const submitBtn = document.getElementById('submitBtn');
+  const originalText = submitBtn.textContent;
+  
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'جاري النشر... ⏳';
+
+  try {
+    // جمع البيانات من الحقول بناءً على الـ IDs في index.html
+    const title = document.getElementById('title').value;
+    const storeName = document.getElementById('storeName').value;
+    const category = document.getElementById('category').value;
+    const location = document.getElementById('location').value;
+    const price = parseFloat(document.getElementById('price').value);
+    const currency = document.getElementById('currency').value;
+    const phone = document.getElementById('phone').value;
+    const description = document.getElementById('description').value;
+    const pinCode = document.getElementById('pinCode').value;
+    const isNegotiable = document.getElementById('isNegotiable').checked;
+    
+    const imageFile = document.getElementById('imageFile').files[0];
+
+    let imageUrl = '';
+    // رفع الصورة إذا تم اختيارها
+    if (imageFile) {
+      imageUrl = await db.uploadImage(imageFile);
+    }
+
+    // تجهيز البيانات للحفظ
+    const listingData = {
+      title: title,
+      store_name: storeName,
+      category: category,
+      location: location,
+      price: price,
+      currency: currency,
+      phone: phone,
+      description: description,
+      pin_code: pinCode,
+      is_negotiable: isNegotiable,
+      image_url: imageUrl || CONFIG.DEFAULT_IMG
+    };
+
+    // إرسال البيانات إلى قاعدة البيانات
+    await db.createListing(listingData);
+
+    alert('تم نشر الإعلان بنجاح! 🎉');
+    closeAddModal();
+    
+    // إعادة تحميل الإعلانات لتظهر في الصفحة فوراً
+    await loadAndDisplayListings();
+
+  } catch (error) {
+    console.error('خطأ أثناء النشر:', error);
+    alert('فشل نشر الإعلان. يرجى المحاولة مرة أخرى.\n' + error.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = originalText;
   }
 }

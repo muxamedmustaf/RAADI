@@ -1,10 +1,3 @@
-
-/* =========================================================
-   ISKA IIBI ONLINE
-   FILE 1: app.js
-   Existing Supabase connection is preserved.
-   ========================================================= */
-
 (() => {
   'use strict';
 
@@ -18,7 +11,8 @@
     category: '',
     sort: 'newest',
     selectedImages: [],
-    loading: false
+    loading: false,
+    adminActive: false
   };
 
   const LANG = {
@@ -40,7 +34,6 @@
       details: 'View Details',
       contact: 'WhatsApp Seller',
       image: 'Item Images',
-      chooseImages: 'Choose images',
       selected: 'Selected images',
       remove: 'Remove',
       store: 'Store / Gallery Name',
@@ -64,14 +57,11 @@
       viewing: 'Viewing Storefront:',
       share: 'Share Store',
       showAll: 'Show All Ads',
-      admin: 'Admin Mode Active',
       logout: 'Logout',
       footer: 'A fast and direct platform for buying, selling, and secure communication.',
       support: 'Admin Support:',
-      negotiableTag: 'Negotiable',
-      close: 'Close'
+      negotiableTag: 'Negotiable'
     },
-
     so: {
       search: 'Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
       add: 'Ku dar xayeysiis',
@@ -90,7 +80,6 @@
       details: 'Faahfaahin',
       contact: 'WhatsApp kala xiriir',
       image: 'Sawirrada badeecadda',
-      chooseImages: 'Dooro sawirrada',
       selected: 'Sawirrada la doortay',
       remove: 'Ka saar',
       store: 'Magaca dukaanka',
@@ -114,14 +103,11 @@
       viewing: 'Waxaad daawanaysaa dukaanka:',
       share: 'La wadaag dukaanka',
       showAll: 'Tus dhammaan xayeysiisyada',
-      admin: 'Maamulka ayaa shaqaynaya',
       logout: 'Ka bax',
       footer: 'Madasha tooska ah ee wax lagu kala iibsado laguna wada xiriiro.',
       support: 'Taageerada maamulka:',
-      negotiableTag: 'Waa laga heshiin karaa',
-      close: 'Xir'
+      negotiableTag: 'Waa laga heshiin karaa'
     },
-
     ar: {
       search: 'ابحث عن هاتف أو سيارة أو مواشٍ أو متجر أو مدينة...',
       add: 'أضف إعلاناً',
@@ -140,7 +126,6 @@
       details: 'عرض التفاصيل',
       contact: 'تواصل عبر واتساب',
       image: 'صور المنتج',
-      chooseImages: 'اختر الصور',
       selected: 'الصور المختارة',
       remove: 'إزالة',
       store: 'اسم المتجر أو المعرض',
@@ -164,12 +149,10 @@
       viewing: 'أنت تشاهد متجر:',
       share: 'مشاركة المتجر',
       showAll: 'عرض جميع الإعلانات',
-      admin: 'وضع الإدارة نشط',
       logout: 'تسجيل الخروج',
       footer: 'منصة مباشرة وسريعة للبيع والشراء والتواصل.',
       support: 'دعم الإدارة:',
-      negotiableTag: 'قابل للتفاوض',
-      close: 'إغلاق'
+      negotiableTag: 'قابل للتفاوض'
     }
   };
 
@@ -199,7 +182,7 @@
   function safeUrl(value) {
     try {
       const url = new URL(value, location.origin);
-      if (['http:', 'https:'].includes(url.protocol)) return url.href;
+      if (['http:', 'https:', 'blob:', 'data:'].includes(url.protocol)) return url.href;
     } catch (_) {}
     return CONFIG.DEFAULT_IMG;
   }
@@ -211,7 +194,6 @@
 
   function getImages(item) {
     let images = [];
-
     if (Array.isArray(item.image_urls)) {
       images = item.image_urls;
     } else if (typeof item.image_urls === 'string') {
@@ -222,11 +204,9 @@
         images = item.image_urls.split(',').map(x => x.trim());
       }
     }
-
     if (item.image_url && !images.includes(item.image_url)) {
       images.unshift(item.image_url);
     }
-
     return [...new Set(images.filter(Boolean))];
   }
 
@@ -235,29 +215,21 @@
     if (item.price === null || item.price === undefined || item.price === '') {
       return t('negotiableTag');
     }
-
     const price = Number(item.price);
     if (!Number.isFinite(price)) return escapeHtml(item.price);
-
     return `${price.toLocaleString()} ${escapeHtml(item.currency || 'USD')}`;
   }
 
   function whatsappUrl(phone, title) {
     const number = String(phone || CONFIG.ADMIN_PHONE || '').replace(/\D/g, '');
     if (!number) return '#';
-
     const messages = {
       en: `Hello, I am interested in: ${title}`,
       so: `Salaan, waxaan xiisaynayaa: ${title}`,
       ar: `مرحباً، أنا مهتم بهذا الإعلان: ${title}`
     };
-
-    return `https://wa.me/${number}?text=${encodeURIComponent(messages[state.language])}`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(messages[state.language] || messages.en)}`;
   }
-
-  // ---------------------------------------------------------
-  // LANGUAGE
-  // ---------------------------------------------------------
 
   function translateStaticPage() {
     const html = document.documentElement;
@@ -265,17 +237,15 @@
     html.dir = state.language === 'ar' ? 'rtl' : 'ltr';
 
     const setText = (id, value) => {
-      const element = document.getElementById(id);
-      if (element) element.textContent = value;
+      const el = document.getElementById(id);
+      if (el) el.textContent = value;
     };
-
     const setPlaceholder = (id, value) => {
-      const element = document.getElementById(id);
-      if (element) element.placeholder = value;
+      const el = document.getElementById(id);
+      if (el) el.placeholder = value;
     };
 
     setPlaceholder('searchInput', t('search'));
-
     setText('btnAddListing', `➕ ${t('add')}`);
     setText('catAll', `🏠 ${t('all')}`);
     setText('catElec', `📱 ${t('electronics')}`);
@@ -283,16 +253,13 @@
     setText('catLivestock', `🐑 ${t('livestock')}`);
     setText('catRealEstate', `🏢 ${t('realEstate')}`);
     setText('catServices', `🛠️ ${t('services')}`);
-
     setText('sortNewest', `🕒 ${t('newest')}`);
     setText('sortPriceAsc', `💰 ${t('low')}`);
     setText('sortPriceDesc', `💎 ${t('high')}`);
-
     setText('viewingStoreLabel', `🏪 ${t('viewing')}`);
     setText('btnShareStore', `🔗 ${t('share')}`);
     setText('btnBackAll', `✕ ${t('showAll')}`);
     setText('btnLogout', t('logout'));
-
     setText('modalAddTitle', `➕ ${t('add')}`);
     setText('lblImage', `📸 ${t('image')}`);
     setText('lblStoreName', `🏪 ${t('store')} *`);
@@ -306,58 +273,26 @@
     setText('lblDesc', `📝 ${t('description')} *`);
     setText('lblPin', `🔑 ${t('pin')} *`);
     setText('submitBtn', `🚀 ${t('publish')}`);
-
     setText('footerDesc', t('footer'));
     setText('footerAdminSupport', `📞 ${t('support')}`);
 
-    setPlaceholder('storeName', t('store'));
-    setPlaceholder('title', t('title'));
-    setPlaceholder('location', t('location'));
-    setPlaceholder('description', t('description'));
-
-    const categorySelect = $('#category');
-    if (categorySelect) {
-      [...categorySelect.options].forEach(option => {
-        const key = CATEGORY_IDS[option.value];
-        if (key) {
-          const icons = {
-            electronics: '📱',
-            cars: '🚗',
-            livestock: '🐑',
-            realEstate: '🏢',
-            services: '🛠️'
-          };
-          option.textContent = `${icons[key]} ${t(key)}`;
-        }
-      });
+    const adminWa = $('#adminWhatsAppLink');
+    if (adminWa && CONFIG.ADMIN_PHONE) {
+      adminWa.href = `https://wa.me/${String(CONFIG.ADMIN_PHONE).replace(/\D/g, '')}`;
     }
 
     const langSelect = $('#langSelect');
     if (langSelect) langSelect.value = state.language;
-
-    const imageInput = $('#imageFile');
-    if (imageInput) {
-      imageInput.multiple = true;
-      imageInput.accept = 'image/*';
-    }
   }
 
   window.changeLanguage = function(language) {
     if (!LANG[language]) return;
     state.language = language;
-
-    try {
-      localStorage.setItem('iskaiibi_language', language);
-    } catch (_) {}
-
+    try { localStorage.setItem('iskaiibi_language', language); } catch (_) {}
     translateStaticPage();
     renderListings();
     renderImagePreviews();
   };
-
-  // ---------------------------------------------------------
-  // LOAD AND RENDER LISTINGS
-  // ---------------------------------------------------------
 
   async function loadAndDisplayListings(searchTerm = '', category = '') {
     const grid = $('#listingsGrid');
@@ -382,7 +317,6 @@
     if (!grid) return;
 
     let items = [...state.listings];
-
     const query = state.search.trim().toLowerCase();
 
     if (query) {
@@ -404,9 +338,7 @@
     } else if (state.sort === 'price_desc') {
       items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
     } else {
-      items.sort((a, b) =>
-        new Date(b.created_at || 0) - new Date(a.created_at || 0)
-      );
+      items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
     }
 
     if (!items.length) {
@@ -428,90 +360,87 @@
       return `
         <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}">
           <div class="card-img-wrap" onclick="openListingDetails('${id}')">
-            <img src="${image}" alt="${title}" loading="lazy">
+            <img class="crisp-4d-img" src="${image}" alt="${title}" loading="lazy" decoding="async">
             <span class="badge-cat">${categoryLabel(item.category)}</span>
-            ${images.length > 1
-              ? `<span class="image-count">📷 ${images.length}</span>`
-              : ''}
+            ${images.length > 1 ? `<span class="image-count">📷 ${images.length}</span>` : ''}
           </div>
-
           <div class="card-body card-3d">
             <h3 class="card-title">${title}</h3>
-
             <div class="card-meta">
               <span>📍 ${escapeHtml(item.location || '')}</span>
+              <span>🏪 ${escapeHtml(item.store_name || '')}</span>
             </div>
-
             <div class="price-row">
               <strong class="price">${priceLabel(item)}</strong>
             </div>
-
             <div class="card-actions">
-              <button class="btn-secondary"
-                onclick="openListingDetails('${id}')">
-                ${t('details')}
-              </button>
-              <a class="btn-whatsapp" href="${phone}"
-                target="_blank" rel="noopener noreferrer">
-                ${t('contact')}
-              </a>
+              <button class="btn-secondary" onclick="openListingDetails('${id}')">${t('details')}</button>
+              <a class="btn-whatsapp" href="${phone}" target="_blank" rel="noopener noreferrer">${t('contact')}</a>
             </div>
           </div>
         </article>`;
     }).join('');
 
-    init3DEffects();
+    init4DEffects();
   }
 
-  // ---------------------------------------------------------
-  // LISTING DETAILS
-  // ---------------------------------------------------------
-
+  // Details inside Modal
   window.openListingDetails = function(encodedId) {
     const id = decodeURIComponent(String(encodedId));
     const item = state.listings.find(x => String(x.id) === id);
-
     if (!item) return;
 
     const modal = $('#detailModal');
     const body = $('#modalBody');
-
-    if (!modal || !body) {
-      location.href = `listing.html?id=${encodeURIComponent(id)}`;
-      return;
-    }
+    if (!modal || !body) return;
 
     const images = getImages(item);
-    const gallery = images.length
-      ? images.map(url => `
-          <img class="detail-gallery-image"
-               src="${safeUrl(url)}"
-               alt="${escapeHtml(item.title)}"
-               loading="lazy">`).join('')
-      : `<img src="${safeUrl(CONFIG.DEFAULT_IMG)}" alt="">`;
+    const primaryImg = safeUrl(images[0] || CONFIG.DEFAULT_IMG);
+    const thumbs = images.map((url, idx) => `
+      <img class="detail-gallery-image ${idx === 0 ? 'active-thumb' : ''}"
+           src="${safeUrl(url)}"
+           alt="${escapeHtml(item.title)} ${idx + 1}"
+           data-thumb-index="${idx}"
+           loading="lazy">`).join('');
 
     body.innerHTML = `
-      <div class="detail-gallery">${gallery}</div>
       <h2>${escapeHtml(item.title || '')}</h2>
+      <div class="modal-4d-stage">
+        <div class="modal-4d-hero" id="modal4DHero">
+          <img id="modalHeroImg" src="${primaryImg}" alt="${escapeHtml(item.title || '')}">
+        </div>
+        ${images.length > 1 ? `<div class="detail-gallery" id="modalThumbGallery">${thumbs}</div>` : ''}
+      </div>
       <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
       <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
       <p><strong>${t('category')}:</strong> ${categoryLabel(item.category)}</p>
       <p><strong>${t('store')}:</strong> ${escapeHtml(item.store_name || '')}</p>
       <p><strong>${t('description')}:</strong></p>
       <p>${escapeHtml(item.description || '')}</p>
-      <a class="btn-whatsapp"
-         href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}"
-         target="_blank" rel="noopener noreferrer">
-         ${t('contact')}
-      </a>`;
+      <div style="margin-top: 16px;">
+        <a class="btn-whatsapp btn-block"
+           href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}"
+           target="_blank" rel="noopener noreferrer">
+          ${t('contact')}
+        </a>
+      </div>`;
+
+    $$('[data-thumb-index]', body).forEach(thumbEl => {
+      thumbEl.addEventListener('click', () => {
+        const hero = $('#modalHeroImg', body);
+        if (hero) {
+          hero.src = thumbEl.src;
+          hero.style.transform = 'scale(1.06)';
+          setTimeout(() => { hero.style.transform = 'scale(1)'; }, 250);
+        }
+        $$('.detail-gallery-image', body).forEach(el => el.classList.remove('active-thumb'));
+        thumbEl.classList.add('active-thumb');
+      });
+    });
 
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
   };
-
-  // ---------------------------------------------------------
-  // SEARCH / FILTER / SORT
-  // ---------------------------------------------------------
 
   function initSearchAndFilters() {
     const search = $('#searchInput');
@@ -532,53 +461,50 @@
     }
 
     const categoryButtons = $$('#categoryPills [data-cat]');
-
     categoryButtons.forEach(button => {
       button.addEventListener('click', () => {
-        state.category = button.dataset.cat === 'الكل'
-          ? ''
-          : button.dataset.cat;
-
+        state.category = button.dataset.cat === 'الكل' ? '' : button.dataset.cat;
         categoryButtons.forEach(item => item.classList.remove('active'));
         button.classList.add('active');
-
         renderListings();
       });
     });
   }
 
-  // ---------------------------------------------------------
-  // 3D EFFECT
-  // ---------------------------------------------------------
-
-  function init3DEffects() {
+  function init4DEffects() {
     if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
 
     $$('.card-3d-wrapper').forEach(wrapper => {
       if (wrapper.dataset.tiltReady) return;
       wrapper.dataset.tiltReady = '1';
 
-      const card = $('.card-3d', wrapper) || wrapper;
+      const img = $('.crisp-4d-img', wrapper);
+      let timeStep = 0;
 
       wrapper.addEventListener('mousemove', event => {
         const rect = wrapper.getBoundingClientRect();
         const x = (event.clientX - rect.left) / rect.width;
         const y = (event.clientY - rect.top) / rect.height;
+        timeStep += 0.08;
+        const pulse4D = Math.sin(timeStep) * 2;
 
-        card.style.transform =
-          `perspective(900px) rotateX(${(0.5 - y) * 7}deg) rotateY(${(x - 0.5) * 7}deg) translateY(-3px)`;
+        wrapper.style.animationPlayState = 'paused';
+        wrapper.style.transform =
+          `perspective(1200px) rotateX(${(0.5 - y) * 9}deg) rotateY(${(x - 0.5) * 9}deg) translateY(-4px) translateZ(${12 + pulse4D}px)`;
+
+        if (img) {
+          img.style.transform =
+            `scale(1.08) translate3d(${(0.5 - x) * 10}px, ${(0.5 - y) * 10}px, 24px)`;
+        }
       });
 
       wrapper.addEventListener('mouseleave', () => {
-        card.style.transform =
-          'perspective(900px) rotateX(0) rotateY(0) translateY(0)';
+        wrapper.style.transform = '';
+        wrapper.style.animationPlayState = 'running';
+        if (img) img.style.transform = '';
       });
     });
   }
-
-  // ---------------------------------------------------------
-  // MULTIPLE IMAGE PICKER
-  // ---------------------------------------------------------
 
   function initMultipleImagePicker() {
     const input = $('#imageFile');
@@ -610,17 +536,13 @@
     }
 
     preview.classList.remove('hidden');
-
     preview.innerHTML = `
       <p class="preview-heading">${t('selected')}</p>
       <div class="selected-image-grid">
         ${state.selectedImages.map((file, index) => `
           <div class="selected-image-item">
-            <img src="${URL.createObjectURL(file)}"
-                 alt="Image ${index + 1}">
-            <button type="button"
-                    class="remove-image-btn"
-                    data-remove-image="${index}">
+            <img src="${URL.createObjectURL(file)}" alt="Image ${index + 1}">
+            <button type="button" class="remove-image-btn" data-remove-image="${index}">
               ✕ ${t('remove')}
             </button>
           </div>`).join('')}
@@ -638,26 +560,17 @@
   function updateImageInput() {
     const input = $('#imageFile');
     if (!input) return;
-
     try {
       const transfer = new DataTransfer();
       state.selectedImages.forEach(file => transfer.items.add(file));
       input.files = transfer.files;
-    } catch (error) {
-      console.warn('File input update unavailable:', error);
-    }
+    } catch (_) {}
   }
-
-  // ---------------------------------------------------------
-  // PUBLISH LISTING
-  // ---------------------------------------------------------
 
   window.handlePublishSubmit = async function(event) {
     event.preventDefault();
-
     const form = $('#addListingForm');
     const submit = $('#submitBtn');
-
     if (state.loading) return;
 
     if (!state.selectedImages.length) {
@@ -673,51 +586,47 @@
 
     try {
       const imageUrls = [];
-
       for (const file of state.selectedImages) {
         const url = await db.uploadImage(file);
         if (url) imageUrls.push(url);
       }
-
       if (!imageUrls.length) throw new Error('Image upload failed');
 
-      const value = id => {
-        const element = document.getElementById(id);
-        return element ? element.value.trim() : '';
+      const val = id => {
+        const el = document.getElementById(id);
+        return el ? el.value.trim() : '';
       };
 
-      const priceValue = value('price');
-
+      const priceValue = val('price');
       const listingData = {
-        title: value('title'),
-        store_name: value('storeName'),
-        category: value('category'),
-        location: value('location'),
+        title: val('title'),
+        store_name: val('storeName'),
+        category: val('category'),
+        location: val('location'),
         price: priceValue === '' ? null : Number(priceValue),
-        currency: value('currency') || 'USD',
+        currency: val('currency') || 'USD',
         is_negotiable: Boolean($('#isNegotiable')?.checked),
-        phone: value('phone'),
-        description: value('description'),
-        pin_code: value('pinCode'),
-
-        // Existing primary image field remains unchanged.
+        phone: val('phone'),
+        description: val('description'),
+        pin_code: val('pinCode'),
         image_url: imageUrls[0],
-
-        // Multiple images.
         image_urls: imageUrls
       };
 
       await db.createListing(listingData);
-
       alert(t('success'));
 
-      form.reset();
+      if (form) form.reset();
       state.selectedImages = [];
       renderImagePreviews();
-
       closeAddModal();
-      await loadAndDisplayListings(state.search, state.category);
 
+      if (document.body.dataset.page === 'add-listing') {
+        location.href = 'index.html';
+        return;
+      }
+
+      await loadAndDisplayListings(state.search, state.category);
     } catch (error) {
       console.error('Listing submission failed:', error);
       alert(
@@ -734,15 +643,13 @@
     }
   };
 
-  // ---------------------------------------------------------
-  // MODALS
-  // ---------------------------------------------------------
-
   window.openAddModal = function() {
     const modal = $('#addModal');
     if (modal) {
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+    } else {
+      location.href = 'add-listing.html';
     }
   };
 
@@ -770,13 +677,8 @@
     }
   };
 
-  // ---------------------------------------------------------
-  // THEME
-  // ---------------------------------------------------------
-
   function initTheme() {
     const toggle = $('#themeToggle');
-
     try {
       if (localStorage.getItem('iskaiibi_theme') === 'dark') {
         document.body.classList.add('dark');
@@ -785,67 +687,50 @@
 
     if (toggle) {
       toggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
-
       toggle.addEventListener('click', () => {
         document.body.classList.toggle('dark');
-
         const dark = document.body.classList.contains('dark');
         toggle.textContent = dark ? '☀️' : '🌙';
-
-        try {
-          localStorage.setItem('iskaiibi_theme', dark ? 'dark' : 'light');
-        } catch (_) {}
+        try { localStorage.setItem('iskaiibi_theme', dark ? 'dark' : 'light'); } catch (_) {}
       });
     }
   }
 
-  // ---------------------------------------------------------
-  // STORE ACTIONS
-  // ---------------------------------------------------------
-
   window.shareCurrentStore = function() {
     const url = location.href;
-
     if (navigator.share) {
       navigator.share({ title: document.title, url }).catch(() => {});
     } else if (navigator.clipboard) {
-      navigator.clipboard.writeText(url).then(() => {
-        alert('Link copied');
-      }).catch(() => {});
+      navigator.clipboard.writeText(url).then(() => alert('Link copied')).catch(() => {});
     }
   };
 
   window.exitStoreFilter = function() {
     state.category = '';
     state.search = '';
-
     const search = $('#searchInput');
     if (search) search.value = '';
-
     $$('#categoryPills .pill').forEach(button => {
       button.classList.toggle('active', button.dataset.cat === 'الكل');
     });
-
     loadAndDisplayListings('', '');
   };
 
-  // Preserve existing admin function if another script provides it.
   if (typeof window.logoutAdmin !== 'function') {
     window.logoutAdmin = function() {
-      console.warn('Admin logout has not been configured.');
+      state.adminActive = false;
+      const banner = $('#adminBanner');
+      if (banner) {
+        banner.style.display = 'none';
+        banner.classList.add('hidden');
+      }
     };
   }
 
-  // ---------------------------------------------------------
-  // INITIALIZATION
-  // ---------------------------------------------------------
-
   document.addEventListener('DOMContentLoaded', async () => {
-    console.log('ISKA IIBI ONLINE initialized');
-
     try {
       const saved = localStorage.getItem('iskaiibi_language');
-      state.language = LANG[saved] ? saved : ($('#langSelect')?.value || 'en');
+      state.language = LANG[saved] ? saved : 'en';
     } catch (_) {
       state.language = 'en';
     }
@@ -855,7 +740,8 @@
     initSearchAndFilters();
     initMultipleImagePicker();
 
-    await loadAndDisplayListings();
+    if ($('#listingsGrid')) {
+      await loadAndDisplayListings();
+    }
   });
-
 })();

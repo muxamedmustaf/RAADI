@@ -119,7 +119,7 @@ const db = {
     const rawExt = file.name.includes('.') ? file.name.split('.').pop() : 'jpg';
     const fileExt = rawExt.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
     const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-    const bucketName = 'listings';
+    const bucketName = 'listing-images';
 
     const { error: uploadError } = await sb.storage
       .from(bucketName)

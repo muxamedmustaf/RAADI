@@ -14,7 +14,8 @@ async function initSupabaseClient() {
   }
 
   try {
-    const res = await fetch('/api/config');
+    const res = await fetch('/api/config', { cache: 'no-store' });
+    if (!res.ok) throw new Error(`Config HTTP ${res.status}`);
     const cfg = await res.json();
 
     if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase?.createClient) {
@@ -79,7 +80,6 @@ const db = {
     const sb = await initSupabaseClient();
     if (!sb) throw new Error('Supabase client not initialized');
 
-    // 1) Assume all extended columns exist first
     const firstAttempt = await sb
       .from('listings')
       .insert([listingData])
@@ -89,7 +89,6 @@ const db = {
       return firstAttempt.data;
     }
 
-    // 2) Fallback to core columns if extended columns do not exist yet
     if (isMissingColumnError(firstAttempt.error)) {
       console.warn('Extended columns missing in Supabase; falling back to core columns.');
       const corePayload = {

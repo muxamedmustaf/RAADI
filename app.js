@@ -4,6 +4,17 @@
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 
+  const FALLBACK_CONFIG = {
+    SUPABASE_URL: '',
+    SUPABASE_ANON_KEY: '',
+    ADMIN_PHONE: '252907941910',
+    DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=90'
+  };
+
+  function getCfg() {
+    return typeof CONFIG !== 'undefined' && CONFIG ? CONFIG : FALLBACK_CONFIG;
+  }
+
   const state = {
     language: 'en',
     listings: [],
@@ -12,7 +23,8 @@
     sort: 'newest',
     selectedImages: [],
     loading: false,
-    adminActive: false
+    adminActive: false,
+    previewBlobUrls: []
   };
 
   const LANG = {
@@ -33,8 +45,8 @@
       noResults: 'No matching listings found.',
       details: 'View Details',
       contact: 'WhatsApp Seller',
-      image: 'Item Images',
-      selected: 'Selected images',
+      image: 'Item Images (All 4 Angles)',
+      selected: 'Selected 4-angle images',
       remove: 'Remove',
       store: 'Store / Gallery Name',
       title: 'Listing Title',
@@ -51,8 +63,8 @@
       success: 'Your listing has been submitted successfully.',
       error: 'Something went wrong. Please try again.',
       imageError: 'Unable to upload images. Please try again.',
-      imageRequired: 'Please select at least one image.',
-      imageLimit: 'You can select up to 10 images.',
+      imageRequired: 'Please select images for all 4 angles of the item.',
+      imageLimit: 'You can select up to 10 images (4 angles recommended).',
       invalidImage: 'Please select valid image files.',
       viewing: 'Viewing Storefront:',
       share: 'Share Store',
@@ -60,7 +72,8 @@
       logout: 'Logout',
       footer: 'A fast and direct platform for buying, selling, and secure communication.',
       support: 'Admin Support:',
-      negotiableTag: 'Negotiable'
+      negotiableTag: 'Negotiable',
+      anglesHint: 'Upload all 4 angles (Front, Right, Back, Left) for 4-side square carton rotation.'
     },
     so: {
       search: 'Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
@@ -79,8 +92,8 @@
       noResults: 'Wax natiijo ah lama helin.',
       details: 'Faahfaahin',
       contact: 'WhatsApp kala xiriir',
-      image: 'Sawirrada badeecadda',
-      selected: 'Sawirrada la doortay',
+      image: 'Sawirrada badeecadda (4-ta geesood)',
+      selected: 'Sawirrada 4-ta geesood ee la doortay',
       remove: 'Ka saar',
       store: 'Magaca dukaanka',
       title: 'Cinwaanka xayeysiiska',
@@ -97,8 +110,8 @@
       success: 'Xayeysiiskaaga si guul leh ayaa loo gudbiyey.',
       error: 'Khalad ayaa dhacay. Fadlan mar kale isku day.',
       imageError: 'Sawirrada lama kaydin. Mar kale isku day.',
-      imageRequired: 'Fadlan dooro ugu yaraan hal sawir.',
-      imageLimit: 'Waxaad dooran kartaa ugu badnaan 10 sawir.',
+      imageRequired: 'Fadlan soo geli sawirrada 4-ta geesood ee alaabta.',
+      imageLimit: 'Waxaad dooran kartaa ugu badnaan 10 sawir (4 geesood ayaa lagu talinayaa).',
       invalidImage: 'Fadlan dooro faylal sawir ah oo sax ah.',
       viewing: 'Waxaad daawanaysaa dukaanka:',
       share: 'La wadaag dukaanka',
@@ -106,7 +119,8 @@
       logout: 'Ka bax',
       footer: 'Madasha tooska ah ee wax lagu kala iibsado laguna wada xiriiro.',
       support: 'Taageerada maamulka:',
-      negotiableTag: 'Waa laga heshiin karaa'
+      negotiableTag: 'Waa laga heshiin karaa',
+      anglesHint: 'Soo geli dhammaan 4-ta geesood (Hore, Midig, Dambe, Bidix) si kartoon 4-geesood ah loogu wareejiyo.'
     },
     ar: {
       search: 'ابحث عن هاتف أو سيارة أو مواشٍ أو متجر أو مدينة...',
@@ -125,8 +139,8 @@
       noResults: 'لم يتم العثور على نتائج.',
       details: 'عرض التفاصيل',
       contact: 'تواصل عبر واتساب',
-      image: 'صور المنتج',
-      selected: 'الصور المختارة',
+      image: 'صور المنتج (جميع الزوايا الأربع)',
+      selected: 'صور الزوايا الأربع المختارة',
       remove: 'إزالة',
       store: 'اسم المتجر أو المعرض',
       title: 'عنوان الإعلان',
@@ -143,8 +157,8 @@
       success: 'تم إرسال إعلانك بنجاح.',
       error: 'حدث خطأ. يرجى المحاولة مرة أخرى.',
       imageError: 'تعذر رفع الصور. حاول مرة أخرى.',
-      imageRequired: 'يرجى اختيار صورة واحدة على الأقل.',
-      imageLimit: 'يمكنك اختيار 10 صور كحد أقصى.',
+      imageRequired: 'يرجى تحميل صور جميع زوايا المنتج الأربع.',
+      imageLimit: 'يمكنك اختيار 10 صور كحد أقصى (يُفضل 4 زوايا).',
       invalidImage: 'يرجى اختيار ملفات صور صحيحة.',
       viewing: 'أنت تشاهد متجر:',
       share: 'مشاركة المتجر',
@@ -152,8 +166,15 @@
       logout: 'تسجيل الخروج',
       footer: 'منصة مباشرة وسريعة للبيع والشراء والتواصل.',
       support: 'دعم الإدارة:',
-      negotiableTag: 'قابل للتفاوض'
+      negotiableTag: 'قابل للتفاوض',
+      anglesHint: 'يرجى تحميل جميع زوايا الشيء الأربع (الأمام، اليمين، الخلف، اليسار) ليعمل دوران الكرتون المربع رباعي الجوانب.'
     }
+  };
+
+  const ANGLE_NAMES = {
+    en: ['Front', 'Right', 'Back', 'Left'],
+    so: ['Hore', 'Midig', 'Dambe', 'Bidix'],
+    ar: ['الأمام', 'اليمين', 'الخلف', 'اليسار']
   };
 
   const CATEGORY_IDS = {
@@ -164,6 +185,133 @@
     'عقارات': 'realEstate',
     'خدمات': 'services'
   };
+
+  function injectCartonStyles() {
+    if (document.getElementById('carton4dStyles')) return;
+    const style = document.createElement('style');
+    style.id = 'carton4dStyles';
+    style.textContent = `
+      .carton-4d-wrap {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 1 / 1;
+        perspective: 1100px;
+        overflow: hidden;
+        border-radius: 12px;
+        background: rgba(15, 23, 42, 0.06);
+        touch-action: pan-y;
+        user-select: none;
+      }
+      .carton-4d-cube {
+        width: 100%;
+        height: 100%;
+        position: relative;
+        transform-style: preserve-3d;
+        transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .carton-4d-face {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        overflow: hidden;
+        border-radius: 12px;
+      }
+      .carton-4d-face img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+      .carton-4d-controls {
+        position: absolute;
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        z-index: 6;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+        pointer-events: none;
+      }
+      .carton-4d-btn,
+      .carton-4d-dots {
+        pointer-events: auto;
+      }
+      .carton-4d-btn {
+        background: rgba(15, 23, 42, 0.72);
+        color: #fff;
+        border: none;
+        border-radius: 8px;
+        padding: 4px 9px;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      .carton-4d-dots {
+        display: flex;
+        gap: 5px;
+        background: rgba(15, 23, 42, 0.65);
+        padding: 4px 8px;
+        border-radius: 999px;
+      }
+      .carton-4d-dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        border: none;
+        padding: 0;
+        background: rgba(255, 255, 255, 0.45);
+        cursor: pointer;
+      }
+      .carton-4d-dot.active {
+        background: #fff;
+        transform: scale(1.25);
+      }
+      .carton-4d-quarter {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 6;
+        background: rgba(15, 23, 42, 0.72);
+        color: #fff;
+        font-size: 0.72rem;
+        padding: 3px 8px;
+        border-radius: 999px;
+        pointer-events: none;
+      }
+      .angles-prompt-box {
+        margin-top: 8px;
+        padding: 10px;
+        border-radius: 10px;
+        border: 1px dashed #2563eb;
+        background: rgba(37, 99, 235, 0.06);
+        font-size: 0.82rem;
+      }
+      .angles-prompt-slots {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 6px;
+        margin-top: 6px;
+      }
+      .angles-prompt-slot {
+        border: 1px solid rgba(128, 128, 128, 0.35);
+        border-radius: 8px;
+        padding: 6px 4px;
+        text-align: center;
+        font-size: 0.75rem;
+        cursor: pointer;
+      }
+      .angles-prompt-slot.ready {
+        border-color: #16a34a;
+        background: rgba(22, 163, 74, 0.14);
+        font-weight: 700;
+      }
+    `;
+    document.head.appendChild(style);
+  }
 
   function t(key) {
     return LANG[state.language]?.[key] || LANG.en[key] || key;
@@ -184,7 +332,7 @@
       const url = new URL(value, location.origin);
       if (['http:', 'https:', 'blob:', 'data:'].includes(url.protocol)) return url.href;
     } catch (_) {}
-    return CONFIG.DEFAULT_IMG;
+    return getCfg().DEFAULT_IMG;
   }
 
   function categoryLabel(category) {
@@ -221,7 +369,7 @@
   }
 
   function whatsappUrl(phone, title) {
-    const number = String(phone || CONFIG.ADMIN_PHONE || '').replace(/\D/g, '');
+    const number = String(phone || getCfg().ADMIN_PHONE || '').replace(/\D/g, '');
     if (!number) return '#';
     const messages = {
       en: `Hello, I am interested in: ${title}`,
@@ -229,6 +377,110 @@
       ar: `مرحباً، أنا مهتم بهذا الإعلان: ${title}`
     };
     return `https://wa.me/${number}?text=${encodeURIComponent(messages[state.language] || messages.en)}`;
+  }
+
+  function buildCarton4DHtml(images, altText, containerId) {
+    const list = images.length ? images : [getCfg().DEFAULT_IMG];
+    const faces = Array.from({ length: 4 }, (_, idx) => safeUrl(list[idx % list.length]));
+    const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
+
+    return `
+      <div class="carton-4d-wrap" id="${escapeHtml(containerId)}" data-carton-step="0">
+        <span class="carton-4d-quarter" data-carton-label>1/4 • ${escapeHtml(names[0])}</span>
+        <div class="carton-4d-cube" data-carton-cube>
+          ${faces.map((src, idx) => `
+            <div class="carton-4d-face" data-face="${idx}">
+              <img class="crisp-4d-img" src="${src}" alt="${escapeHtml(altText)} - ${escapeHtml(names[idx])}" loading="lazy" decoding="async">
+            </div>
+          `).join('')}
+        </div>
+        <div class="carton-4d-controls">
+          <button type="button" class="carton-4d-btn" data-carton-prev>◀</button>
+          <div class="carton-4d-dots">
+            ${faces.map((_, idx) => `<button type="button" class="carton-4d-dot ${idx === 0 ? 'active' : ''}" data-carton-dot="${idx}" aria-label="${escapeHtml(names[idx])}"></button>`).join('')}
+          </div>
+          <button type="button" class="carton-4d-btn" data-carton-next>▶</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindCarton4D(root = document) {
+    $$('.carton-4d-wrap', root).forEach(wrap => {
+      if (wrap.dataset.cartonBound === '1') return;
+      wrap.dataset.cartonBound = '1';
+
+      const cube = $('[data-carton-cube]', wrap);
+      const faces = $$('.carton-4d-face', wrap);
+      const label = $('[data-carton-label]', wrap);
+      const dots = $$('[data-carton-dot]', wrap);
+      const prevBtn = $('[data-carton-prev]', wrap);
+      const nextBtn = $('[data-carton-next]', wrap);
+      const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
+
+      let step = Number(wrap.dataset.cartonStep || 0);
+
+      function layoutFaces() {
+        const width = wrap.clientWidth || 260;
+        const half = Math.max(80, Math.round(width / 2));
+        faces.forEach((face, idx) => {
+          face.style.transform = `rotateY(${idx * 90}deg) translateZ(${half}px)`;
+        });
+      }
+
+      function applyStep(nextStep) {
+        step = nextStep;
+        wrap.dataset.cartonStep = String(step);
+        if (cube) {
+          cube.style.transform = `rotateY(${-step * 90}deg)`;
+        }
+        const normalized = ((step % 4) + 4) % 4;
+        if (label) {
+          label.textContent = `${normalized + 1}/4 • ${names[normalized]}`;
+        }
+        dots.forEach((dot, idx) => {
+          dot.classList.toggle('active', idx === normalized);
+        });
+      }
+
+      layoutFaces();
+      applyStep(step);
+
+      prevBtn?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        layoutFaces();
+        applyStep(step - 1);
+      });
+
+      nextBtn?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        layoutFaces();
+        applyStep(step + 1);
+      });
+
+      dots.forEach((dot, idx) => {
+        dot.addEventListener('click', ev => {
+          ev.stopPropagation();
+          layoutFaces();
+          applyStep(idx);
+        });
+      });
+
+      let startX = null;
+      wrap.addEventListener('pointerdown', ev => {
+        startX = ev.clientX;
+      });
+      wrap.addEventListener('pointerup', ev => {
+        if (startX === null) return;
+        const delta = ev.clientX - startX;
+        startX = null;
+        if (Math.abs(delta) > 25) {
+          ev.stopPropagation();
+          layoutFaces();
+          applyStep(delta < 0 ? step + 1 : step - 1);
+        }
+      });
+    });
   }
 
   function translateStaticPage() {
@@ -277,12 +529,15 @@
     setText('footerAdminSupport', `📞 ${t('support')}`);
 
     const adminWa = $('#adminWhatsAppLink');
-    if (adminWa && CONFIG.ADMIN_PHONE) {
-      adminWa.href = `https://wa.me/${String(CONFIG.ADMIN_PHONE).replace(/\D/g, '')}`;
+    const cfg = getCfg();
+    if (adminWa && cfg.ADMIN_PHONE) {
+      adminWa.href = `https://wa.me/${String(cfg.ADMIN_PHONE).replace(/\D/g, '')}`;
     }
 
     const langSelect = $('#langSelect');
     if (langSelect) langSelect.value = state.language;
+
+    renderAnglesGuide();
   }
 
   window.changeLanguage = function(language) {
@@ -308,7 +563,7 @@
       renderListings();
     } catch (error) {
       console.error('Could not load listings:', error);
-      grid.innerHTML = `<p class="error-message">${t('error')}</p>`;
+      grid.innerHTML = `<p class="error-message">${t('error')} (${escapeHtml(error?.message || '')})</p>`;
     }
   }
 
@@ -350,17 +605,17 @@
       return;
     }
 
-    grid.innerHTML = items.map(item => {
+    grid.innerHTML = items.map((item, idx) => {
       const images = getImages(item);
-      const image = safeUrl(images[0] || CONFIG.DEFAULT_IMG);
       const title = escapeHtml(item.title || '');
       const id = encodeURIComponent(String(item.id));
       const phone = whatsappUrl(item.phone || item.whatsapp, item.title || '');
+      const cartonHtml = buildCarton4DHtml(images, item.title || '', `cardCarton-${idx}-${item.id}`);
 
       return `
-        <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}">
+        <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}" data-listing-id="${escapeHtml(item.id)}">
           <div class="card-img-wrap" onclick="openListingDetails('${id}')">
-            <img class="crisp-4d-img" src="${image}" alt="${title}" loading="lazy" decoding="async">
+            ${cartonHtml}
             <span class="badge-cat">${categoryLabel(item.category)}</span>
             ${images.length > 1 ? `<span class="image-count">📷 ${images.length}</span>` : ''}
           </div>
@@ -381,35 +636,37 @@
         </article>`;
     }).join('');
 
-    init4DEffects();
+    bindCarton4D(grid);
   }
 
-  // Details inside Modal
-  window.openListingDetails = function(encodedId) {
+  window.openListingDetails = async function(encodedId) {
     const id = decodeURIComponent(String(encodedId));
-    const item = state.listings.find(x => String(x.id) === id);
+    let item = state.listings.find(x => String(x.id) === id);
+
+    if (!item && typeof db?.getListingById === 'function') {
+      try {
+        item = await db.getListingById(id);
+      } catch (_) {}
+    }
     if (!item) return;
 
     const modal = $('#detailModal');
     const body = $('#modalBody');
     if (!modal || !body) return;
 
+    try {
+      if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+        await window.supabaseClient.rpc('increment_listing_view', { listing_id: id });
+      }
+    } catch (_) {}
+
     const images = getImages(item);
-    const primaryImg = safeUrl(images[0] || CONFIG.DEFAULT_IMG);
-    const thumbs = images.map((url, idx) => `
-      <img class="detail-gallery-image ${idx === 0 ? 'active-thumb' : ''}"
-           src="${safeUrl(url)}"
-           alt="${escapeHtml(item.title)} ${idx + 1}"
-           data-thumb-index="${idx}"
-           loading="lazy">`).join('');
+    const cartonHtml = buildCarton4DHtml(images, item.title || '', `modalCarton-${item.id}`);
 
     body.innerHTML = `
       <h2>${escapeHtml(item.title || '')}</h2>
       <div class="modal-4d-stage">
-        <div class="modal-4d-hero" id="modal4DHero">
-          <img id="modalHeroImg" src="${primaryImg}" alt="${escapeHtml(item.title || '')}">
-        </div>
-        ${images.length > 1 ? `<div class="detail-gallery" id="modalThumbGallery">${thumbs}</div>` : ''}
+        ${cartonHtml}
       </div>
       <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
       <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
@@ -425,22 +682,12 @@
         </a>
       </div>`;
 
-    $$('[data-thumb-index]', body).forEach(thumbEl => {
-      thumbEl.addEventListener('click', () => {
-        const hero = $('#modalHeroImg', body);
-        if (hero) {
-          hero.src = thumbEl.src;
-          hero.style.transform = 'scale(1.06)';
-          setTimeout(() => { hero.style.transform = 'scale(1)'; }, 250);
-        }
-        $$('.detail-gallery-image', body).forEach(el => el.classList.remove('active-thumb'));
-        thumbEl.classList.add('active-thumb');
-      });
-    });
-
+    bindCarton4D(body);
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
   };
+
+  window.openListingModal = window.openListingDetails;
 
   function initSearchAndFilters() {
     const search = $('#searchInput');
@@ -471,39 +718,44 @@
     });
   }
 
-  function init4DEffects() {
-    if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  function renderAnglesGuide() {
+    const imageInput = $('#imageFile');
+    if (!imageInput) return;
 
-    $$('.card-3d-wrapper').forEach(wrapper => {
-      if (wrapper.dataset.tiltReady) return;
-      wrapper.dataset.tiltReady = '1';
+    let guide = $('#anglesPromptGuide');
+    if (!guide) {
+      guide = document.createElement('div');
+      guide.id = 'anglesPromptGuide';
+      guide.className = 'angles-prompt-box';
+      imageInput.insertAdjacentElement('afterend', guide);
+    }
 
-      const img = $('.crisp-4d-img', wrapper);
-      let timeStep = 0;
+    const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
+    const count = state.selectedImages.length;
 
-      wrapper.addEventListener('mousemove', event => {
-        const rect = wrapper.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width;
-        const y = (event.clientY - rect.top) / rect.height;
-        timeStep += 0.08;
-        const pulse4D = Math.sin(timeStep) * 2;
+    guide.innerHTML = `
+      <div><strong>📦 ${escapeHtml(t('anglesHint'))}</strong> (${count}/4)</div>
+      <div class="angles-prompt-slots">
+        ${names.map((name, idx) => `
+          <div class="angles-prompt-slot ${state.selectedImages[idx] ? 'ready' : ''}" data-slot-idx="${idx}">
+            ${idx + 1}. ${escapeHtml(name)} ${state.selectedImages[idx] ? '✓' : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
 
-        wrapper.style.animationPlayState = 'paused';
-        wrapper.style.transform =
-          `perspective(1200px) rotateX(${(0.5 - y) * 9}deg) rotateY(${(x - 0.5) * 9}deg) translateY(-4px) translateZ(${12 + pulse4D}px)`;
-
-        if (img) {
-          img.style.transform =
-            `scale(1.08) translate3d(${(0.5 - x) * 10}px, ${(0.5 - y) * 10}px, 24px)`;
-        }
-      });
-
-      wrapper.addEventListener('mouseleave', () => {
-        wrapper.style.transform = '';
-        wrapper.style.animationPlayState = 'running';
-        if (img) img.style.transform = '';
+    $$('[data-slot-idx]', guide).forEach(slot => {
+      slot.addEventListener('click', () => {
+        imageInput.click();
       });
     });
+  }
+
+  function revokePreviewUrls() {
+    state.previewBlobUrls.forEach(url => {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+    });
+    state.previewBlobUrls = [];
   }
 
   function initMultipleImagePicker() {
@@ -512,6 +764,7 @@
 
     input.multiple = true;
     input.accept = 'image/*';
+    renderAnglesGuide();
 
     input.addEventListener('change', () => {
       const selected = [...(input.files || [])];
@@ -521,6 +774,7 @@
       if (valid.length > 10) alert(t('imageLimit'));
 
       state.selectedImages = valid.slice(0, 10);
+      renderAnglesGuide();
       renderImagePreviews();
     });
   }
@@ -529,29 +783,41 @@
     const preview = $('#imagePreview');
     if (!preview) return;
 
+    revokePreviewUrls();
+
     if (!state.selectedImages.length) {
       preview.innerHTML = '';
       preview.classList.add('hidden');
       return;
     }
 
+    const blobUrls = state.selectedImages.map(file => {
+      const url = URL.createObjectURL(file);
+      state.previewBlobUrls.push(url);
+      return url;
+    });
+
     preview.classList.remove('hidden');
     preview.innerHTML = `
-      <p class="preview-heading">${t('selected')}</p>
-      <div class="selected-image-grid">
+      <p class="preview-heading">${t('selected')} (${state.selectedImages.length})</p>
+      ${buildCarton4DHtml(blobUrls, 'Preview', 'uploadCartonPreview')}
+      <div class="selected-image-grid" style="margin-top: 10px;">
         ${state.selectedImages.map((file, index) => `
           <div class="selected-image-item">
-            <img src="${URL.createObjectURL(file)}" alt="Image ${index + 1}">
+            <img src="${blobUrls[index]}" alt="Image ${index + 1}">
             <button type="button" class="remove-image-btn" data-remove-image="${index}">
               ✕ ${t('remove')}
             </button>
           </div>`).join('')}
       </div>`;
 
+    bindCarton4D(preview);
+
     $$('[data-remove-image]', preview).forEach(button => {
       button.addEventListener('click', () => {
         state.selectedImages.splice(Number(button.dataset.removeImage), 1);
         updateImageInput();
+        renderAnglesGuide();
         renderImagePreviews();
       });
     });
@@ -573,8 +839,10 @@
     const submit = $('#submitBtn');
     if (state.loading) return;
 
-    if (!state.selectedImages.length) {
+    if (state.selectedImages.length < 4) {
       alert(t('imageRequired'));
+      const input = $('#imageFile');
+      if (input) input.click();
       return;
     }
 
@@ -618,6 +886,7 @@
 
       if (form) form.reset();
       state.selectedImages = [];
+      renderAnglesGuide();
       renderImagePreviews();
       closeAddModal();
 
@@ -629,10 +898,11 @@
       await loadAndDisplayListings(state.search, state.category);
     } catch (error) {
       console.error('Listing submission failed:', error);
+      const msg = String(error?.message || '').toLowerCase();
       alert(
-        String(error?.message || '').toLowerCase().includes('image')
-          ? t('imageError')
-          : t('error')
+        msg.includes('image') || msg.includes('bucket') || msg.includes('storage')
+          ? `${t('imageError')} (${error.message})`
+          : `${t('error')} (${error?.message || ''})`
       );
     } finally {
       state.loading = false;
@@ -648,6 +918,7 @@
     if (modal) {
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      renderAnglesGuide();
     } else {
       location.href = 'add-listing.html';
     }
@@ -728,6 +999,8 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
+    injectCartonStyles();
+
     try {
       const saved = localStorage.getItem('iskaiibi_language');
       state.language = LANG[saved] ? saved : 'en';
@@ -742,6 +1015,12 @@
 
     if ($('#listingsGrid')) {
       await loadAndDisplayListings();
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const targetId = params.get('id');
+    if (targetId) {
+      await window.openListingDetails(encodeURIComponent(targetId));
     }
   });
 })();

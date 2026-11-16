@@ -1,59 +1,22 @@
-const CONFIG = {
-  SUPABASE_URL: '',
-  SUPABASE_ANON_KEY: '',
-  ADMIN_PHONE: '252907941910',
-  DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=90'
-};
-
-let supabaseClient = null;
-
-async function initSupabaseClient() {
-  if (supabaseClient) {
-    window.supabaseClient = supabaseClient;
-    return supabaseClient;
-  }
-
-  try {
-    const res = await fetch('/api/config', { cache: 'no-store' });
-    if (!res.ok) throw new Error(`Config HTTP ${res.status}`);
-    const cfg = await res.json();
-
-    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase?.createClient) {
-      CONFIG.SUPABASE_URL = cfg.SUPABASE_URL;
-      CONFIG.SUPABASE_ANON_KEY = cfg.SUPABASE_ANON_KEY;
-
-      supabaseClient = window.supabase.createClient(
-        cfg.SUPABASE_URL,
-        cfg.SUPABASE_ANON_KEY
-      );
-      window.supabaseClient = supabaseClient;
-      return supabaseClient;
-    }
-  } catch (e) {
-    console.error('Failed to load cloud config:', e);
-  }
-
-  return null;
-}
-
-function isMissingColumnError(error) {
-  if (!error) return false;
-  const code = String(error.code || '');
-  const msg = String(error.message || '').toLowerCase();
-  return (
-    code === '42703' ||
-    code === 'PGRST204' ||
-    msg.includes('column') ||
-    msg.includes('schema cache')
-  );
-}
-
 const db = {
+  // Soo saar kaliya xayeysiisyada la aqbalay oo aan qarsoonayn
   async getListings() {
-    const sb = await initSupabaseClient();
-    if (!sb) throw new Error('Supabase client not initialized');
+    const client = initSupabaseClient();
+    const { data, error } = await client
+      .from('listings')
+      .select('*')
+      .eq('is_approved', true)
+      .eq('is_hidden', false)
+      .order('created_at', { ascending: false });
 
-    const { data, error } = await sb
+    if (error) throw error;
+    return data || [];
+  },
+
+  // Maamulaha: soo saar dhammaan xayeysiisyada (pending, approved, hidden, sold)
+  async getAllListingsAdmin() {
+    const client = initSupabaseClient();
+    const { data, error } = await client
       .from('listings')
       .select('*')
       .order('created_at', { ascending: false });
@@ -63,10 +26,8 @@ const db = {
   },
 
   async getListingById(id) {
-    const sb = await initSupabaseClient();
-    if (!sb) throw new Error('Supabase client not initialized');
-
-    const { data, error } = await sb
+    const client = initSupabaseClient();
+    const { data, error } = await client
       .from('listings')
       .select('*')
       .eq('id', id)
@@ -76,63 +37,68 @@ const db = {
     return data;
   },
 
-  async createListing(listingData) {
-    const sb = await initSupabaseClient();
-    if (!sb) throw new Error('Supabase client not initialized');
+  async uploadImage(file, folder = 'items') {
+    const client = initSupabaseClient();
+    const cleanName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filePath = `${folder}/${Date.now()}_${cleanName}`;
 
-    const firstAttempt = await sb
-      .from('listings')
-      .insert([listingData])
-      .select();
-
-    if (!firstAttempt.error) {
-      return firstAttempt.data;
-    }
-
-    if (isMissingColumnError(firstAttempt.error)) {
-      console.warn('Extended columns missing in Supabase; falling back to core columns.');
-      const corePayload = {
-        title: listingData.title,
-        price: listingData.price,
-        location: listingData.location,
-        description: listingData.description,
-        image_url: listingData.image_url || CONFIG.DEFAULT_IMG
-      };
-
-      const secondAttempt = await sb
-        .from('listings')
-        .insert([corePayload])
-        .select();
-
-      if (secondAttempt.error) throw secondAttempt.error;
-      return secondAttempt.data;
-    }
-
-    throw firstAttempt.error;
-  },
-
-  async uploadImage(file) {
-    const sb = await initSupabaseClient();
-    if (!sb) throw new Error('Supabase client not initialized');
-
-    const rawExt = file.name.includes('.') ? file.name.split('.').pop() : 'jpg';
-    const fileExt = rawExt.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'jpg';
-    const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
-    const bucketName = 'listing-images';
-
-    const { error: uploadError } = await sb.storage
-      .from(bucketName)
-      .upload(fileName, file, {
-        contentType: file.type || `image/${fileExt}`,
-        upsert: false
-      });
+    const { error: uploadError } = await client.storage
+      .from('listing-images')
+      .upload(filePath, file, { upsert: false });
 
     if (uploadError) throw uploadError;
 
-    const { data } = sb.storage
-      .from(bucketName)
-      .getPublicUrl(fileName);
+    const { data } = client.storage
+      .from('listing-images')
+      .getPublicUrl(filePath);
 
     return data.publicUrl;
+  },
+
+  // Dirista xayeysiis cusub: wuxuu ku dhacaa 'pending' (lama arko kahor aqbalidda)
+  async createListing(listingData) {
+    const client = initSupabaseClient();
+    const payload = {
+      ...listingData,
+      status: 'pending',
+      is_approved: false,
+      is_hidden: false,
+      is_sold: false
+    };
+
+    const { data, error } = await client
+      .from('listings')
+      .insert([payload])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Maamulaha: Ogolaansho / Qarinta / Tem Al-Bay'
+  async updateListingFlags(id, updates) {
+    const client = initSupabaseClient();
+    const { data, error } = await client
+      .from('listings')
+      .update(updates)
+      .eq('id', id)
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  },
+
+  // Maamulaha: Masaxidda xayeysiiska
+  async deleteListing(id) {
+    const client = initSupabaseClient();
+    const { error } = await client
+      .from('listings')
+      .delete()
+      .eq('id', id);
+
+    if (error) throw error;
+    return true;
   }
 };

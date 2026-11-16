@@ -9,7 +9,7 @@
     SUPABASE_ANON_KEY: '',
     ADMIN_PHONE: '252907941910',
     PAYMENT_NUMBER: '0025297941910',
-    PAYMENT_NAME: 'MAXAMED MUSTAF SBDI',
+    PAYMENT_NAME: 'MAXAMED MUSTAF ABDI',
     DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=90'
   };
 

@@ -25,25 +25,33 @@
     search: '',
     category: '',
     sort: 'newest',
+    angleFiles: [null, null, null, null],
+    anglePreviewUrls: ['', '', '', ''],
     selectedImages: [],
     selectedInvoice: null,
     invoicePreviewUrl: '',
     loading: false,
     adminActive: false,
-    adminFilterMode: 'all', // 'all' | 'pending' | 'approved' | 'hidden' | 'sold'
+    adminFilterMode: 'all',
     previewBlobUrls: []
   };
 
   const LANG = {
     en: {
+      pageTitle: 'Iska Iibi | Classifieds & Direct Marketplace',
+      logoText: 'Iska Iibi',
       search: 'Search for phone, car, livestock, store, city...',
       add: 'Add Listing',
+      addSub: 'Enter item details clearly to attract buyers',
       all: 'All',
       electronics: 'Electronics',
       cars: 'Cars',
       livestock: 'Livestock',
       realEstate: 'Real Estate',
       services: 'Services',
+      usd: 'Dollar ($)',
+      sos: 'Somali Shilling (SOS)',
+      etb: 'Ethiopian Birr (ETB)',
       newest: 'Newest First',
       low: 'Price: Low to High',
       high: 'Price: High to Low',
@@ -52,7 +60,11 @@
       noResults: 'No matching listings found.',
       details: 'View Details',
       contact: 'WhatsApp Seller',
-      image: 'Item Images (All 4 Angles)',
+      image: 'Item Images (4 Sides)',
+      side1: 'Side 1 (Front)',
+      side2: 'Side 2 (Right)',
+      side3: 'Side 3 (Back)',
+      side4: 'Side 4 (Left)',
       selected: 'Selected 4-angle images',
       remove: 'Remove',
       store: 'Store / Gallery Name',
@@ -70,7 +82,7 @@
       success: 'Your listing has been submitted successfully.',
       error: 'Something went wrong. Please try again.',
       imageError: 'Unable to upload images. Please try again.',
-      imageRequired: 'Please select images for all 4 angles of the item.',
+      imageRequired: 'Please select images for all 4 sides.',
       invoiceRequired: 'Please attach the payment invoice image.',
       imageLimit: 'You can select up to 10 images (4 angles recommended).',
       invalidImage: 'Please select valid image files.',
@@ -78,11 +90,21 @@
       share: 'Share Store',
       showAll: 'Show All Ads',
       logout: 'Logout',
+      footerTitle: 'Iska Iibi Ads',
       footer: 'A fast and direct platform for buying, selling, and secure communication.',
       support: 'Admin Support:',
       negotiableTag: 'Negotiable',
-      anglesHint: 'Upload all 4 angles (Front, Right, Back, Left) for 4-side square carton rotation.',
       adminInvalid: 'Invalid admin password.',
+      adminBanner: 'Admin Mode Active — You can approve, delete, hide, or mark listings as sold directly.',
+      adminFilterAll: 'All (Pending + Active)',
+      adminFilterPending: 'Pending Only',
+      adminFilterApproved: 'Approved Only',
+      adminFilterHidden: 'Hidden Only',
+      adminFilterSold: 'Sold Only',
+      adminPinTitle: 'Admin Control Access',
+      adminPinSub: 'Enter the admin password configured in Cloudflare Runtime Variables.',
+      adminPassLabel: 'Admin Password',
+      adminUnlockBtn: 'Unlock Admin Panel',
       approveBtn: 'Approve Ad',
       hideBtn: 'Hide Ad',
       unhideBtn: 'Unhide Ad',
@@ -94,17 +116,37 @@
       soldTag: 'Sold',
       hiddenTag: 'Hidden',
       heroTitle: 'Live Floating Showcase',
-      heroSub: 'Featured storefront items in motion'
+      heroSub: 'Featured storefront items in motion',
+      paymentNotice: 'Confirm payment to this number before sending your listing and attach the invoice image.',
+      paymentNumberLabel: 'Payment Number:',
+      paymentNameLabel: 'Account Name:',
+      durationLabel: 'Listing Duration',
+      weekOption: '1 Week — $3 Weekly Fee',
+      monthOption: '1 Month — $5 Monthly Fee',
+      feeWeekText: 'Due Fee: $3 (1 Week)',
+      feeMonthText: 'Due Fee: $5 (1 Month)',
+      invoiceLabel: 'Invoice Image',
+      postUploadTitle: 'Listing Submitted Successfully',
+      postUploadBody: 'Your listing has been submitted and will be visible after fee verification',
+      postUpload5Min: 'Important: Please pay the fee within 5 minutes of submission or it will be rejected.',
+      postUploadWelcome: 'We deliver your message to our visitors and are pleased to serve your listing — feel free to contact us.',
+      okBtn: 'OK'
     },
     so: {
+      pageTitle: 'Iska Iibi | Suuqa Tooska ah ee Xayeysiisyada',
+      logoText: 'Iska Iibi',
       search: 'Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
       add: 'Ku dar xayeysiis',
+      addSub: 'Geli xogta alaabta si cad si iibsadayaashu u soo jiitaan',
       all: 'Dhammaan',
       electronics: 'Elektaroonig',
       cars: 'Gaadiid',
       livestock: 'Xoolo',
       realEstate: 'Guryo iyo dhul',
       services: 'Adeegyo',
+      usd: 'Dollar ($)',
+      sos: 'Shilin Soomaali (SOS)',
+      etb: 'Birta Itoobiya (ETB)',
       newest: 'Kuwa ugu cusub',
       low: 'Qiimaha: kan ugu hooseeya',
       high: 'Qiimaha: kan ugu sarreeya',
@@ -113,7 +155,11 @@
       noResults: 'Wax natiijo ah lama helin.',
       details: 'Faahfaahin',
       contact: 'WhatsApp kala xiriir',
-      image: 'Sawirrada badeecadda (4-ta geesood)',
+      image: 'Sawirrada badeecadda (4 Geesood)',
+      side1: 'Geeska 1aad (Hore)',
+      side2: 'Geeska 2aad (Midig)',
+      side3: 'Geeska 3aad (Dambe)',
+      side4: 'Geeska 4aad (Bidix)',
       selected: 'Sawirrada 4-ta geesood ee la doortay',
       remove: 'Ka saar',
       store: 'Magaca dukaanka',
@@ -131,7 +177,7 @@
       success: 'Xayeysiiskaaga si guul leh ayaa loo gudbiyey.',
       error: 'Khalad ayaa dhacay. Fadlan mar kale isku day.',
       imageError: 'Sawirrada lama kaydin. Mar kale isku day.',
-      imageRequired: 'Fadlan soo geli sawirrada 4-ta geesood ee alaabta.',
+      imageRequired: 'Fadlan soo geli sawirrada dhammaan 4-ta geesood.',
       invoiceRequired: 'Fadlan ku lifaaq sawirka fatuuradda lacag-bixinta.',
       imageLimit: 'Waxaad dooran kartaa ugu badnaan 10 sawir (4 geesood ayaa lagu talinayaa).',
       invalidImage: 'Fadlan dooro faylal sawir ah oo sax ah.',
@@ -139,11 +185,21 @@
       share: 'La wadaag dukaanka',
       showAll: 'Tus dhammaan xayeysiisyada',
       logout: 'Ka bax',
+      footerTitle: 'Xayeysiisyada Iska Iibi',
       footer: 'Madasha tooska ah ee wax lagu kala iibsado laguna wada xiriiro.',
       support: 'Taageerada maamulka:',
       negotiableTag: 'Waa laga heshiin karaa',
-      anglesHint: 'Soo geli dhammaan 4-ta geesood (Hore, Midig, Dambe, Bidix) si kartoon 4-geesood ah loogu wareejiyo.',
       adminInvalid: 'Furaha maamulka waa khalad.',
+      adminBanner: 'Nidaamka Maamulka waa furan yahay — waad aqbal kartaa, qarin kartaa, calaamadin kartaa iibmay, ama tirtiri kartaa.',
+      adminFilterAll: 'Dhammaan (Sugaya + Firfircoon)',
+      adminFilterPending: 'Kuwa Sugaya Kaliya',
+      adminFilterApproved: 'Kuwa La Aqbalay Kaliya',
+      adminFilterHidden: 'Kuwa Qarsan Kaliya',
+      adminFilterSold: 'Kuwa Iibmay Kaliya',
+      adminPinTitle: 'Gelitaanka Maamulka',
+      adminPinSub: 'Geli furaha sirta ah ee maamulka ee ku kaydsan Cloudflare.',
+      adminPassLabel: 'Furaha Maamulka',
+      adminUnlockBtn: 'Fur Looxa Maamulka',
       approveBtn: 'Aqbal Xayeysiiska',
       hideBtn: 'Qari Xayeysiiska',
       unhideBtn: 'Muuji Xayeysiiska',
@@ -155,17 +211,37 @@
       soldTag: 'Waa La Iibiyay',
       hiddenTag: 'Wuu Qarsan Yahay',
       heroTitle: 'Bandhigga Sawirrada Sabaynaya',
-      heroSub: 'Alaabta ugu cusub ee dukaamada'
+      heroSub: 'Alaabta ugu cusub ee dukaamada',
+      paymentNotice: 'Xaqiiji inaad khidmada ku bixisay lambarkan kahor intaadan dirin xayeysiiska, kuna lifaaq sawirka fatuuradda.',
+      paymentNumberLabel: 'Lambarka lacag-bixinta:',
+      paymentNameLabel: 'Magaca lambarka ku xiran:',
+      durationLabel: 'Muddada xayeysiiska',
+      weekOption: 'Usbuuc — Khidmad usbuucle ah $3',
+      monthOption: 'Bil — Khidmad bille ah $5',
+      feeWeekText: 'Khidmada loo baahan yahay: $3 (Usbuuc)',
+      feeMonthText: 'Khidmada loo baahan yahay: $5 (Bil)',
+      invoiceLabel: 'Sawirka fatuuradda',
+      postUploadTitle: 'Xayeysiiskaaga waa la gudbiyay',
+      postUploadBody: 'Waxaa la gudbiyay xayeysiiskaaga waxaadna arki kartaa marka aad bixiso khidmada',
+      postUpload5Min: 'Ogeysiis muhiim ah: Waa inaad khidmada bixisaa muddo 5 daqiiqo ah gudahood laga bilaabo marka la gudbiyo, haddii kale waa la diidayaa.',
+      postUploadWelcome: 'Waxaan fariintaada u gudbinnaa booqdayaasheena, waana ku faraxsanahay adeegga boggaaga — ha ka waaban inaad nala soo xiriirto.',
+      okBtn: 'Haye'
     },
     ar: {
+      pageTitle: 'إسكا إيبي | منصة الإعلانات المبوبة والتواصل المباشر',
+      logoText: 'إسكا إيبي',
       search: 'ابحث عن هاتف أو سيارة أو مواشٍ أو متجر أو مدينة...',
       add: 'أضف إعلاناً',
+      addSub: 'أدخل تفاصيل المنتج بوضوح لجذب المشترين',
       all: 'الكل',
       electronics: 'إلكترونيات',
       cars: 'سيارات',
       livestock: 'مواشي',
       realEstate: 'عقارات وأراضٍ',
       services: 'خدمات',
+      usd: 'دولار ($)',
+      sos: 'شلن صومالي (SOS)',
+      etb: 'بير إثيوبي (ETB)',
       newest: 'الأحدث أولاً',
       low: 'السعر: من الأقل إلى الأعلى',
       high: 'السعر: من الأعلى إلى الأقل',
@@ -174,7 +250,11 @@
       noResults: 'لم يتم العثور على نتائج.',
       details: 'عرض التفاصيل',
       contact: 'تواصل عبر واتساب',
-      image: 'صور المنتج (جميع الزوايا الأربع)',
+      image: 'صور المنتج (4 جوانب)',
+      side1: 'الجانب 1 (الأمام)',
+      side2: 'الجانب 2 (اليمين)',
+      side3: 'الجانب 3 (الخلف)',
+      side4: 'الجانب 4 (اليسار)',
       selected: 'صور الزوايا الأربع المختارة',
       remove: 'إزالة',
       store: 'اسم المتجر أو المعرض',
@@ -192,7 +272,7 @@
       success: 'تم إرسال إعلانك بنجاح.',
       error: 'حدث خطأ. يرجى المحاولة مرة أخرى.',
       imageError: 'تعذر رفع الصور. حاول مرة أخرى.',
-      imageRequired: 'يرجى تحميل صور جميع زوايا المنتج الأربع.',
+      imageRequired: 'يرجى اختيار صور لجميع الجوانب الأربعة.',
       invoiceRequired: 'يرجى إرفاق صورة الفاتورة لإثبات دفع الرسوم.',
       imageLimit: 'يمكنك اختيار 10 صور كحد أقصى (يُفضل 4 زوايا).',
       invalidImage: 'يرجى اختيار ملفات صور صحيحة.',
@@ -200,11 +280,21 @@
       share: 'مشاركة المتجر',
       showAll: 'عرض جميع الإعلانات',
       logout: 'تسجيل الخروج',
+      footerTitle: 'إعلانات إسكا إيبي',
       footer: 'منصة مباشرة وسريعة للبيع والشراء والتواصل.',
       support: 'دعم الإدارة:',
       negotiableTag: 'قابل للتفاوض',
-      anglesHint: 'يرجى تحميل جميع زوايا الشيء الأربع (الأمام، اليمين، الخلف، اليسار) ليعمل دوران الكرتون المربع رباعي الجوانب.',
       adminInvalid: 'كلمة سر الإدارة غير صحيحة.',
+      adminBanner: 'وضع الإدارة نشط — يمكنك قبول الإعلانات أو إخفاؤها أو تعليمها كـ «تم البيع» أو مسحها مباشرة.',
+      adminFilterAll: 'الكل (قيد المراجعة + النشط)',
+      adminFilterPending: 'قيد المراجعة فقط',
+      adminFilterApproved: 'المقبولة فقط',
+      adminFilterHidden: 'المخفية فقط',
+      adminFilterSold: 'المباعة فقط',
+      adminPinTitle: 'دخول لوحة التحكم',
+      adminPinSub: 'أدخل كلمة سر الإدارة المضبوطة في متغيرات Cloudflare.',
+      adminPassLabel: 'كلمة سر الإدارة',
+      adminUnlockBtn: 'فتح لوحة التحكم',
       approveBtn: 'قبول الإعلان',
       hideBtn: 'إخفاء الإعلان',
       unhideBtn: 'إظهار الإعلان',
@@ -216,7 +306,21 @@
       soldTag: 'تم البيع',
       hiddenTag: 'مخفي',
       heroTitle: 'واجهة العروض المتحركة والسابحة',
-      heroSub: 'صور متحركة حيوية لأحدث الإعلانات المعتمدة'
+      heroSub: 'صور متحركة حيوية لأحدث الإعلانات المعتمدة',
+      paymentNotice: 'تأكد دفع الرسوم الى هذا الرقم قبل ارسالك الاعلان وارفق صورة الفاتورة في',
+      paymentNumberLabel: 'رقم الدفع:',
+      paymentNameLabel: 'الاسم المرتبط بالرقم:',
+      durationLabel: 'مدة الإعلان',
+      weekOption: 'أسبوع — رسوم أسبوعية $3',
+      monthOption: 'شهر — رسوم شهرية $5',
+      feeWeekText: 'الرسوم المستحقة: $3 (أسبوع)',
+      feeMonthText: 'الرسوم المستحقة: $5 (شهر)',
+      invoiceLabel: 'صورة الفاتورة',
+      postUploadTitle: 'تم رفع إعلانك بنجاح',
+      postUploadBody: 'تم رفع اعلانك وتستطيع رؤيته بعد دفعك لرسم',
+      postUpload5Min: 'تنبيه مهم: يجب دفع الرسوم بمهلة خمسة دقائق من رفع الاعلان والا سيتم رفضه.',
+      postUploadWelcome: 'نحن نحمل رسالتك الى زوارنا ويسرنا بخدمة موقعك لا تتردد بالتواصل معنا،',
+      okBtn: 'حسناً'
     }
   };
 
@@ -330,6 +434,42 @@
         padding: 3px 8px;
         border-radius: 999px;
         pointer-events: none;
+      }
+      .four-sides-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .side-picker-box {
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: 12px;
+        padding: 8px;
+        background: var(--bg, #f8fafc);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .side-picker-box label {
+        font-size: 0.8rem;
+        font-weight: 700;
+        margin: 0;
+      }
+      .side-picker-box input[type="file"] {
+        font-size: 0.78rem;
+        padding: 6px;
+      }
+      .side-thumb-wrap {
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+        aspect-ratio: 1 / 1;
+        background: #0f172a;
+      }
+      .side-thumb-wrap img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
       }
     `;
     document.head.appendChild(style);
@@ -505,7 +645,6 @@
     });
   }
 
-  /* صور الواجهة المتحركة والسابحة والغنية */
   function renderFloatingHeroShowcase(approvedItems) {
     const grid = $('#listingsGrid');
     if (!grid) return;
@@ -565,21 +704,44 @@
       if (el) el.placeholder = value;
     };
 
+    setText('pageTitle', t('pageTitle'));
+    setText('logoText', t('logoText'));
     setPlaceholder('searchInput', t('search'));
     setText('btnAddListing', `➕ ${t('add')}`);
+    setText('modalAddSub', t('addSub'));
     setText('catAll', `🏠 ${t('all')}`);
     setText('catElec', `📱 ${t('electronics')}`);
     setText('catCars', `🚗 ${t('cars')}`);
     setText('catLivestock', `🐑 ${t('livestock')}`);
     setText('catRealEstate', `🏢 ${t('realEstate')}`);
     setText('catServices', `🛠️ ${t('services')}`);
+    setText('optElec', `📱 ${t('electronics')}`);
+    setText('optCars', `🚗 ${t('cars')}`);
+    setText('optLivestock', `🐑 ${t('livestock')}`);
+    setText('optRealEstate', `🏢 ${t('realEstate')}`);
+    setText('optServices', `🛠️ ${t('services')}`);
+    setText('optUsd', t('usd'));
+    setText('optSos', t('sos'));
+    setText('optEtb', t('etb'));
     setText('sortNewest', `🕒 ${t('newest')}`);
     setText('sortPriceAsc', `💰 ${t('low')}`);
     setText('sortPriceDesc', `💎 ${t('high')}`);
     setText('viewingStoreLabel', `🏪 ${t('viewing')}`);
     setText('btnShareStore', `🔗 ${t('share')}`);
     setText('btnBackAll', `✕ ${t('showAll')}`);
+    setText('adminBannerText', `🛡️ ${t('adminBanner')}`);
     setText('btnLogout', t('logout'));
+    setText('adminPinTitle', `🔒 ${t('adminPinTitle')}`);
+    setText('adminPinSubtitle', t('adminPinSub'));
+    setText('lblAdminPass', `🔑 ${t('adminPassLabel')}`);
+    setText('btnVerifyAdmin', `🔓 ${t('adminUnlockBtn')}`);
+    setText('paymentNoticeText', t('paymentNotice'));
+    setText('lblPaymentNumber', t('paymentNumberLabel'));
+    setText('lblPaymentName', t('paymentNameLabel'));
+    setText('lblDuration', `⏳ ${t('durationLabel')} *`);
+    setText('optWeek', t('weekOption'));
+    setText('optMonth', t('monthOption'));
+    setText('lblInvoice', `🧾 ${t('invoiceLabel')} *`);
     setText('modalAddTitle', `➕ ${t('add')}`);
     setText('lblImage', `📸 ${t('image')}`);
     setText('lblStoreName', `🏪 ${t('store')} *`);
@@ -593,8 +755,18 @@
     setText('lblDesc', `📝 ${t('description')} *`);
     setText('lblPin', `🔑 ${t('pin')} *`);
     setText('submitBtn', `🚀 ${t('publish')}`);
+    setText('footerTitle', t('footerTitle'));
     setText('footerDesc', t('footer'));
     setText('footerAdminSupport', `📞 ${t('support')}`);
+
+    const filterMap = {
+      all: t('adminFilterAll'),
+      pending: t('adminFilterPending'),
+      approved: t('adminFilterApproved'),
+      hidden: t('adminFilterHidden'),
+      sold: t('adminFilterSold')
+    };
+    setText('adminFilterStatus', filterMap[state.adminFilterMode] || t('adminFilterAll'));
 
     const adminWa = $('#adminWhatsAppLink');
     const cfg = getCfg();
@@ -605,7 +777,7 @@
     const langSelect = $('#langSelect');
     if (langSelect) langSelect.value = state.language;
 
-    renderAnglesGuide();
+    renderFourSidesInputs();
     updateFeePreview();
   }
 
@@ -769,7 +941,6 @@
     bindCarton4D(grid);
   }
 
-  /* إجراءات لوحة التحكم (قبول / إخفاء / تم البيع / مسح) */
   window.adminApproveListing = async function(encodedId) {
     const id = decodeURIComponent(String(encodedId));
     try {
@@ -821,7 +992,6 @@
     }
   };
 
-  /* ربط القفل 🔒 بكلمة السر في Cloudflare Runtime Variables */
   function initAdminLock() {
     const lockBtn = $('#adminToggleBtn');
     const pinModal = $('#adminPinModal');
@@ -876,16 +1046,9 @@
 
     filterBtn?.addEventListener('click', () => {
       const modes = ['all', 'pending', 'approved', 'hidden', 'sold'];
-      const labels = {
-        all: 'All (Pending + Active)',
-        pending: 'Pending Only',
-        approved: 'Approved Only',
-        hidden: 'Hidden Only',
-        sold: 'Sold Only'
-      };
       const nextIdx = (modes.indexOf(state.adminFilterMode) + 1) % modes.length;
       state.adminFilterMode = modes[nextIdx];
-      filterBtn.textContent = labels[state.adminFilterMode];
+      translateStaticPage();
       renderListings();
     });
   }
@@ -989,35 +1152,82 @@
     });
   }
 
-  function renderAnglesGuide() {
-    const imageInput = $('#imageFile');
-    if (!imageInput) return;
+  /* رفع الصور بأربعة جوانب مستقلة (4 اختيارات منفصلة) */
+  function renderFourSidesInputs() {
+    const mainInput = $('#imageFile');
+    if (!mainInput) return;
 
-    let guide = $('#anglesPromptGuide');
-    if (!guide) {
-      guide = document.createElement('div');
-      guide.id = 'anglesPromptGuide';
-      guide.className = 'angles-prompt-box';
-      imageInput.insertAdjacentElement('afterend', guide);
+    mainInput.classList.add('hidden');
+    mainInput.required = false;
+
+    let grid = $('#fourSidesPickerGrid');
+    if (!grid) {
+      grid = document.createElement('div');
+      grid.id = 'fourSidesPickerGrid';
+      grid.className = 'four-sides-grid';
+      mainInput.insertAdjacentElement('afterend', grid);
     }
 
-    const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
-    const count = state.selectedImages.length;
+    const sideLabels = [t('side1'), t('side2'), t('side3'), t('side4')];
 
-    guide.innerHTML = `
-      <div><strong>📦 ${escapeHtml(t('anglesHint'))}</strong> (${count}/4)</div>
-      <div class="angles-prompt-slots">
-        ${names.map((name, idx) => `
-          <div class="angles-prompt-slot ${state.selectedImages[idx] ? 'ready' : ''}" data-slot-idx="${idx}">
-            ${idx + 1}. ${escapeHtml(name)} ${state.selectedImages[idx] ? '✓' : ''}
-          </div>
-        `).join('')}
-      </div>
-    `;
+    grid.innerHTML = sideLabels.map((label, idx) => {
+      const previewUrl = state.anglePreviewUrls[idx];
+      return `
+        <div class="side-picker-box">
+          <label for="sideInput${idx}">${escapeHtml(label)} *</label>
+          <input
+            type="file"
+            id="sideInput${idx}"
+            data-side-idx="${idx}"
+            accept="image/*"
+          />
+          ${previewUrl ? `
+            <div class="side-thumb-wrap">
+              <img src="${previewUrl}" alt="${escapeHtml(label)}">
+            </div>
+            <button type="button" class="remove-image-btn" data-clear-side="${idx}">
+              ✕ ${escapeHtml(t('remove'))}
+            </button>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
 
-    $$('[data-slot-idx]', guide).forEach(slot => {
-      slot.addEventListener('click', () => {
-        imageInput.click();
+    $$('[data-side-idx]', grid).forEach(input => {
+      input.addEventListener('change', () => {
+        const idx = Number(input.dataset.sideIdx);
+        const file = input.files?.[0];
+        if (!file) return;
+
+        if (!file.type.startsWith('image/')) {
+          alert(t('invalidImage'));
+          input.value = '';
+          return;
+        }
+
+        if (state.anglePreviewUrls[idx]) {
+          try { URL.revokeObjectURL(state.anglePreviewUrls[idx]); } catch (_) {}
+        }
+
+        state.angleFiles[idx] = file;
+        state.anglePreviewUrls[idx] = URL.createObjectURL(file);
+        state.selectedImages = state.angleFiles.filter(Boolean);
+        renderFourSidesInputs();
+        renderImagePreviews();
+      });
+    });
+
+    $$('[data-clear-side]', grid).forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.clearSide);
+        if (state.anglePreviewUrls[idx]) {
+          try { URL.revokeObjectURL(state.anglePreviewUrls[idx]); } catch (_) {}
+        }
+        state.angleFiles[idx] = null;
+        state.anglePreviewUrls[idx] = '';
+        state.selectedImages = state.angleFiles.filter(Boolean);
+        renderFourSidesInputs();
+        renderImagePreviews();
       });
     });
   }
@@ -1030,24 +1240,7 @@
   }
 
   function initMultipleImagePicker() {
-    const input = $('#imageFile');
-    if (!input) return;
-
-    input.multiple = true;
-    input.accept = 'image/*';
-    renderAnglesGuide();
-
-    input.addEventListener('change', () => {
-      const selected = [...(input.files || [])];
-      const valid = selected.filter(file => file.type.startsWith('image/'));
-
-      if (valid.length !== selected.length) alert(t('invalidImage'));
-      if (valid.length > 10) alert(t('imageLimit'));
-
-      state.selectedImages = valid.slice(0, 10);
-      renderAnglesGuide();
-      renderImagePreviews();
-    });
+    renderFourSidesInputs();
   }
 
   function initInvoicePicker() {
@@ -1088,9 +1281,7 @@
     const hint = $('#feePreviewText');
     if (!select || !hint) return;
     const isMonth = select.value === 'month';
-    hint.textContent = isMonth
-      ? 'الرسوم المستحقة: $5 (شهر)'
-      : 'الرسوم المستحقة: $3 (أسبوع)';
+    hint.textContent = isMonth ? t('feeMonthText') : t('feeWeekText');
   }
 
   function renderImagePreviews() {
@@ -1099,13 +1290,14 @@
 
     revokePreviewUrls();
 
-    if (!state.selectedImages.length) {
+    const activeFiles = state.angleFiles.filter(Boolean);
+    if (!activeFiles.length) {
       preview.innerHTML = '';
       preview.classList.add('hidden');
       return;
     }
 
-    const blobUrls = state.selectedImages.map(file => {
+    const blobUrls = activeFiles.map(file => {
       const url = URL.createObjectURL(file);
       state.previewBlobUrls.push(url);
       return url;
@@ -1113,38 +1305,11 @@
 
     preview.classList.remove('hidden');
     preview.innerHTML = `
-      <p class="preview-heading">${t('selected')} (${state.selectedImages.length})</p>
+      <p class="preview-heading">${t('selected')} (${activeFiles.length}/4)</p>
       ${buildCarton4DHtml(blobUrls, 'Preview', 'uploadCartonPreview')}
-      <div class="selected-image-grid" style="margin-top: 10px;">
-        ${state.selectedImages.map((file, index) => `
-          <div class="selected-image-item">
-            <img src="${blobUrls[index]}" alt="Image ${index + 1}">
-            <button type="button" class="remove-image-btn" data-remove-image="${index}">
-              ✕ ${t('remove')}
-            </button>
-          </div>`).join('')}
-      </div>`;
+    `;
 
     bindCarton4D(preview);
-
-    $$('[data-remove-image]', preview).forEach(button => {
-      button.addEventListener('click', () => {
-        state.selectedImages.splice(Number(button.dataset.removeImage), 1);
-        updateImageInput();
-        renderAnglesGuide();
-        renderImagePreviews();
-      });
-    });
-  }
-
-  function updateImageInput() {
-    const input = $('#imageFile');
-    if (!input) return;
-    try {
-      const transfer = new DataTransfer();
-      state.selectedImages.forEach(file => transfer.items.add(file));
-      input.files = transfer.files;
-    } catch (_) {}
   }
 
   function showPostUploadNotice(durationLabel, feeAmount) {
@@ -1153,31 +1318,31 @@
     const cfg = getCfg();
     if (!modal || !body) {
       alert(
-        `تم رفع اعلانك وتستطيع رؤيته بعد دفعك لرسم (${durationLabel}: $${feeAmount})\n` +
-        `تنبيه: يجب دفع الرسوم بمهلة خمسة دقائق من رفع الاعلان والا سيتم رفضه.\n` +
-        `نحن نحمل رسالتك الى زوارنا ويسرنا بخدمة موقعك لا تتردد بالتواصل معنا،\n` +
-        `رقم الدفع: ${cfg.PAYMENT_NUMBER} | الاسم: ${cfg.PAYMENT_NAME}`
+        `${t('postUploadBody')} (${durationLabel}: $${feeAmount})\n` +
+        `${t('postUpload5Min')}\n` +
+        `${t('postUploadWelcome')}\n` +
+        `${t('paymentNumberLabel')} ${cfg.PAYMENT_NUMBER} | ${t('paymentNameLabel')} ${cfg.PAYMENT_NAME}`
       );
       return;
     }
 
     body.innerHTML = `
       <div class="post-upload-card">
-        <h3>✅ تم استلام إعلانك بنجاح</h3>
+        <h3>✅ ${escapeHtml(t('postUploadTitle'))}</h3>
         <p>
-          <strong>تم رفع اعلانك وتستطيع رؤيته بعد دفعك لرسم</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})
+          <strong>${escapeHtml(t('postUploadBody'))}</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})
         </p>
         <div class="post-upload-urgent">
-          ⏳ يجب دفع الرسوم بمهلة خمسة دقائق من رفع الاعلان والا سيتم رفضه.
+          ⏳ ${escapeHtml(t('postUpload5Min'))}
         </div>
         <div class="post-upload-welcome">
-          نحن نحمل رسالتك الى زوارنا ويسرنا بخدمة موقعك لا تتردد بالتواصل معنا،
+          ${escapeHtml(t('postUploadWelcome'))}
         </div>
         <div class="payment-account-card">
-          <div><strong>رقم الدفع:</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NUMBER)}</span></div>
-          <div><strong>الاسم المرتبط بالرقم:</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NAME)}</span></div>
+          <div><strong>${escapeHtml(t('paymentNumberLabel'))}</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NUMBER)}</span></div>
+          <div><strong>${escapeHtml(t('paymentNameLabel'))}</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NAME)}</span></div>
         </div>
-        <button type="button" class="btn-primary btn-block" onclick="closePostUploadModal()">حسناً</button>
+        <button type="button" class="btn-primary btn-block" onclick="closePostUploadModal()">${escapeHtml(t('okBtn'))}</button>
       </div>
     `;
     modal.classList.remove('hidden');
@@ -1198,17 +1363,19 @@
     const submit = $('#submitBtn');
     if (state.loading) return;
 
-    if (state.selectedImages.length < 4) {
+    const fourSideFiles = state.angleFiles.filter(Boolean);
+    if (fourSideFiles.length < 4) {
       alert(t('imageRequired'));
-      const input = $('#imageFile');
-      if (input) input.click();
+      const firstEmptyIdx = state.angleFiles.findIndex(f => !f);
+      const targetInput = $(`#sideInput${firstEmptyIdx >= 0 ? firstEmptyIdx : 0}`);
+      targetInput?.click();
       return;
     }
 
     if (!state.selectedInvoice) {
       alert(t('invoiceRequired'));
       const invInput = $('#invoiceFile');
-      if (invInput) invInput.click();
+      invInput?.click();
       return;
     }
 
@@ -1220,7 +1387,7 @@
 
     try {
       const imageUrls = [];
-      for (const file of state.selectedImages) {
+      for (const file of fourSideFiles) {
         const url = await db.uploadImage(file);
         if (url) imageUrls.push(url);
       }
@@ -1236,7 +1403,9 @@
       const durationType = val('listingDuration') || 'week';
       const isMonth = durationType === 'month';
       const feeAmount = isMonth ? 5 : 3;
-      const durationLabel = isMonth ? 'شهر' : 'أسبوع';
+      const durationLabel = isMonth
+        ? (state.language === 'ar' ? 'شهر' : state.language === 'so' ? 'Bil' : '1 Month')
+        : (state.language === 'ar' ? 'أسبوع' : state.language === 'so' ? 'Usbuuc' : '1 Week');
       const expiresAt = new Date(
         Date.now() + (isMonth ? 30 : 7) * 24 * 60 * 60 * 1000
       ).toISOString();
@@ -1268,6 +1437,13 @@
       await db.createListing(listingData);
 
       if (form) form.reset();
+      state.anglePreviewUrls.forEach(url => {
+        if (url) {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+        }
+      });
+      state.angleFiles = [null, null, null, null];
+      state.anglePreviewUrls = ['', '', '', ''];
       state.selectedImages = [];
       state.selectedInvoice = null;
       if (state.invoicePreviewUrl) {
@@ -1275,7 +1451,7 @@
         state.invoicePreviewUrl = '';
       }
       $('#invoicePreview')?.classList.add('hidden');
-      renderAnglesGuide();
+      renderFourSidesInputs();
       renderImagePreviews();
       updateFeePreview();
       closeAddModal();
@@ -1310,7 +1486,7 @@
     if (modal) {
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
-      renderAnglesGuide();
+      renderFourSidesInputs();
       updateFeePreview();
     } else {
       location.href = 'add-listing.html';

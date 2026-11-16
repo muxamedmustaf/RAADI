@@ -8,11 +8,15 @@
     SUPABASE_URL: '',
     SUPABASE_ANON_KEY: '',
     ADMIN_PHONE: '252907941910',
+    PAYMENT_NUMBER: '0025297941910',
+    PAYMENT_NAME: 'MAXAMED MUSTAF SBDI',
     DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=90'
   };
 
   function getCfg() {
-    return typeof CONFIG !== 'undefined' && CONFIG ? CONFIG : FALLBACK_CONFIG;
+    return typeof CONFIG !== 'undefined' && CONFIG
+      ? { ...FALLBACK_CONFIG, ...CONFIG }
+      : FALLBACK_CONFIG;
   }
 
   const state = {
@@ -22,8 +26,11 @@
     category: '',
     sort: 'newest',
     selectedImages: [],
+    selectedInvoice: null,
+    invoicePreviewUrl: '',
     loading: false,
     adminActive: false,
+    adminFilterMode: 'all', // 'all' | 'pending' | 'approved' | 'hidden' | 'sold'
     previewBlobUrls: []
   };
 
@@ -64,6 +71,7 @@
       error: 'Something went wrong. Please try again.',
       imageError: 'Unable to upload images. Please try again.',
       imageRequired: 'Please select images for all 4 angles of the item.',
+      invoiceRequired: 'Please attach the payment invoice image.',
       imageLimit: 'You can select up to 10 images (4 angles recommended).',
       invalidImage: 'Please select valid image files.',
       viewing: 'Viewing Storefront:',
@@ -73,7 +81,20 @@
       footer: 'A fast and direct platform for buying, selling, and secure communication.',
       support: 'Admin Support:',
       negotiableTag: 'Negotiable',
-      anglesHint: 'Upload all 4 angles (Front, Right, Back, Left) for 4-side square carton rotation.'
+      anglesHint: 'Upload all 4 angles (Front, Right, Back, Left) for 4-side square carton rotation.',
+      adminInvalid: 'Invalid admin password.',
+      approveBtn: 'Approve Ad',
+      hideBtn: 'Hide Ad',
+      unhideBtn: 'Unhide Ad',
+      soldBtn: 'Mark Sold',
+      unsoldBtn: 'Mark Available',
+      deleteBtn: 'Delete Ad',
+      confirmDelete: 'Are you sure you want to permanently delete this listing?',
+      pendingTag: 'Pending Approval',
+      soldTag: 'Sold',
+      hiddenTag: 'Hidden',
+      heroTitle: 'Live Floating Showcase',
+      heroSub: 'Featured storefront items in motion'
     },
     so: {
       search: 'Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
@@ -111,6 +132,7 @@
       error: 'Khalad ayaa dhacay. Fadlan mar kale isku day.',
       imageError: 'Sawirrada lama kaydin. Mar kale isku day.',
       imageRequired: 'Fadlan soo geli sawirrada 4-ta geesood ee alaabta.',
+      invoiceRequired: 'Fadlan ku lifaaq sawirka fatuuradda lacag-bixinta.',
       imageLimit: 'Waxaad dooran kartaa ugu badnaan 10 sawir (4 geesood ayaa lagu talinayaa).',
       invalidImage: 'Fadlan dooro faylal sawir ah oo sax ah.',
       viewing: 'Waxaad daawanaysaa dukaanka:',
@@ -120,7 +142,20 @@
       footer: 'Madasha tooska ah ee wax lagu kala iibsado laguna wada xiriiro.',
       support: 'Taageerada maamulka:',
       negotiableTag: 'Waa laga heshiin karaa',
-      anglesHint: 'Soo geli dhammaan 4-ta geesood (Hore, Midig, Dambe, Bidix) si kartoon 4-geesood ah loogu wareejiyo.'
+      anglesHint: 'Soo geli dhammaan 4-ta geesood (Hore, Midig, Dambe, Bidix) si kartoon 4-geesood ah loogu wareejiyo.',
+      adminInvalid: 'Furaha maamulka waa khalad.',
+      approveBtn: 'Aqbal Xayeysiiska',
+      hideBtn: 'Qari Xayeysiiska',
+      unhideBtn: 'Muuji Xayeysiiska',
+      soldBtn: 'Waa La Iibiyay',
+      unsoldBtn: 'Wuu Bannaan Yahay',
+      deleteBtn: 'Tirtir Xayeysiiska',
+      confirmDelete: 'Ma hubtaa inaad si joogto ah u tirtirto xayeysiiskan?',
+      pendingTag: 'Sugaya Aqbalid',
+      soldTag: 'Waa La Iibiyay',
+      hiddenTag: 'Wuu Qarsan Yahay',
+      heroTitle: 'Bandhigga Sawirrada Sabaynaya',
+      heroSub: 'Alaabta ugu cusub ee dukaamada'
     },
     ar: {
       search: 'ابحث عن هاتف أو سيارة أو مواشٍ أو متجر أو مدينة...',
@@ -158,6 +193,7 @@
       error: 'حدث خطأ. يرجى المحاولة مرة أخرى.',
       imageError: 'تعذر رفع الصور. حاول مرة أخرى.',
       imageRequired: 'يرجى تحميل صور جميع زوايا المنتج الأربع.',
+      invoiceRequired: 'يرجى إرفاق صورة الفاتورة لإثبات دفع الرسوم.',
       imageLimit: 'يمكنك اختيار 10 صور كحد أقصى (يُفضل 4 زوايا).',
       invalidImage: 'يرجى اختيار ملفات صور صحيحة.',
       viewing: 'أنت تشاهد متجر:',
@@ -167,7 +203,20 @@
       footer: 'منصة مباشرة وسريعة للبيع والشراء والتواصل.',
       support: 'دعم الإدارة:',
       negotiableTag: 'قابل للتفاوض',
-      anglesHint: 'يرجى تحميل جميع زوايا الشيء الأربع (الأمام، اليمين، الخلف، اليسار) ليعمل دوران الكرتون المربع رباعي الجوانب.'
+      anglesHint: 'يرجى تحميل جميع زوايا الشيء الأربع (الأمام، اليمين، الخلف، اليسار) ليعمل دوران الكرتون المربع رباعي الجوانب.',
+      adminInvalid: 'كلمة سر الإدارة غير صحيحة.',
+      approveBtn: 'قبول الإعلان',
+      hideBtn: 'إخفاء الإعلان',
+      unhideBtn: 'إظهار الإعلان',
+      soldBtn: 'تم البيع',
+      unsoldBtn: 'متاح للبيع',
+      deleteBtn: 'مسح الإعلان',
+      confirmDelete: 'هل أنت متأكد من مسح هذا الإعلان نهائياً؟',
+      pendingTag: 'بانتظار القبول',
+      soldTag: 'تم البيع',
+      hiddenTag: 'مخفي',
+      heroTitle: 'واجهة العروض المتحركة والسابحة',
+      heroSub: 'صور متحركة حيوية لأحدث الإعلانات المعتمدة'
     }
   };
 
@@ -281,33 +330,6 @@
         padding: 3px 8px;
         border-radius: 999px;
         pointer-events: none;
-      }
-      .angles-prompt-box {
-        margin-top: 8px;
-        padding: 10px;
-        border-radius: 10px;
-        border: 1px dashed #2563eb;
-        background: rgba(37, 99, 235, 0.06);
-        font-size: 0.82rem;
-      }
-      .angles-prompt-slots {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 6px;
-        margin-top: 6px;
-      }
-      .angles-prompt-slot {
-        border: 1px solid rgba(128, 128, 128, 0.35);
-        border-radius: 8px;
-        padding: 6px 4px;
-        text-align: center;
-        font-size: 0.75rem;
-        cursor: pointer;
-      }
-      .angles-prompt-slot.ready {
-        border-color: #16a34a;
-        background: rgba(22, 163, 74, 0.14);
-        font-weight: 700;
       }
     `;
     document.head.appendChild(style);
@@ -483,6 +505,52 @@
     });
   }
 
+  /* صور الواجهة المتحركة والسابحة والغنية */
+  function renderFloatingHeroShowcase(approvedItems) {
+    const grid = $('#listingsGrid');
+    if (!grid) return;
+
+    let stage = $('#heroFloatStage');
+    if (!stage) {
+      stage = document.createElement('section');
+      stage.id = 'heroFloatStage';
+      stage.className = 'hero-float-stage';
+      grid.insertAdjacentElement('beforebegin', stage);
+    }
+
+    const featured = (approvedItems || []).slice(0, 4);
+    if (!featured.length) {
+      stage.classList.add('hidden');
+      return;
+    }
+
+    stage.classList.remove('hidden');
+    stage.innerHTML = `
+      <div class="hero-float-header">
+        <div>
+          <span class="hero-float-badge">✨ ${escapeHtml(t('heroTitle'))}</span>
+          <span style="margin: 0 8px; color: var(--text-muted); font-size: 0.85rem;">${escapeHtml(t('heroSub'))}</span>
+        </div>
+      </div>
+      <div class="hero-float-track">
+        ${featured.map(item => {
+          const imgs = getImages(item);
+          const imgSrc = safeUrl(imgs[0]);
+          const id = encodeURIComponent(String(item.id));
+          return `
+            <div class="hero-float-card" onclick="openListingDetails('${id}')">
+              <img src="${imgSrc}" alt="${escapeHtml(item.title || '')}" loading="lazy" decoding="async">
+              <div class="hero-float-caption">
+                <span>${escapeHtml(item.title || '')}</span>
+                <span>${priceLabel(item)}</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
   function translateStaticPage() {
     const html = document.documentElement;
     html.lang = state.language;
@@ -538,6 +606,7 @@
     if (langSelect) langSelect.value = state.language;
 
     renderAnglesGuide();
+    updateFeePreview();
   }
 
   window.changeLanguage = function(language) {
@@ -559,7 +628,11 @@
     grid.innerHTML = `<div class="loading-message">${t('loading')}</div>`;
 
     try {
-      state.listings = await db.getListings();
+      if (state.adminActive && typeof db.getAllListingsAdmin === 'function') {
+        state.listings = await db.getAllListingsAdmin();
+      } else {
+        state.listings = await db.getListings();
+      }
       renderListings();
     } catch (error) {
       console.error('Could not load listings:', error);
@@ -567,11 +640,66 @@
     }
   }
 
+  function buildAdminControlsHtml(item) {
+    if (!state.adminActive) return '';
+    const id = encodeURIComponent(String(item.id));
+    const isApproved = Boolean(item.is_approved);
+    const isHidden = Boolean(item.is_hidden);
+    const isSold = Boolean(item.is_sold);
+
+    return `
+      <div class="admin-control-bar" onclick="event.stopPropagation()">
+        ${!isApproved ? `
+          <button type="button" class="admin-action-btn admin-btn-approve" onclick="adminApproveListing('${id}')">
+            ✅ ${escapeHtml(t('approveBtn'))}
+          </button>
+        ` : ''}
+        <button type="button" class="admin-action-btn admin-btn-hide" onclick="adminToggleHideListing('${id}')">
+          ${isHidden ? `👁️ ${escapeHtml(t('unhideBtn'))}` : `🙈 ${escapeHtml(t('hideBtn'))}`}
+        </button>
+        <button type="button" class="admin-action-btn admin-btn-sold" onclick="adminToggleSoldListing('${id}')">
+          ${isSold ? `🔄 ${escapeHtml(t('unsoldBtn'))}` : `🏷️ ${escapeHtml(t('soldBtn'))}`}
+        </button>
+        <button type="button" class="admin-action-btn admin-btn-delete" onclick="adminDeleteListing('${id}')">
+          🗑️ ${escapeHtml(t('deleteBtn'))}
+        </button>
+      </div>
+    `;
+  }
+
+  function buildStatusBadgeHtml(item) {
+    if (!state.adminActive) return '';
+    if (item.is_sold || item.status === 'sold') {
+      return `<span class="status-pill-badge status-sold">🏷️ ${escapeHtml(t('soldTag'))}</span>`;
+    }
+    if (item.is_hidden || item.status === 'hidden') {
+      return `<span class="status-pill-badge status-hidden">🙈 ${escapeHtml(t('hiddenTag'))}</span>`;
+    }
+    if (!item.is_approved || item.status === 'pending') {
+      return `<span class="status-pill-badge status-pending">⏳ ${escapeHtml(t('pendingTag'))}</span>`;
+    }
+    return '';
+  }
+
   function renderListings() {
     const grid = $('#listingsGrid');
     if (!grid) return;
 
+    const approvedOnly = state.listings.filter(item => item.is_approved !== false && !item.is_hidden);
+    renderFloatingHeroShowcase(state.adminActive ? state.listings : approvedOnly);
+
     let items = [...state.listings];
+
+    if (!state.adminActive) {
+      items = items.filter(item => item.is_approved !== false && !item.is_hidden);
+    } else if (state.adminFilterMode === 'pending') {
+      items = items.filter(item => !item.is_approved);
+    } else if (state.adminFilterMode === 'hidden') {
+      items = items.filter(item => Boolean(item.is_hidden));
+    } else if (state.adminFilterMode === 'sold') {
+      items = items.filter(item => Boolean(item.is_sold));
+    }
+
     const query = state.search.trim().toLowerCase();
 
     if (query) {
@@ -617,6 +745,7 @@
           <div class="card-img-wrap" onclick="openListingDetails('${id}')">
             ${cartonHtml}
             <span class="badge-cat">${categoryLabel(item.category)}</span>
+            ${buildStatusBadgeHtml(item)}
             ${images.length > 1 ? `<span class="image-count">📷 ${images.length}</span>` : ''}
           </div>
           <div class="card-body card-3d">
@@ -628,6 +757,7 @@
             <div class="price-row">
               <strong class="price">${priceLabel(item)}</strong>
             </div>
+            ${buildAdminControlsHtml(item)}
             <div class="card-actions">
               <button class="btn-secondary" onclick="openListingDetails('${id}')">${t('details')}</button>
               <a class="btn-whatsapp" href="${phone}" target="_blank" rel="noopener noreferrer">${t('contact')}</a>
@@ -638,6 +768,146 @@
 
     bindCarton4D(grid);
   }
+
+  /* إجراءات لوحة التحكم (قبول / إخفاء / تم البيع / مسح) */
+  window.adminApproveListing = async function(encodedId) {
+    const id = decodeURIComponent(String(encodedId));
+    try {
+      await db.updateListing(id, { is_approved: true, is_hidden: false, status: 'approved' });
+      await loadAndDisplayListings(state.search, state.category);
+    } catch (err) {
+      alert(`${t('error')} (${err?.message || ''})`);
+    }
+  };
+
+  window.adminToggleHideListing = async function(encodedId) {
+    const id = decodeURIComponent(String(encodedId));
+    const item = state.listings.find(x => String(x.id) === id);
+    const nextHidden = !Boolean(item?.is_hidden);
+    try {
+      await db.updateListing(id, {
+        is_hidden: nextHidden,
+        status: nextHidden ? 'hidden' : (item?.is_sold ? 'sold' : 'approved')
+      });
+      await loadAndDisplayListings(state.search, state.category);
+    } catch (err) {
+      alert(`${t('error')} (${err?.message || ''})`);
+    }
+  };
+
+  window.adminToggleSoldListing = async function(encodedId) {
+    const id = decodeURIComponent(String(encodedId));
+    const item = state.listings.find(x => String(x.id) === id);
+    const nextSold = !Boolean(item?.is_sold);
+    try {
+      await db.updateListing(id, {
+        is_sold: nextSold,
+        status: nextSold ? 'sold' : 'approved'
+      });
+      await loadAndDisplayListings(state.search, state.category);
+    } catch (err) {
+      alert(`${t('error')} (${err?.message || ''})`);
+    }
+  };
+
+  window.adminDeleteListing = async function(encodedId) {
+    const id = decodeURIComponent(String(encodedId));
+    if (!confirm(t('confirmDelete'))) return;
+    try {
+      await db.deleteListing(id);
+      await loadAndDisplayListings(state.search, state.category);
+    } catch (err) {
+      alert(`${t('error')} (${err?.message || ''})`);
+    }
+  };
+
+  /* ربط القفل 🔒 بكلمة السر في Cloudflare Runtime Variables */
+  function initAdminLock() {
+    const lockBtn = $('#adminToggleBtn');
+    const pinModal = $('#adminPinModal');
+    const pinForm = $('#adminPinForm');
+    const pinInput = $('#adminPasswordInput');
+    const filterBtn = $('#adminFilterStatus');
+
+    lockBtn?.addEventListener('click', () => {
+      if (state.adminActive) {
+        const banner = $('#adminBanner');
+        banner?.scrollIntoView({ behavior: 'smooth' });
+        return;
+      }
+      if (pinModal) {
+        pinModal.classList.remove('hidden');
+        pinModal.style.display = 'flex';
+        pinInput?.focus();
+      }
+    });
+
+    pinForm?.addEventListener('submit', async ev => {
+      ev.preventDefault();
+      const password = pinInput?.value || '';
+      if (!password) return;
+
+      try {
+        const res = await fetch('/api/verify-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password })
+        });
+        const data = await res.json();
+        if (!data?.valid) {
+          alert(t('adminInvalid'));
+          return;
+        }
+
+        state.adminActive = true;
+        window.closeAdminPinModal();
+        if (pinInput) pinInput.value = '';
+
+        const banner = $('#adminBanner');
+        if (banner) {
+          banner.classList.remove('hidden');
+          banner.style.display = 'flex';
+        }
+        await loadAndDisplayListings(state.search, state.category);
+      } catch (err) {
+        alert(`${t('error')} (${err?.message || ''})`);
+      }
+    });
+
+    filterBtn?.addEventListener('click', () => {
+      const modes = ['all', 'pending', 'approved', 'hidden', 'sold'];
+      const labels = {
+        all: 'All (Pending + Active)',
+        pending: 'Pending Only',
+        approved: 'Approved Only',
+        hidden: 'Hidden Only',
+        sold: 'Sold Only'
+      };
+      const nextIdx = (modes.indexOf(state.adminFilterMode) + 1) % modes.length;
+      state.adminFilterMode = modes[nextIdx];
+      filterBtn.textContent = labels[state.adminFilterMode];
+      renderListings();
+    });
+  }
+
+  window.closeAdminPinModal = function() {
+    const modal = $('#adminPinModal');
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.add('hidden');
+    }
+  };
+
+  window.logoutAdmin = async function() {
+    state.adminActive = false;
+    state.adminFilterMode = 'all';
+    const banner = $('#adminBanner');
+    if (banner) {
+      banner.style.display = 'none';
+      banner.classList.add('hidden');
+    }
+    await loadAndDisplayListings(state.search, state.category);
+  };
 
   window.openListingDetails = async function(encodedId) {
     const id = decodeURIComponent(String(encodedId));
@@ -668,6 +938,7 @@
       <div class="modal-4d-stage">
         ${cartonHtml}
       </div>
+      ${buildAdminControlsHtml(item)}
       <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
       <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
       <p><strong>${t('category')}:</strong> ${categoryLabel(item.category)}</p>
@@ -779,6 +1050,49 @@
     });
   }
 
+  function initInvoicePicker() {
+    const invoiceInput = $('#invoiceFile');
+    const invoicePreview = $('#invoicePreview');
+    if (!invoiceInput) return;
+
+    invoiceInput.addEventListener('change', () => {
+      const file = invoiceInput.files?.[0];
+      if (state.invoicePreviewUrl) {
+        try { URL.revokeObjectURL(state.invoicePreviewUrl); } catch (_) {}
+        state.invoicePreviewUrl = '';
+      }
+      if (!file) {
+        state.selectedInvoice = null;
+        if (invoicePreview) {
+          invoicePreview.innerHTML = '';
+          invoicePreview.classList.add('hidden');
+        }
+        return;
+      }
+      if (!file.type.startsWith('image/')) {
+        alert(t('invalidImage'));
+        invoiceInput.value = '';
+        return;
+      }
+      state.selectedInvoice = file;
+      state.invoicePreviewUrl = URL.createObjectURL(file);
+      if (invoicePreview) {
+        invoicePreview.classList.remove('hidden');
+        invoicePreview.innerHTML = `<img src="${state.invoicePreviewUrl}" alt="Invoice Preview">`;
+      }
+    });
+  }
+
+  function updateFeePreview() {
+    const select = $('#listingDuration');
+    const hint = $('#feePreviewText');
+    if (!select || !hint) return;
+    const isMonth = select.value === 'month';
+    hint.textContent = isMonth
+      ? 'الرسوم المستحقة: $5 (شهر)'
+      : 'الرسوم المستحقة: $3 (أسبوع)';
+  }
+
   function renderImagePreviews() {
     const preview = $('#imagePreview');
     if (!preview) return;
@@ -833,6 +1147,51 @@
     } catch (_) {}
   }
 
+  function showPostUploadNotice(durationLabel, feeAmount) {
+    const modal = $('#postUploadModal');
+    const body = $('#postUploadBody');
+    const cfg = getCfg();
+    if (!modal || !body) {
+      alert(
+        `تم رفع اعلانك وتستطيع رؤيته بعد دفعك لرسم (${durationLabel}: $${feeAmount})\n` +
+        `تنبيه: يجب دفع الرسوم بمهلة خمسة دقائق من رفع الاعلان والا سيتم رفضه.\n` +
+        `نحن نحمل رسالتك الى زوارنا ويسرنا بخدمة موقعك لا تتردد بالتواصل معنا،\n` +
+        `رقم الدفع: ${cfg.PAYMENT_NUMBER} | الاسم: ${cfg.PAYMENT_NAME}`
+      );
+      return;
+    }
+
+    body.innerHTML = `
+      <div class="post-upload-card">
+        <h3>✅ تم استلام إعلانك بنجاح</h3>
+        <p>
+          <strong>تم رفع اعلانك وتستطيع رؤيته بعد دفعك لرسم</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})
+        </p>
+        <div class="post-upload-urgent">
+          ⏳ يجب دفع الرسوم بمهلة خمسة دقائق من رفع الاعلان والا سيتم رفضه.
+        </div>
+        <div class="post-upload-welcome">
+          نحن نحمل رسالتك الى زوارنا ويسرنا بخدمة موقعك لا تتردد بالتواصل معنا،
+        </div>
+        <div class="payment-account-card">
+          <div><strong>رقم الدفع:</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NUMBER)}</span></div>
+          <div><strong>الاسم المرتبط بالرقم:</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NAME)}</span></div>
+        </div>
+        <button type="button" class="btn-primary btn-block" onclick="closePostUploadModal()">حسناً</button>
+      </div>
+    `;
+    modal.classList.remove('hidden');
+    modal.style.display = 'flex';
+  }
+
+  window.closePostUploadModal = function() {
+    const modal = $('#postUploadModal');
+    if (modal) {
+      modal.style.display = 'none';
+      modal.classList.add('hidden');
+    }
+  };
+
   window.handlePublishSubmit = async function(event) {
     event.preventDefault();
     const form = $('#addListingForm');
@@ -843,6 +1202,13 @@
       alert(t('imageRequired'));
       const input = $('#imageFile');
       if (input) input.click();
+      return;
+    }
+
+    if (!state.selectedInvoice) {
+      alert(t('invoiceRequired'));
+      const invInput = $('#invoiceFile');
+      if (invInput) invInput.click();
       return;
     }
 
@@ -860,10 +1226,20 @@
       }
       if (!imageUrls.length) throw new Error('Image upload failed');
 
+      const invoiceUrl = await db.uploadImage(state.selectedInvoice);
+
       const val = id => {
         const el = document.getElementById(id);
         return el ? el.value.trim() : '';
       };
+
+      const durationType = val('listingDuration') || 'week';
+      const isMonth = durationType === 'month';
+      const feeAmount = isMonth ? 5 : 3;
+      const durationLabel = isMonth ? 'شهر' : 'أسبوع';
+      const expiresAt = new Date(
+        Date.now() + (isMonth ? 30 : 7) * 24 * 60 * 60 * 1000
+      ).toISOString();
 
       const priceValue = val('price');
       const listingData = {
@@ -878,20 +1254,36 @@
         description: val('description'),
         pin_code: val('pinCode'),
         image_url: imageUrls[0],
-        image_urls: imageUrls
+        image_urls: imageUrls,
+        duration_type: durationType,
+        fee_amount: feeAmount,
+        invoice_url: invoiceUrl,
+        expires_at: expiresAt,
+        status: 'pending',
+        is_approved: false,
+        is_hidden: false,
+        is_sold: false
       };
 
       await db.createListing(listingData);
-      alert(t('success'));
 
       if (form) form.reset();
       state.selectedImages = [];
+      state.selectedInvoice = null;
+      if (state.invoicePreviewUrl) {
+        try { URL.revokeObjectURL(state.invoicePreviewUrl); } catch (_) {}
+        state.invoicePreviewUrl = '';
+      }
+      $('#invoicePreview')?.classList.add('hidden');
       renderAnglesGuide();
       renderImagePreviews();
+      updateFeePreview();
       closeAddModal();
 
+      showPostUploadNotice(durationLabel, feeAmount);
+
       if (document.body.dataset.page === 'add-listing') {
-        location.href = 'index.html';
+        setTimeout(() => { location.href = 'index.html'; }, 3500);
         return;
       }
 
@@ -919,6 +1311,7 @@
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
       renderAnglesGuide();
+      updateFeePreview();
     } else {
       location.href = 'add-listing.html';
     }
@@ -987,17 +1380,6 @@
     loadAndDisplayListings('', '');
   };
 
-  if (typeof window.logoutAdmin !== 'function') {
-    window.logoutAdmin = function() {
-      state.adminActive = false;
-      const banner = $('#adminBanner');
-      if (banner) {
-        banner.style.display = 'none';
-        banner.classList.add('hidden');
-      }
-    };
-  }
-
   document.addEventListener('DOMContentLoaded', async () => {
     injectCartonStyles();
 
@@ -1010,8 +1392,11 @@
 
     translateStaticPage();
     initTheme();
+    initAdminLock();
     initSearchAndFilters();
     initMultipleImagePicker();
+    initInvoicePicker();
+    $('#listingDuration')?.addEventListener('change', updateFeePreview);
 
     if ($('#listingsGrid')) {
       await loadAndDisplayListings();

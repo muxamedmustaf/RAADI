@@ -106,3 +106,30 @@
   <script src="app.js"></script>
 </body>
 </html>
+<!-- 9. رسالة رقم الدفع الخاص بالمنصة -->
+<div class="payment-notice-box" id="paymentPlatformBox">
+  <p class="payment-main-msg">
+    تأكد دفع الرسوم الى هذا الرقم قبل ارسالك الاعلان وارفق صورة الفاتورة في
+  </p>
+  <div class="payment-details-card">
+    <div><strong>رقم الدفع:</strong> <span dir="ltr">0025297941910</span></div>
+    <div><strong>الاسم المرتبط بالرقم:</strong> <span dir="ltr">MAXAMED MUSTAF SBDI</span></div>
+  </div>
+</div>
+
+<!-- 7. تحديد مدة الإعلان -->
+<div class="form-group">
+  <label for="listingDuration">مدة الإعلان والرسوم</label>
+  <select id="listingDuration" name="duration_type" required>
+    <option value="week" data-fee="3">أسبوع — رسوم أسبوعية $3</option>
+    <option value="month" data-fee="5">شهر — رسوم شهرية $5</option>
+  </select>
+  <small id="selectedFeeSummary">الرسوم المستحقة: $3 (أسبوع)</small>
+</div>
+
+<!-- إرفاق صورة الفاتورة -->
+<div class="form-group">
+  <label for="invoiceFile">صورة الفاتورة (إثبات الدفع)</label>
+  <input type="file" id="invoiceFile" accept="image/*" required />
+</div>
+

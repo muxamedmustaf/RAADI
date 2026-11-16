@@ -50,7 +50,7 @@
         id="adminToggleBtn"
         class="icon-btn"
         title="Admin Mode"
-      >🔐</button>
+      >🔒</button>
 
       <button
         onclick="openAddModal()"
@@ -172,14 +172,21 @@
     style="display: none;"
   >
     <span id="adminBannerText">
-      🛡️ Admin Mode Active — You can delete, hide, or update any listing directly.
+      🛡️ Admin Mode Active — You can approve, delete, hide, or mark listings as sold directly.
     </span>
 
-    <button
-      onclick="logoutAdmin()"
-      class="btn-small"
-      id="btnLogout"
-    >Logout</button>
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button
+        type="button"
+        id="adminFilterStatus"
+        class="btn-small"
+      >All (Pending + Active)</button>
+      <button
+        onclick="logoutAdmin()"
+        class="btn-small"
+        id="btnLogout"
+      >Logout</button>
+    </div>
   </div>
 
 
@@ -217,6 +224,17 @@
       id="addListingForm"
       onsubmit="handlePublishSubmit(event)"
     >
+
+      <!-- رسالة رقم الدفع الخاص بالمنصة -->
+      <div class="payment-notice-box" id="paymentNoticeBox">
+        <p class="payment-notice-title" id="paymentNoticeText">
+          تأكد دفع الرسوم الى هذا الرقم قبل ارسالك الاعلان وارفق صورة الفاتورة في
+        </p>
+        <div class="payment-account-card">
+          <div><strong id="lblPaymentNumber">رقم الدفع:</strong> <span dir="ltr">0025297941910</span></div>
+          <div><strong id="lblPaymentName">الاسم المرتبط بالرقم:</strong> <span dir="ltr">MAXAMED MUSTAF SBDI</span></div>
+        </div>
+      </div>
 
       <div class="form-group">
 
@@ -371,6 +389,34 @@
       </div>
 
 
+      <!-- تحديد مدة الإعلان والرسوم -->
+      <div class="form-row">
+        <div class="form-group">
+          <label id="lblDuration" for="listingDuration">
+            ⏳ مدة الإعلان *
+          </label>
+          <select id="listingDuration" required>
+            <option value="week" data-fee="3" id="optWeek">أسبوع — رسوم أسبوعية $3</option>
+            <option value="month" data-fee="5" id="optMonth">شهر — رسوم شهرية $5</option>
+          </select>
+          <small id="feePreviewText" class="fee-hint">الرسوم المستحقة: $3 (أسبوع)</small>
+        </div>
+
+        <div class="form-group">
+          <label id="lblInvoice" for="invoiceFile">
+            🧾 صورة الفاتورة *
+          </label>
+          <input
+            type="file"
+            id="invoiceFile"
+            accept="image/*"
+            required
+          />
+          <div id="invoicePreview" class="invoice-preview-box hidden"></div>
+        </div>
+      </div>
+
+
       <div class="form-group checkbox-group">
 
         <input
@@ -444,6 +490,55 @@
 
     </form>
 
+  </div>
+</div>
+
+
+<!-- ADMIN PIN MODAL (🔒) -->
+<div
+  id="adminPinModal"
+  class="modal hidden"
+  style="display: none;"
+>
+  <div class="modal-content" style="max-width: 420px;">
+    <button
+      class="close-modal"
+      onclick="closeAdminPinModal()"
+    >✕</button>
+    <h2 id="adminPinTitle">🔒 Admin Control Access</h2>
+    <p class="subtitle" id="adminPinSubtitle">
+      Enter the admin password configured in Cloudflare Runtime Variables.
+    </p>
+    <form id="adminPinForm">
+      <div class="form-group">
+        <label id="lblAdminPass" for="adminPasswordInput">🔑 Admin Password</label>
+        <input
+          type="password"
+          id="adminPasswordInput"
+          required
+          placeholder="••••••••"
+        />
+      </div>
+      <button type="submit" id="btnVerifyAdmin" class="btn-primary btn-block">
+        🔓 Unlock Admin Panel
+      </button>
+    </form>
+  </div>
+</div>
+
+
+<!-- POST UPLOAD PAYMENT & 5-MINUTE NOTICE MODAL -->
+<div
+  id="postUploadModal"
+  class="modal hidden"
+  style="display: none;"
+>
+  <div class="modal-content" style="max-width: 520px;">
+    <button
+      class="close-modal"
+      onclick="closePostUploadModal()"
+    >✕</button>
+    <div id="postUploadBody"></div>
   </div>
 </div>
 

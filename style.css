@@ -844,3 +844,490 @@ html[dir="ltr"] body {
     transition-duration: .01ms !important;
   }
 }
+
+/* ==========================================
+   ISKA IIBI — PREMIUM MODERN DESIGN LAYER
+   Safe visual enhancement
+========================================== */
+
+:root {
+  --bg: #f4f7fb;
+  --surface: #ffffff;
+  --card-bg: #ffffff;
+  --text: #172033;
+  --text-muted: #718096;
+
+  --primary: #087f78;
+  --primary-hover: #06645f;
+  --accent: #f4a62a;
+  --whatsapp: #16a34a;
+  --danger: #dc3545;
+
+  --border: #e7edf3;
+  --radius: 18px;
+
+  --shadow: 0 6px 24px rgba(25, 45, 75, .055);
+  --card-shadow: 0 12px 32px rgba(25, 45, 75, .085);
+}
+
+body.dark {
+  --bg: #101827;
+  --surface: #192538;
+  --card-bg: #192538;
+  --text: #f1f5f9;
+  --text-muted: #a5b2c5;
+  --border: #2b3b51;
+  --shadow: 0 8px 25px rgba(0, 0, 0, .20);
+  --card-shadow: 0 12px 32px rgba(0, 0, 0, .28);
+}
+
+/* GENERAL */
+
+body {
+  letter-spacing: .01em;
+  line-height: 1.7;
+}
+
+.container {
+  max-width: 1240px;
+  padding-left: 20px;
+  padding-right: 20px;
+}
+
+/* NAVIGATION */
+
+.navbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 4px 22px rgba(20, 40, 70, .045);
+  padding: 14px 0;
+  backdrop-filter: blur(14px);
+}
+
+.logo {
+  font-size: 1.55rem;
+  letter-spacing: -.5px;
+}
+
+.search-box input {
+  min-height: 46px;
+  border-radius: 14px;
+  padding: 12px 17px;
+  transition: border-color .25s, box-shadow .25s;
+}
+
+.search-box input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(8, 127, 120, .10);
+}
+
+/* BUTTONS */
+
+.btn-primary,
+.btn-secondary,
+.btn-small,
+.btn-whatsapp,
+.icon-btn {
+  transition:
+    transform .25s ease,
+    background .25s ease,
+    box-shadow .25s ease,
+    border-color .25s ease;
+}
+
+.btn-primary {
+  border-radius: 13px;
+  padding: 11px 19px;
+  box-shadow: 0 5px 13px rgba(8, 127, 120, .17);
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 20px rgba(8, 127, 120, .22);
+}
+
+.btn-secondary,
+.btn-small {
+  border-radius: 11px;
+}
+
+.btn-secondary:hover,
+.btn-small:hover,
+.icon-btn:hover {
+  border-color: var(--primary);
+  color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.btn-whatsapp {
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, .13);
+}
+
+.btn-whatsapp:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.05);
+}
+
+/* CATEGORY FILTERS */
+
+.filters-section {
+  padding: 18px 0;
+  margin-bottom: 26px;
+}
+
+.categories-bar {
+  gap: 10px;
+  padding: 5px 2px 12px;
+}
+
+.pill {
+  padding: 9px 17px;
+  border-radius: 30px;
+  transition: all .25s ease;
+}
+
+.pill.active {
+  box-shadow: 0 5px 14px rgba(8, 127, 120, .18);
+}
+
+.sub-filters select {
+  min-height: 43px;
+  border-radius: 12px;
+}
+
+/* LISTING GRID */
+
+.listings-grid {
+  grid-template-columns: repeat(
+    auto-fill,
+    minmax(min(100%, 260px), 1fr)
+  );
+  gap: 25px;
+  padding-bottom: 50px;
+  align-items: stretch;
+}
+
+/* PREMIUM CARDS */
+
+.card {
+  border-radius: 20px;
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  transition:
+    transform .35s cubic-bezier(.2, .8, .2, 1),
+    box-shadow .35s ease,
+    border-color .35s ease;
+  animation: listingAppear .55s both;
+  isolation: isolate;
+}
+
+.card:hover {
+  transform: translateY(-7px);
+  box-shadow: 0 20px 45px rgba(20, 40, 70, .14);
+  border-color: rgba(8, 127, 120, .25);
+}
+
+@keyframes listingAppear {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* IMAGE AREA */
+
+.card-img-wrap {
+  aspect-ratio: 4 / 3;
+  background: #e8edf3;
+  overflow: hidden;
+}
+
+.carton-4d-wrap {
+  background: #172033;
+  border-radius: inherit;
+}
+
+.carton-4d-cube {
+  will-change: transform;
+}
+
+.carton-4d-face img,
+.card-img-wrap img.crisp-4d-img {
+  filter: saturate(1.08) contrast(1.035);
+  transition:
+    transform .8s cubic-bezier(.2, .8, .2, 1),
+    filter .5s ease;
+}
+
+.card:hover .carton-4d-face img,
+.card:hover .card-img-wrap img.crisp-4d-img {
+  transform: scale(1.075);
+  filter: saturate(1.16) contrast(1.06);
+}
+
+/* IMAGE LABELS */
+
+.badge-cat,
+.image-count,
+.carton-4d-quarter {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 3px 12px rgba(0, 0, 0, .13);
+}
+
+.badge-cat {
+  border-radius: 9px;
+  padding: 6px 11px;
+  font-weight: 650;
+}
+
+.carton-4d-btn {
+  border-radius: 10px;
+  transition: background .2s, transform .2s;
+}
+
+.carton-4d-btn:hover {
+  background: var(--primary);
+  transform: scale(1.05);
+}
+
+/* CARD INFORMATION */
+
+.card-body {
+  padding: 17px;
+  gap: 11px;
+}
+
+.card-title {
+  font-size: 1.06rem;
+  line-height: 1.55;
+  min-height: 3.1em;
+}
+
+.card-meta {
+  line-height: 1.6;
+}
+
+.price {
+  font-size: 1.32rem;
+  letter-spacing: -.3px;
+}
+
+.card-actions {
+  gap: 10px;
+  padding-top: 13px;
+  margin-top: auto;
+}
+
+.card-actions button,
+.card-actions a {
+  min-height: 40px;
+  border-radius: 11px;
+}
+
+/* ADMIN BANNER */
+
+.admin-banner {
+  border-radius: 16px;
+  padding: 16px 19px;
+  box-shadow: var(--shadow);
+}
+
+/* FORMS */
+
+.form-container {
+  max-width: 720px;
+  margin: 35px auto;
+}
+
+.form-card {
+  padding: 30px;
+  border-radius: 22px;
+  box-shadow: var(--card-shadow);
+}
+
+.form-group {
+  margin-bottom: 19px;
+}
+
+.form-group label {
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  min-height: 46px;
+  border-radius: 12px;
+  padding: 12px 14px;
+  transition: border-color .25s, box-shadow .25s;
+}
+
+.form-group textarea {
+  min-height: 110px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(8, 127, 120, .09);
+}
+
+/* IMAGE PREVIEW */
+
+.selected-image-grid {
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 13px;
+}
+
+.selected-image-item {
+  border-radius: 14px;
+  transition: transform .25s ease, box-shadow .25s ease;
+}
+
+.selected-image-item:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow);
+}
+
+.selected-image-item img {
+  height: 125px;
+  object-fit: cover;
+}
+
+/* MODALS */
+
+.modal {
+  background: rgba(8, 15, 30, .76);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+}
+
+.modal-content {
+  border-radius: 22px;
+  padding: 28px;
+  border: 1px solid var(--border);
+  animation: modalAppear .3s ease both;
+}
+
+@keyframes modalAppear {
+  from {
+    opacity: 0;
+    transform: translateY(15px) scale(.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* FOOTER */
+
+.footer {
+  padding: 34px 0;
+  margin-top: 55px;
+}
+
+.footer-content {
+  gap: 22px;
+}
+
+/* MOBILE OPTIMIZATION */
+
+@media (max-width: 760px) {
+  .container {
+    padding-left: 13px;
+    padding-right: 13px;
+  }
+
+  .navbar {
+    padding: 10px 0;
+  }
+
+  .listings-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 13px;
+  }
+
+  .card {
+    border-radius: 15px;
+  }
+
+  .card-img-wrap {
+    aspect-ratio: 1 / 1;
+  }
+
+  .card-body {
+    padding: 11px;
+    gap: 8px;
+  }
+
+  .card-title {
+    font-size: .94rem;
+    min-height: 3em;
+  }
+
+  .price {
+    font-size: 1.1rem;
+  }
+
+  .card-meta {
+    font-size: .77rem;
+  }
+
+  .card-actions {
+    gap: 6px;
+  }
+
+  .card-actions button,
+  .card-actions a {
+    font-size: .76rem;
+    padding: 8px 5px;
+  }
+
+  .form-card {
+    padding: 19px;
+    border-radius: 17px;
+  }
+
+  .modal-content {
+    padding: 21px 16px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 360px) {
+  .listings-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .card-img-wrap {
+    aspect-ratio: 4 / 3;
+  }
+}
+
+/* ACCESSIBILITY: REDUCE MOTION */
+
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .modal-content {
+    animation: none !important;
+  }
+
+  .card:hover,
+  .selected-image-item:hover {
+    transform: none;
+  }
+
+  .carton-4d-face img {
+    transition: none !important;
+  }
+}
+

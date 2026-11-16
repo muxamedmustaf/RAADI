@@ -1105,18 +1105,61 @@ html[dir="ltr"] body {
   }
 }
 
-@media (max-width: 390px) {
-  .listings-grid {
-    grid-template-columns: 1fr;
+/* Xal u gaar ah ciriiriga shaashadda mobilada (Messenger / Mobile Browser) */
+@media (max-width: 760px) {
+  .navbar {
+    padding: 8px 0;
   }
-}
 
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    scroll-behavior: auto !important;
-    animation: none !important;
-    transition-duration: .01ms !important;
+  .nav-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .logo {
+    font-size: 1.15rem;
+    order: 1;
+  }
+
+  .nav-actions {
+    order: 2;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .lang-dropdown {
+    padding: 6px 8px;
+    font-size: 0.82rem;
+    max-width: 112px;
+  }
+
+  .icon-btn {
+    width: 34px;
+    height: 34px;
+    font-size: 0.95rem;
+  }
+
+  #btnAddListing {
+    padding: 7px 10px;
+    font-size: 0.82rem;
+    white-space: nowrap;
+  }
+
+  .search-box {
+    order: 3;
+    flex: 0 0 100%;
+    width: 100%;
+    min-width: 100%;
+    margin-top: 2px;
+  }
+
+  .search-box input {
+    padding: 9px 12px;
+    font-size: 0.9rem;
   }
 }

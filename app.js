@@ -364,6 +364,9 @@
     storeFilter: '',
     quickFilter: 'all',
     sort: 'newest',
+    imageUploadMode: 'four',
+    singleImageFile: null,
+    singleImagePreviewUrl: '',
     angleFiles: [null, null, null, null],
     anglePreviewUrls: ['', '', '', ''],
     selectedImages: [],
@@ -410,12 +413,17 @@
       details: 'View Details',
       contact: 'WhatsApp Seller',
       image: 'Item Images (4 Sides)',
+      imageModeLabel: 'Image Upload Option',
+      singleImageOption: 'Single Image',
+      fourSidesOption: '4-Side Images',
+      singleImageLabel: 'Single Product Image',
+      singleImageRequired: 'Please select a single product image.',
       side1: 'Side 1 (Front)',
       side2: 'Side 2 (Right)',
       side3: 'Side 3 (Back)',
       side4: 'Side 4 (Left)',
-      videoLabel: 'Short Video (Max 60 seconds)',
-      videoTooLong: 'Video must be 60 seconds or less.',
+      videoLabel: 'Short Video (Max 50 seconds)',
+      videoTooLong: 'Video must be 50 seconds or less.',
       selected: 'Selected 4-angle images',
       remove: 'Remove',
       store: 'Store / Gallery Name',
@@ -516,7 +524,7 @@
       freePromoBanner: 'Site is FREE for 2 months! Take advantage and publish your listings free until further notice.',
       freePromoBadge: 'FREE UNTIL FURTHER NOTICE',
       onboardingTitle: 'First-Time Listing Guide & Store Zone',
-      onboardingGuide: 'How to upload: Fill your listing details, add 4-side photos, and attach a short video up to 60 seconds max.',
+      onboardingGuide: 'How to upload: Fill your listing details, add a single image or 4-side photos, and attach a short video up to 50 seconds max.',
       onboardingExistingBtn: 'Existing User — Enter My Store Zone',
       onboardingNewBtn: 'New User — Register Store Zone',
       storeReservedError: 'This store name is reserved by another owner. Enter its password or make a slight 1-character change.',
@@ -569,12 +577,17 @@
       details: 'Faahfaahin',
       contact: 'WhatsApp kala xiriir',
       image: 'Sawirrada badeecadda (4 Geesood)',
+      imageModeLabel: 'Doorashada Habka Sawir-gelinta',
+      singleImageOption: 'Sawir Kaliya',
+      fourSidesOption: 'Sawir Rubuc ah (4 Geesood)',
+      singleImageLabel: 'Sawirka Kaliya ee Badeecadda',
+      singleImageRequired: 'Fadlan dooro hal sawir oo badeecadda ah.',
       side1: 'Geeska 1aad (Hore)',
       side2: 'Geeska 2aad (Midig)',
       side3: 'Geeska 3aad (Dambe)',
       side4: 'Geeska 4aad (Bidix)',
-      videoLabel: 'Muuqaal gaaban (Ugu badnaan 60 ilbiriqsi)',
-      videoTooLong: 'Muuqaalku waa inuusan ka badnaan 60 ilbiriqsi.',
+      videoLabel: 'Muuqaal gaaban (Ugu badnaan 50 ilbiriqsi)',
+      videoTooLong: 'Muuqaalku waa inuusan ka badnaan 50 ilbiriqsi.',
       selected: 'Sawirrada 4-ta geesood ee la doortay',
       remove: 'Ka saar',
       store: 'Magaca dukaanka',
@@ -675,7 +688,7 @@
       freePromoBanner: 'Boggu waa bilaash muddo laba bilood ah! Ka faa’iidayso oo xayeysiiskaaga ku soo geli bilaash ilaa ogeysiis dambe.',
       freePromoBadge: 'BILAASH ILAA OGAYSIIS DAMBE',
       onboardingTitle: 'Tilmaanta Soo Gelinta & Aagga Dukaanka',
-      onboardingGuide: 'Sida loo soo geliyo: Buuxi xogta xayeysiiska, geli 4 sawir oo dhinacyada ah, kuna dar muuqaal gaaban oo ugu badnaan 60 ilbiriqsi ah.',
+      onboardingGuide: 'Sida loo soo geliyo: Buuxi xogta xayeysiiska, geli hal sawir ama 4 sawir oo dhinacyada ah, kuna dar muuqaal gaaban oo ugu badnaan 50 ilbiriqsi ah.',
       onboardingExistingBtn: 'Isticmaale Hore — Gal Aagga Dukaankayga',
       onboardingNewBtn: 'Isticmaale Cusub — Diiwaangeli Aag Cusub',
       storeReservedError: 'Magaca dukaankan waxaa horay u qabsaday mulkiile kale. Geli furaha dukaanka ama wax yar ka beddel xaraf.',
@@ -728,12 +741,17 @@
       details: 'عرض التفاصيل',
       contact: 'تواصل عبر واتساب',
       image: 'صور المنتج (4 جوانب)',
+      imageModeLabel: 'خيار طريقة رفع الصورة',
+      singleImageOption: 'صورة واحدة',
+      fourSidesOption: 'صورة رباعية (4 جوانب)',
+      singleImageLabel: 'الصورة الواحدة للمنتج',
+      singleImageRequired: 'يرجى اختيار صورة واحدة للإعلان.',
       side1: 'الجانب 1 (الأمام)',
       side2: 'الجانب 2 (اليمين)',
       side3: 'الجانب 3 (الخلف)',
       side4: 'الجانب 4 (اليسار)',
-      videoLabel: 'فيديو قصير (بحد أقصى 60 ثانية)',
-      videoTooLong: 'مدة الفيديو يجب ألا تتجاوز 60 ثانية.',
+      videoLabel: 'فيديو قصير (بحد أقصى 50 ثانية)',
+      videoTooLong: 'مدة الفيديو يجب ألا تتجاوز 50 ثانية.',
       selected: 'صور الزوايا الأربع المختارة',
       remove: 'إزالة',
       store: 'اسم المتجر أو المعرض',
@@ -834,7 +852,7 @@
       freePromoBanner: 'الموقع مجاني خلال شهرين! اغتنم الفرصة واستفد من رفع إعلاناتك مجاناً حتى إشعار آخر.',
       freePromoBadge: 'الرفع مجاني حتى إشعار آخر',
       onboardingTitle: 'رسالة تعليمية لطريقة الرفع وحجز منطقة الدكان',
-      onboardingGuide: 'طريقة رفع الإعلان: املأ بيانات إعلانك، وارفع صور الجوانب الأربعة، ويمكنك إضافة فيديو قصير بحد أقصى 60 ثانية.',
+      onboardingGuide: 'طريقة رفع الإعلان: املأ بيانات إعلانك، اختر صورة واحدة أو صور الجوانب الأربعة، ويمكنك إضافة فيديو قصير بحد أقصى 50 ثانية.',
       onboardingExistingBtn: 'مستخدم سابق — دخول لمنطقة دكاني',
       onboardingNewBtn: 'مستخدم جديد — تسجيل منطقة وحجز اسم الدكان',
       storeReservedError: 'هذا الاسم محجوز لصاحب دكان آخر. أدخل كلمة سر الدكان أو قم بإجراء تغيير بسيط بحرف واحد.',
@@ -1637,6 +1655,16 @@
     const durationInput = $('#listingDuration');
     const invoiceInput = $('#invoiceFile');
 
+    // تخصيص للمشرف بعدم طلب رفع فاتورة
+    if (state.adminActive) {
+      if (durationInput) durationInput.required = false;
+      if (invoiceInput) invoiceInput.required = false;
+      durationGroup?.classList.add('hidden');
+      invoiceGroup?.classList.add('hidden');
+      paymentBox?.classList.add('hidden');
+      return;
+    }
+
     if (state.freePromoActive) {
       if (durationInput) durationInput.required = false;
       if (invoiceInput) invoiceInput.required = false;
@@ -1986,7 +2014,7 @@
             ${cartonHtml}
             <span class="badge-cat">${categoryLabel(item.category)}</span>
             ${buildStatusBadgeHtml(item)}
-            ${item.video_url ? `<span class="image-count" style="inset-inline-start:8px; inset-inline-end:auto; top:38px;">🎬 60s</span>` : ''}
+            ${item.video_url ? `<span class="image-count" style="inset-inline-start:8px; inset-inline-end:auto; top:38px;">🎬 50s</span>` : ''}
             ${images.length > 1 ? `<span class="image-count">📷 ${images.length}</span>` : ''}
           </div>
           <div class="card-body card-3d">
@@ -2204,6 +2232,7 @@
           banner.style.display = 'flex';
           ensureAdminFreePromoButton();
         }
+        syncFreePromoFormState();
         await loadAndDisplayListings(state.search, state.category);
       } catch (err) {
         alert(`${t('error')} (${err?.message || ''})`);
@@ -2238,6 +2267,7 @@
       banner.style.display = 'none';
       banner.classList.add('hidden');
     }
+    syncFreePromoFormState();
     await loadAndDisplayListings(state.search, state.category);
   };
 
@@ -2535,8 +2565,47 @@
       if (rBtn) rBtn.textContent = `📱 ${t('recoverPassBtn')}`;
     }
 
+    // 1. إضافة خيار الاختيار بين رفع صورة واحدة وبين الصورة الرباعية
+    const mainInput = $('#imageFile');
+    const imageAnchor = mainInput?.closest('.form-group') || mainInput;
+    if (imageAnchor && !$('#imageUploadModeSelector')) {
+      const modeBox = document.createElement('div');
+      modeBox.id = 'imageUploadModeSelector';
+      modeBox.className = 'form-group';
+      modeBox.innerHTML = `
+        <label style="display:block; font-weight:700; margin-bottom:6px;">🖼️ ${escapeHtml(t('imageModeLabel'))}</label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="button" class="qf-pill ${state.imageUploadMode === 'four' ? 'active' : ''}" data-img-mode="four">
+            📐 ${escapeHtml(t('fourSidesOption'))}
+          </button>
+          <button type="button" class="qf-pill ${state.imageUploadMode === 'single' ? 'active' : ''}" data-img-mode="single">
+            🖼️ ${escapeHtml(t('singleImageOption'))}
+          </button>
+        </div>
+      `;
+      imageAnchor.insertAdjacentElement('beforebegin', modeBox);
+
+      $$('[data-img-mode]', modeBox).forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.imageUploadMode = btn.dataset.imgMode === 'single' ? 'single' : 'four';
+          $$('[data-img-mode]', modeBox).forEach(b => b.classList.toggle('active', b === btn));
+          renderFourSidesInputs();
+          renderImagePreviews();
+        });
+      });
+    } else if ($('#imageUploadModeSelector')) {
+      const modeBox = $('#imageUploadModeSelector');
+      const lbl = $('label', modeBox);
+      if (lbl) lbl.textContent = `🖼️ ${t('imageModeLabel')}`;
+      $$('[data-img-mode]', modeBox).forEach(btn => {
+        const m = btn.dataset.imgMode;
+        btn.classList.toggle('active', state.imageUploadMode === m);
+        btn.textContent = m === 'single' ? `🖼️ ${t('singleImageOption')}` : `📐 ${t('fourSidesOption')}`;
+      });
+    }
+
     if (!$('#videoUploadGroup')) {
-      const grid = $('#fourSidesPickerGrid') || $('#imageFile');
+      const grid = $('#fourSidesPickerGrid') || $('#singleImagePickerBox') || $('#imageFile');
       const anchor = grid?.closest('.form-group') || grid;
       if (anchor) {
         const vGroup = document.createElement('div');
@@ -2590,7 +2659,8 @@
       probe.src = tempUrl;
 
       probe.onloadedmetadata = () => {
-        if (probe.duration > 60.5) {
+        // 2. إتاحة رفع فيديو حتى 50 ثانية للزوار والمشرف
+        if (probe.duration > 50.5) {
           URL.revokeObjectURL(tempUrl);
           videoInput.value = '';
           state.selectedVideo = null;
@@ -2633,6 +2703,74 @@
       grid.className = 'four-sides-grid';
       mainInput.insertAdjacentElement('afterend', grid);
     }
+
+    let singleBox = $('#singleImagePickerBox');
+    if (!singleBox) {
+      singleBox = document.createElement('div');
+      singleBox.id = 'singleImagePickerBox';
+      singleBox.className = 'side-picker-box';
+      singleBox.style.marginTop = '8px';
+      grid.insertAdjacentElement('afterend', singleBox);
+    }
+
+    if (state.imageUploadMode === 'single') {
+      grid.classList.add('hidden');
+      grid.style.display = 'none';
+      singleBox.classList.remove('hidden');
+      singleBox.style.display = 'flex';
+
+      singleBox.innerHTML = `
+        <label for="singleImageInput">${escapeHtml(t('singleImageLabel'))} *</label>
+        <input
+          type="file"
+          id="singleImageInput"
+          accept="image/*"
+        />
+        ${state.singleImagePreviewUrl ? `
+          <div class="side-thumb-wrap">
+            <img src="${state.singleImagePreviewUrl}" alt="${escapeHtml(t('singleImageLabel'))}">
+          </div>
+          <button type="button" class="remove-image-btn" id="clearSingleImageBtn">
+            ✕ ${escapeHtml(t('remove'))}
+          </button>
+        ` : ''}
+      `;
+
+      $('#singleImageInput', singleBox)?.addEventListener('change', ev => {
+        const file = ev.target.files?.[0];
+        if (!file) return;
+        if (!file.type.startsWith('image/')) {
+          alert(t('invalidImage'));
+          ev.target.value = '';
+          return;
+        }
+        if (state.singleImagePreviewUrl) {
+          try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
+        }
+        state.singleImageFile = file;
+        state.singleImagePreviewUrl = URL.createObjectURL(file);
+        state.selectedImages = [file];
+        renderFourSidesInputs();
+        renderImagePreviews();
+      });
+
+      $('#clearSingleImageBtn', singleBox)?.addEventListener('click', () => {
+        if (state.singleImagePreviewUrl) {
+          try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
+        }
+        state.singleImageFile = null;
+        state.singleImagePreviewUrl = '';
+        state.selectedImages = [];
+        renderFourSidesInputs();
+        renderImagePreviews();
+      });
+      return;
+    }
+
+    singleBox.classList.add('hidden');
+    singleBox.style.display = 'none';
+    grid.classList.remove('hidden');
+    grid.style.display = 'grid';
 
     const sideLabels = [t('side1'), t('side2'), t('side3'), t('side4')];
 
@@ -2746,7 +2884,7 @@
     const select = $('#listingDuration');
     const hint = $('#feePreviewText');
     if (!select || !hint) return;
-    if (state.freePromoActive) {
+    if (state.adminActive || state.freePromoActive) {
       hint.textContent = t('freePromoBadge');
       return;
     }
@@ -2759,6 +2897,24 @@
     if (!preview) return;
 
     revokePreviewUrls();
+
+    if (state.imageUploadMode === 'single') {
+      if (!state.singleImageFile) {
+        preview.innerHTML = '';
+        preview.classList.add('hidden');
+        return;
+      }
+      const singleUrl = URL.createObjectURL(state.singleImageFile);
+      state.previewBlobUrls.push(singleUrl);
+      preview.classList.remove('hidden');
+      preview.innerHTML = `
+        <p class="preview-heading">${escapeHtml(t('singleImageLabel'))} (1/1)</p>
+        <div class="side-thumb-wrap" style="max-width:260px;">
+          <img src="${singleUrl}" alt="${escapeHtml(t('singleImageLabel'))}">
+        </div>
+      `;
+      return;
+    }
 
     const activeFiles = state.angleFiles.filter(Boolean);
     if (!activeFiles.length) {
@@ -2787,7 +2943,7 @@
     const body = $('#postUploadBody');
     const cfg = getCfg();
 
-    if (state.freePromoActive) {
+    if (state.adminActive || state.freePromoActive) {
       const freeMsg = `${t('freePromoBanner')}\n${t('postUploadWelcome')}`;
       if (!modal || !body) {
         alert(freeMsg);
@@ -3002,16 +3158,28 @@
       return;
     }
 
-    const fourSideFiles = state.angleFiles.filter(Boolean);
-    if (fourSideFiles.length < 4) {
-      alert(t('imageRequired'));
-      const firstEmptyIdx = state.angleFiles.findIndex(f => !f);
-      const targetInput = $(`#sideInput${firstEmptyIdx >= 0 ? firstEmptyIdx : 0}`);
-      targetInput?.click();
-      return;
+    let filesToUpload = [];
+    if (state.imageUploadMode === 'single') {
+      if (!state.singleImageFile) {
+        alert(t('singleImageRequired'));
+        $('#singleImageInput')?.click();
+        return;
+      }
+      filesToUpload = [state.singleImageFile];
+    } else {
+      const fourSideFiles = state.angleFiles.filter(Boolean);
+      if (fourSideFiles.length < 4) {
+        alert(t('imageRequired'));
+        const firstEmptyIdx = state.angleFiles.findIndex(f => !f);
+        const targetInput = $(`#sideInput${firstEmptyIdx >= 0 ? firstEmptyIdx : 0}`);
+        targetInput?.click();
+        return;
+      }
+      filesToUpload = fourSideFiles;
     }
 
-    if (!state.freePromoActive && !state.selectedInvoice) {
+    // المشرف معفى من طلب رفع الفاتورة
+    if (!state.adminActive && !state.freePromoActive && !state.selectedInvoice) {
       alert(t('invoiceRequired'));
       const invInput = $('#invoiceFile');
       invInput?.click();
@@ -3026,7 +3194,7 @@
 
     try {
       const imageUrls = [];
-      for (const file of fourSideFiles) {
+      for (const file of filesToUpload) {
         const url = await db.uploadImage(file);
         if (url) imageUrls.push(url);
       }
@@ -3048,7 +3216,8 @@
 
       const durationType = val('listingDuration') || 'week';
       const isMonth = durationType === 'month';
-      const feeAmount = state.freePromoActive ? 0 : (isMonth ? 5 : 3);
+      const isExemptFromFee = Boolean(state.adminActive || state.freePromoActive);
+      const feeAmount = isExemptFromFee ? 0 : (isMonth ? 5 : 3);
       const durationLabel = isMonth
         ? (state.language === 'ar' ? 'شهر' : state.language === 'so' ? 'Bil' : '1 Month')
         : (state.language === 'ar' ? 'أسبوع' : state.language === 'so' ? 'Usbuuc' : '1 Week');
@@ -3073,11 +3242,11 @@
         video_url: videoUrl || null,
         duration_type: durationType,
         fee_amount: feeAmount,
-        is_free_promo: Boolean(state.freePromoActive),
+        is_free_promo: isExemptFromFee,
         invoice_url: invoiceUrl || null,
         expires_at: expiresAt,
-        status: state.freePromoActive ? 'approved' : 'pending',
-        is_approved: Boolean(state.freePromoActive),
+        status: isExemptFromFee ? 'approved' : 'pending',
+        is_approved: isExemptFromFee,
         is_hidden: false,
         is_sold: false
       };
@@ -3085,6 +3254,11 @@
       await db.createListing(listingData);
 
       if (form) form.reset();
+      if (state.singleImagePreviewUrl) {
+        try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
+        state.singleImagePreviewUrl = '';
+      }
+      state.singleImageFile = null;
       state.anglePreviewUrls.forEach(url => {
         if (url) {
           try { URL.revokeObjectURL(url); } catch (_) {}

@@ -885,8 +885,65 @@
     const style = document.createElement('style');
     style.id = 'carton4dStyles';
     style.textContent = `
+      @keyframes iskFloatCard {
+        0%, 100% { transform: translateY(0px); }
+        50% { transform: translateY(-6px); }
+      }
+      @keyframes iskFloatThumb {
+        0%, 100% { transform: translateY(0px) scale(1); }
+        50% { transform: translateY(-5px) scale(1.015); }
+      }
+      #listingsGrid {
+        display: grid !important;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important;
+        gap: 24px !important;
+        padding: 10px 4px 20px !important;
+        align-items: start;
+      }
+      @media (max-width: 640px) {
+        #listingsGrid {
+          grid-template-columns: 1fr !important;
+          gap: 22px !important;
+        }
+      }
+      #listingsGrid > .card,
+      #listingsGrid > article.card {
+        border-radius: 18px !important;
+        padding: 4px !important;
+        box-shadow: 0 14px 30px rgba(15, 23, 42, 0.1) !important;
+        border: 1px solid rgba(148, 163, 184, 0.25) !important;
+        animation: iskFloatCard 5.2s ease-in-out infinite;
+        transition: box-shadow 0.25s ease, transform 0.25s ease;
+      }
+      #listingsGrid > .card:nth-child(2n),
+      #listingsGrid > article.card:nth-child(2n) {
+        animation-delay: 1.1s;
+      }
+      #listingsGrid > .card:nth-child(3n),
+      #listingsGrid > article.card:nth-child(3n) {
+        animation-delay: 2.1s;
+      }
+      #listingsGrid > .card:hover,
+      #listingsGrid > article.card:hover {
+        box-shadow: 0 20px 38px rgba(15, 23, 42, 0.16) !important;
+      }
+      .card-img-wrap,
+      .card-img-wrap img,
+      .hero-float-card,
+      .hero-float-card img,
+      .side-thumb-wrap img,
+      .admin-invoice-box img,
+      .modal-4d-stage {
+        animation: iskFloatThumb 4.6s ease-in-out infinite;
+      }
       .listing-dots-menu.hidden {
         display: none !important;
+      }
+      .listing-dots-menu {
+        max-width: min(230px, calc(100vw - 24px)) !important;
+        border-radius: 14px !important;
+        padding: 8px !important;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28) !important;
       }
       .carton-4d-wrap {
         position: relative;
@@ -894,7 +951,7 @@
         aspect-ratio: 1 / 1;
         perspective: 1100px;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: 14px;
         background: rgba(15, 23, 42, 0.06);
         touch-action: pan-y;
         user-select: none;
@@ -914,7 +971,7 @@
         backface-visibility: hidden;
         -webkit-backface-visibility: hidden;
         overflow: hidden;
-        border-radius: 12px;
+        border-radius: 14px;
       }
       .carton-4d-face img {
         width: 100%;
@@ -1034,7 +1091,7 @@
         justify-content: space-between;
         gap: 8px;
         flex-wrap: wrap;
-        margin: 10px 0 14px;
+        margin: 10px 0 18px;
       }
       .quick-filter-pills {
         display: flex;
@@ -1326,7 +1383,8 @@
       target.style.bottom = 'auto';
       target.style.insetInlineEnd = 'auto';
 
-      const menuWidth = Math.min(220, Math.max(195, target.offsetWidth || 200));
+      const menuWidth = Math.min(210, window.innerWidth - 16);
+      target.style.width = `${menuWidth}px`;
       const menuHeight = target.offsetHeight || 220;
 
       let left = document.documentElement.dir === 'rtl'
@@ -1940,24 +1998,22 @@
                 ${isVerifiedStore ? `✅` : ''}
               </span>
               ${timeText ? `<span>🕒 ${escapeHtml(timeText)}</span>` : ''}
-              <span>
-                <button type="button" class="store-link-btn" onclick="revealListingViews(event, '${id}')">
-                  👁️ <span id="viewsCountText-${escapeHtml(idRaw)}">${viewsRevealed ? `${escapeHtml(t('viewsLabel'))}: ${viewsCount}` : escapeHtml(t('showViewsBtn'))}</span>
-                </button>
-              </span>
             </div>
             <div class="price-row">
               <strong class="price">${priceLabel(item)}</strong>
             </div>
             ${buildAdminControlsHtml(item)}
-            <div class="card-actions">
+            <div class="card-actions" style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <button class="btn-secondary" onclick="openListingDetails('${id}')">${t('details')}</button>
+              <button type="button" class="btn-secondary" onclick="revealListingViews(event, '${id}')">
+                👁️ <span id="viewsCountText-${escapeHtml(idRaw)}">${viewsRevealed ? `${escapeHtml(t('viewsLabel'))}: ${viewsCount}` : escapeHtml(t('showViewsBtn'))}</span>
+              </button>
               <a class="btn-whatsapp" href="${phone}" target="_blank" rel="noopener noreferrer">${t('contact')}</a>
               <div class="listing-dots-wrap" style="position:relative; display:inline-block;" onclick="event.stopPropagation()">
                 <button type="button" class="btn-secondary" aria-label="Options" onclick="toggleListingMenu(event, '${escapeHtml(menuId)}')">
                   ⋮
                 </button>
-                <div id="${escapeHtml(menuId)}" class="listing-dots-menu hidden" style="display:none; position:fixed; z-index:9999; min-width:200px; background:var(--card-bg, #fff); color:var(--text-color, #0f172a); border:1px solid var(--border, #cbd5e1); border-radius:12px; padding:6px; box-shadow:0 12px 28px rgba(0,0,0,0.22); flex-direction:column; gap:4px;">
+                <div id="${escapeHtml(menuId)}" class="listing-dots-menu hidden" style="display:none; position:fixed; z-index:9999; width:210px; max-width:calc(100vw - 16px); background:var(--card-bg, #fff); color:var(--text-color, #0f172a); border:1px solid var(--border, #cbd5e1); border-radius:14px; padding:8px; box-shadow:0 18px 40px rgba(15,23,42,0.28); flex-direction:column; gap:5px;">
                   <button type="button" class="btn-secondary" style="text-align:start;" onclick="openEditListingWithPin('${id}'); closeAllListingMenus()">
                     ✏️ ${escapeHtml(t('editBtn'))}
                   </button>

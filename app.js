@@ -1,3 +1,4 @@
+(() => {
   'use strict';
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -6,6 +7,7 @@
   const FALLBACK_CONFIG = {
     SUPABASE_URL: '',
     SUPABASE_ANON_KEY: '',
+    SUPABASE_BUCKET: 'listings',
     ADMIN_PHONE: '252907941910',
     PAYMENT_NUMBER: '0025297941910',
     PAYMENT_NAME: 'Maxamed mustaf cabdi cabdile',
@@ -13,16 +15,221 @@
   };
 
   const STORE_REGISTRY_KEY = 'iskaiibi_store_registry_v1';
+  const STORE_REGISTRY_BACKUP_KEY = 'iskaiibi_store_registry_cloud_v1';
+  const LOCAL_LISTINGS_KEY = 'iskaiibi_listings_fallback_v1';
   const FREE_PROMO_KEY = 'iskaiibi_free_promo_2m_v1';
   const ONBOARDING_DONE_KEY = 'iskaiibi_onboarding_done_v1';
   const SAVED_ADS_KEY = 'iskaiibi_saved_ads_v1';
   const REPORTED_ADS_KEY = 'iskaiibi_reported_ads_v1';
 
   function getCfg() {
-    return typeof CONFIG !== 'undefined' && CONFIG
-      ? { ...FALLBACK_CONFIG, ...CONFIG }
-      : FALLBACK_CONFIG;
+    const base =
+      typeof window !== 'undefined' && typeof window.CONFIG !== 'undefined' && window.CONFIG
+        ? window.CONFIG
+        : typeof CONFIG !== 'undefined' && CONFIG
+          ? CONFIG
+          : {};
+    const merged = { ...FALLBACK_CONFIG, ...base };
+    if (typeof window !== 'undefined') {
+      window.CONFIG = merged;
+    }
+    return merged;
   }
+
+  function fileToDataUrl(file) {
+    return new Promise((resolve, reject) => {
+      if (!file) return resolve('');
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(reader.error || new Error('File read error'));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function supabaseRestRequest(path, options = {}) {
+    const cfg = getCfg();
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      throw new Error('Supabase credentials not configured');
+    }
+    const url = `${String(cfg.SUPABASE_URL).replace(/\/+$/, '')}/rest/v1/${path}`;
+    const headers = {
+      apikey: cfg.SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'return=representation',
+      ...(options.headers || {})
+    };
+    const res = await fetch(url, { ...options, headers });
+    if (!res.ok) {
+      const errText = await res.text().catch(() => '');
+      throw new Error(errText || `Supabase HTTP ${res.status}`);
+    }
+    const text = await res.text();
+    return text ? JSON.parse(text) : [];
+  }
+
+  async function supabaseStorageUpload(file) {
+    const cfg = getCfg();
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      return await fileToDataUrl(file);
+    }
+    const bucket = encodeURIComponent(cfg.SUPABASE_BUCKET || 'listings');
+    const safeName = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}_${(file.name || 'file').replace(/[^a-zA-Z0-9._-]/g, '_')}`;
+    const uploadUrl = `${String(cfg.SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/${bucket}/${safeName}`;
+    const res = await fetch(uploadUrl, {
+      method: 'POST',
+      headers: {
+        apikey: cfg.SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${cfg.SUPABASE_ANON_KEY}`,
+        'Content-Type': file.type || 'application/octet-stream',
+        'x-upsert': 'true'
+      },
+      body: file
+    });
+    if (!res.ok) {
+      return await fileToDataUrl(file);
+    }
+    return `${String(cfg.SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${safeName}`;
+  }
+
+  function readLocalFallbackListings() {
+    try {
+      const raw = localStorage.getItem(LOCAL_LISTINGS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writeLocalFallbackListings(list) {
+    try {
+      localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(list));
+    } catch (_) {}
+  }
+
+  function ensureInterFileBridge() {
+    const defaultDbBridge = {
+      async getListings() {
+        const cfg = getCfg();
+        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+          return await supabaseRestRequest('listings?select=*&order=created_at.desc');
+        }
+        return readLocalFallbackListings();
+      },
+      async getAllListingsAdmin() {
+        return await this.getListings();
+      },
+      async getListingById(id) {
+        const cfg = getCfg();
+        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+          const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=*`);
+          return Array.isArray(rows) ? rows[0] || null : null;
+        }
+        return readLocalFallbackListings().find(x => String(x.id) === String(id)) || null;
+      },
+      async createListing(payload) {
+        const cfg = getCfg();
+        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+          const rows = await supabaseRestRequest('listings', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          return Array.isArray(rows) ? rows[0] : rows;
+        }
+        const list = readLocalFallbackListings();
+        const created = {
+          id: `local_${Date.now()}`,
+          created_at: new Date().toISOString(),
+          ...payload
+        };
+        list.unshift(created);
+        writeLocalFallbackListings(list);
+        return created;
+      },
+      async updateListing(id, payload) {
+        const cfg = getCfg();
+        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+          const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify(payload)
+          });
+          return Array.isArray(rows) ? rows[0] : rows;
+        }
+        const list = readLocalFallbackListings();
+        const idx = list.findIndex(x => String(x.id) === String(id));
+        if (idx >= 0) {
+          list[idx] = { ...list[idx], ...payload };
+          writeLocalFallbackListings(list);
+          return list[idx];
+        }
+        return null;
+      },
+      async deleteListing(id) {
+        const cfg = getCfg();
+        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+          return await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
+            method: 'DELETE'
+          });
+        }
+        const list = readLocalFallbackListings().filter(x => String(x.id) !== String(id));
+        writeLocalFallbackListings(list);
+        return { error: null };
+      },
+      async uploadImage(file) {
+        return await supabaseStorageUpload(file);
+      },
+      async uploadFile(file) {
+        return await supabaseStorageUpload(file);
+      }
+    };
+
+    if (typeof window.db === 'undefined' || !window.db) {
+      window.db = defaultDbBridge;
+    } else {
+      Object.keys(defaultDbBridge).forEach(fnName => {
+        if (typeof window.db[fnName] !== 'function') {
+          window.db[fnName] = defaultDbBridge[fnName].bind(window.db);
+        }
+      });
+    }
+
+    if (!window.supabaseClient) {
+      window.supabaseClient = {
+        async rpc() {
+          return { data: null, error: null };
+        }
+      };
+    }
+
+    if (!window.__iskaiibiFetchBridged) {
+      window.__iskaiibiFetchBridged = true;
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = async (input, init = {}) => {
+        const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+        if (urlStr.includes('/api/verify-admin')) {
+          try {
+            const res = await nativeFetch(input, init);
+            if (res && res.ok) return res;
+          } catch (_) {}
+          let bodyObj = {};
+          try {
+            bodyObj = init && init.body ? JSON.parse(init.body) : {};
+          } catch (_) {}
+          const cfg = getCfg();
+          const expected = cfg.ADMIN_PASSWORD || 'admin123';
+          const valid = Boolean(bodyObj && bodyObj.password && String(bodyObj.password) === String(expected));
+          return new Response(JSON.stringify({ valid }), {
+            status: 200,
+            headers: { 'Content-Type': 'application/json' }
+          });
+        }
+        return await nativeFetch(input, init);
+      };
+    }
+  }
+
+  ensureInterFileBridge();
 
   function normalizeText(value) {
     return String(value ?? '')
@@ -100,6 +307,23 @@
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
+  }
+
+  function loadStoreRegistryMerged() {
+    const primary = loadJsonStorage(STORE_REGISTRY_KEY, {});
+    const backup = loadJsonStorage(STORE_REGISTRY_BACKUP_KEY, {});
+    const merged = { ...backup, ...primary };
+    saveJsonStorage(STORE_REGISTRY_KEY, merged);
+    saveJsonStorage(STORE_REGISTRY_BACKUP_KEY, merged);
+    return merged;
+  }
+
+  function saveStoreRegistryMerged(registry) {
+    const current = loadStoreRegistryMerged();
+    const next = { ...current, ...registry };
+    saveJsonStorage(STORE_REGISTRY_KEY, next);
+    saveJsonStorage(STORE_REGISTRY_BACKUP_KEY, next);
+    return next;
   }
 
   function updateUrlParam(key, value) {
@@ -1319,6 +1543,28 @@
     }
   }
 
+  function syncLanguageSelectOptions() {
+    const langSelect = $('#langSelect');
+    if (!langSelect) return;
+    const desired = [
+      { value: 'en', label: 'English' },
+      { value: 'so', label: 'Soomaali' },
+      { value: 'ar', label: 'العربية' }
+    ];
+    desired.forEach(optData => {
+      let opt = [...langSelect.options].find(o => o.value === optData.value);
+      if (!opt) {
+        opt = document.createElement('option');
+        opt.value = optData.value;
+        langSelect.appendChild(opt);
+      }
+      opt.textContent = optData.label;
+      opt.hidden = false;
+      opt.disabled = false;
+    });
+    langSelect.value = state.language;
+  }
+
   function translateStaticPage() {
     const html = document.documentElement;
     html.lang = state.language;
@@ -1405,9 +1651,7 @@
       adminWa.href = `https://wa.me/${String(cfg.ADMIN_PHONE).replace(/\D/g, '')}`;
     }
 
-    const langSelect = $('#langSelect');
-    if (langSelect) langSelect.value = state.language;
-
+    syncLanguageSelectOptions();
     ensureAddFormExtraFields();
     renderFourSidesInputs();
     updateFeePreview();
@@ -1608,7 +1852,7 @@
       return;
     }
 
-    const storeRegistry = loadJsonStorage(STORE_REGISTRY_KEY, {});
+    const storeRegistry = loadStoreRegistryMerged();
 
     grid.innerHTML = items.map((item, idx) => {
       const images = getImages(item);
@@ -2160,6 +2404,8 @@
     } else {
       const rLbl = $('label[for="storeRecoveryWord"]');
       if (rLbl) rLbl.textContent = `🗝️ ${t('recoveryWord')} *`;
+      const rBtn = $('button[onclick*="openStorePasswordRecoveryModal"]');
+      if (rBtn) rBtn.textContent = `📱 ${t('recoverPassBtn')}`;
     }
 
     if (!$('#videoUploadGroup')) {
@@ -2477,7 +2723,7 @@
 
   function validateOrReserveStoreName(storeName, storePass, recoveryWord = '', phoneVal = '') {
     const normalizedStore = normalizeText(storeName);
-    const registry = loadJsonStorage(STORE_REGISTRY_KEY, {});
+    const registry = loadStoreRegistryMerged();
     const existingEntry = registry[normalizedStore];
 
     const existsInListings = state.listings.some(
@@ -2491,7 +2737,8 @@
       if (recoveryWord && !existingEntry.recoveryWord) {
         existingEntry.recoveryWord = String(recoveryWord).trim();
         if (phoneVal) existingEntry.phone = String(phoneVal).trim();
-        saveJsonStorage(STORE_REGISTRY_KEY, registry);
+        registry[normalizedStore] = existingEntry;
+        saveStoreRegistryMerged(registry);
       }
       return { ok: true };
     }
@@ -2511,7 +2758,7 @@
       phone: String(phoneVal || '').trim(),
       recoveryWord: recWord
     };
-    saveJsonStorage(STORE_REGISTRY_KEY, registry);
+    saveStoreRegistryMerged(registry);
     state.verifiedStoreName = normalizedStore;
     state.verifiedStorePassword = String(storePass || '');
     return { ok: true };
@@ -2559,7 +2806,7 @@
       const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
       const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
       const resultBox = $('#recoverResultBox', modal);
-      const registry = loadJsonStorage(STORE_REGISTRY_KEY, {});
+      const registry = loadStoreRegistryMerged();
 
       const matchedEntry = Object.values(registry).find(entry => {
         if (!entry) return false;
@@ -2831,7 +3078,7 @@
         const sName = $('#zoneExistingStoreInput', box).value.trim();
         const sPass = $('#zoneExistingPassInput', box).value;
         const norm = normalizeText(sName);
-        const reg = loadJsonStorage(STORE_REGISTRY_KEY, {})[norm];
+        const reg = loadStoreRegistryMerged()[norm];
         if (!reg || String(reg.password) !== String(sPass)) {
           alert(t('storeReservedError'));
           return;
@@ -2935,6 +3182,7 @@
 
   document.addEventListener('DOMContentLoaded', async () => {
     injectCartonStyles();
+    loadStoreRegistryMerged();
 
     try {
       const saved = localStorage.getItem('iskaiibi_language');

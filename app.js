@@ -194,6 +194,15 @@
       remove: 'Remove',
       store: 'Store / Gallery Name',
       storePass: 'Store Reservation Password',
+      recoveryWord: 'Recovery Word',
+      recoveryWordHint: 'Save a recovery word when reserving your store name to recover your password via phone if forgotten.',
+      recoveryWordRequired: 'Please enter a recovery word when reserving your store name.',
+      recoverPassBtn: 'Recover Password via Phone',
+      recoverPassTitle: 'Store Password Recovery',
+      recoverPassSub: 'Enter your phone number and recovery word to recover your store password.',
+      recoverSubmitBtn: 'Recover Password',
+      recoverNotFound: 'No matching store found for this phone number and recovery word.',
+      recoverFoundPrefix: 'Store verified! Your store password is:',
       title: 'Listing Title',
       category: 'Category',
       location: 'City / Region',
@@ -342,6 +351,15 @@
       remove: 'Ka saar',
       store: 'Magaca dukaanka',
       storePass: 'Furaha sirta ah ee dukaanka',
+      recoveryWord: 'Erayga Soo Celinta',
+      recoveryWordHint: 'Kaydi erayga soo celinta markaad dukaanka qabsanayso si aad furaha ula soo baxdo telefoonkaaga haddii aad ilowdo.',
+      recoveryWordRequired: 'Fadlan geli erayga soo celinta markaad magaca dukaanka qabsanayso.',
+      recoverPassBtn: 'Soo Celi Furaha Sirta (Telefoon)',
+      recoverPassTitle: 'Soo Celinta Furaha Dukaanka',
+      recoverPassSub: 'Geli lambarkaaga telefoonka iyo erayga soo celinta si aad u hesho furaha dukaankaaga.',
+      recoverSubmitBtn: 'Soo Celi Furaha',
+      recoverNotFound: 'Lama helin dukaan u dhigma lambarkan iyo erayga soo celinta.',
+      recoverFoundPrefix: 'Dukaanka waa la helay! Furahaaga sirta ah waa:',
       title: 'Cinwaanka xayeysiiska',
       category: 'Qaybta',
       location: 'Magaalada / Gobolka',
@@ -490,6 +508,15 @@
       remove: 'إزالة',
       store: 'اسم المتجر أو المعرض',
       storePass: 'كلمة سر حجز المتجر',
+      recoveryWord: 'كلمة الاسترداد',
+      recoveryWordHint: 'أدخل كلمة استرداد عند حجز اسم دكانك لتستعيد بها كلمة السر عبر هاتفك إذا نسيتها مستقبلاً.',
+      recoveryWordRequired: 'يرجى إدخال كلمة استرداد عند حجز اسم الدكان.',
+      recoverPassBtn: 'استرداد كلمة السر عبر الهاتف',
+      recoverPassTitle: 'استرداد كلمة سر الدكان عبر الهاتف',
+      recoverPassSub: 'أدخل رقم الهاتف وكلمة الاسترداد التي حفظتها عند حجز اسم دكانك لاستعادة كلمة السر.',
+      recoverSubmitBtn: 'استرداد كلمة السر',
+      recoverNotFound: 'لم يتم العثور على متجر مطابق لرقم الهاتف وكلمة الاسترداد هذه.',
+      recoverFoundPrefix: 'تم التحقق بنجاح! كلمة سر دكانك هي:',
       title: 'عنوان الإعلان',
       category: 'القسم',
       location: 'المدينة / المنطقة',
@@ -626,6 +653,9 @@
     const style = document.createElement('style');
     style.id = 'carton4dStyles';
     style.textContent = `
+      .listing-dots-menu.hidden {
+        display: none !important;
+      }
       .carton-4d-wrap {
         position: relative;
         width: 100%;
@@ -988,17 +1018,60 @@
     if (state.adminActive) renderListings();
   };
 
+  function closeAllListingMenus(exceptId = '') {
+    $$('.listing-dots-menu').forEach(m => {
+      if (m.id === exceptId) return;
+      m.classList.add('hidden');
+      m.style.position = 'absolute';
+      m.style.left = '';
+      m.style.right = '';
+      m.style.top = '';
+      m.style.bottom = '115%';
+    });
+  }
+
   window.toggleListingMenu = function(event, menuId) {
     if (event) event.stopPropagation();
-    $$('.listing-dots-menu').forEach(m => {
-      if (m.id !== menuId) m.classList.add('hidden');
-    });
+    closeAllListingMenus(menuId);
     const target = document.getElementById(menuId);
-    if (target) target.classList.toggle('hidden');
+    if (!target) return;
+
+    const willShow = target.classList.contains('hidden');
+    if (!willShow) {
+      target.classList.add('hidden');
+      return;
+    }
+
+    target.classList.remove('hidden');
+
+    const btn = event?.currentTarget;
+    if (btn && typeof btn.getBoundingClientRect === 'function') {
+      const rect = btn.getBoundingClientRect();
+      target.style.position = 'fixed';
+      target.style.zIndex = '9995';
+      target.style.bottom = 'auto';
+      target.style.insetInlineEnd = 'auto';
+
+      const menuWidth = Math.min(210, Math.max(195, target.offsetWidth || 195));
+      const menuHeight = target.offsetHeight || 210;
+
+      let left = document.documentElement.dir === 'rtl'
+        ? rect.left
+        : rect.right - menuWidth;
+      left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, left));
+
+      let top = rect.top - menuHeight - 6;
+      if (top < 8) {
+        top = Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 6);
+      }
+
+      target.style.left = `${Math.round(left)}px`;
+      target.style.top = `${Math.round(top)}px`;
+    }
   };
 
   document.addEventListener('click', () => {
-    $$('.listing-dots-menu').forEach(m => m.classList.add('hidden'));
+    closeAllListingMenus('');
   });
 
   window.openStoreFront = function(encodedStore) {
@@ -2069,6 +2142,27 @@
       if (lbl) lbl.textContent = `🔐 ${t('storePass')} *`;
     }
 
+    if (!$('#storeRecoveryGroup')) {
+      const passGroup = $('#storePassGroup');
+      if (passGroup) {
+        const recGroup = document.createElement('div');
+        recGroup.id = 'storeRecoveryGroup';
+        recGroup.className = 'form-group';
+        recGroup.innerHTML = `
+          <label for="storeRecoveryWord">🗝️ ${escapeHtml(t('recoveryWord'))} *</label>
+          <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWord'))}">
+          <small style="display:block; color:var(--text-muted); font-size:0.78rem;">${escapeHtml(t('recoveryWordHint'))}</small>
+          <button type="button" class="btn-secondary" style="margin-top:6px;" onclick="openStorePasswordRecoveryModal()">
+            📱 ${escapeHtml(t('recoverPassBtn'))}
+          </button>
+        `;
+        passGroup.insertAdjacentElement('afterend', recGroup);
+      }
+    } else {
+      const rLbl = $('label[for="storeRecoveryWord"]');
+      if (rLbl) rLbl.textContent = `🗝️ ${t('recoveryWord')} *`;
+    }
+
     if (!$('#videoUploadGroup')) {
       const grid = $('#fourSidesPickerGrid') || $('#imageFile');
       const anchor = grid?.closest('.form-group') || grid;
@@ -2382,7 +2476,7 @@
     scrollResultsToTop();
   };
 
-  function validateOrReserveStoreName(storeName, storePass) {
+  function validateOrReserveStoreName(storeName, storePass, recoveryWord = '', phoneVal = '') {
     const normalizedStore = normalizeText(storeName);
     const registry = loadJsonStorage(STORE_REGISTRY_KEY, {});
     const existingEntry = registry[normalizedStore];
@@ -2395,6 +2489,11 @@
       if (String(storePass || '') !== String(existingEntry.password || '')) {
         return { ok: false, reason: t('storeReservedError') };
       }
+      if (recoveryWord && !existingEntry.recoveryWord) {
+        existingEntry.recoveryWord = String(recoveryWord).trim();
+        if (phoneVal) existingEntry.phone = String(phoneVal).trim();
+        saveJsonStorage(STORE_REGISTRY_KEY, registry);
+      }
       return { ok: true };
     }
 
@@ -2402,15 +2501,100 @@
       return { ok: false, reason: t('storeReservedError') };
     }
 
+    const recWord = String(recoveryWord || $('#storeRecoveryWord')?.value || '').trim();
+    if (!recWord) {
+      return { ok: false, reason: t('recoveryWordRequired'), focusRecovery: true };
+    }
+
     registry[normalizedStore] = {
       storeName: storeName,
-      password: String(storePass || '')
+      password: String(storePass || ''),
+      phone: String(phoneVal || '').trim(),
+      recoveryWord: recWord
     };
     saveJsonStorage(STORE_REGISTRY_KEY, registry);
     state.verifiedStoreName = normalizedStore;
     state.verifiedStorePassword = String(storePass || '');
     return { ok: true };
   }
+
+  window.openStorePasswordRecoveryModal = function() {
+    let modal = $('#storeRecoveryModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'storeRecoveryModal';
+      modal.className = 'custom-overlay-modal';
+      document.body.appendChild(modal);
+    }
+
+    modal.innerHTML = `
+      <div class="custom-overlay-card">
+        <h3>🗝️ ${escapeHtml(t('recoverPassTitle'))}</h3>
+        <p style="font-size:0.85rem; color:var(--text-muted);">${escapeHtml(t('recoverPassSub'))}</p>
+        <form id="storeRecoveryForm">
+          <div class="form-group">
+            <label>${escapeHtml(t('phone'))} *</label>
+            <input type="text" id="recoverPhoneInput" required placeholder="25290...">
+          </div>
+          <div class="form-group">
+            <label>${escapeHtml(t('recoveryWord'))} *</label>
+            <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWord'))}">
+          </div>
+          <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
+          <div style="display:flex; gap:8px; margin-top:12px;">
+            <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
+            <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
+          </div>
+        </form>
+      </div>
+    `;
+
+    modal.style.display = 'flex';
+
+    $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    $('#storeRecoveryForm', modal)?.addEventListener('submit', ev => {
+      ev.preventDefault();
+      const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
+      const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
+      const resultBox = $('#recoverResultBox', modal);
+      const registry = loadJsonStorage(STORE_REGISTRY_KEY, {});
+
+      const matchedEntry = Object.values(registry).find(entry => {
+        if (!entry) return false;
+        const entryPhone = String(entry.phone || '').replace(/\D/g, '');
+        const entryWord = normalizeText(entry.recoveryWord || '');
+        const phoneMatch = phoneInput && entryPhone && (entryPhone === phoneInput || entryPhone.endsWith(phoneInput) || phoneInput.endsWith(entryPhone));
+        const wordMatch = wordInput && entryWord && entryWord === wordInput;
+        return Boolean(phoneMatch && wordMatch);
+      });
+
+      if (!matchedEntry) {
+        if (resultBox) {
+          resultBox.style.color = '#dc2626';
+          resultBox.textContent = t('recoverNotFound');
+        }
+        return;
+      }
+
+      if (resultBox) {
+        resultBox.style.color = '#059669';
+        resultBox.innerHTML = `
+          <div>${escapeHtml(t('recoverFoundPrefix'))}</div>
+          <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
+            🏪 ${escapeHtml(matchedEntry.storeName)} — 🔑 <span dir="ltr">${escapeHtml(matchedEntry.password)}</span>
+          </div>
+        `;
+      }
+
+      if ($('#storeName')) $('#storeName').value = matchedEntry.storeName || '';
+      if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
+      if ($('#zoneExistingStoreInput')) $('#zoneExistingStoreInput').value = matchedEntry.storeName || '';
+      if ($('#zoneExistingPassInput')) $('#zoneExistingPassInput').value = matchedEntry.password || '';
+    });
+  };
 
   window.handlePublishSubmit = async function(event) {
     event.preventDefault();
@@ -2425,10 +2609,16 @@
 
     const storeNameVal = val('storeName');
     const storePassVal = val('storeReservationPass');
-    const storeCheck = validateOrReserveStoreName(storeNameVal, storePassVal);
+    const storeRecWordVal = val('storeRecoveryWord');
+    const phoneVal = val('phone');
+    const storeCheck = validateOrReserveStoreName(storeNameVal, storePassVal, storeRecWordVal, phoneVal);
     if (!storeCheck.ok) {
       alert(storeCheck.reason);
-      $('#storeName')?.focus();
+      if (storeCheck.focusRecovery) {
+        $('#storeRecoveryWord')?.focus();
+      } else {
+        $('#storeName')?.focus();
+      }
       return;
     }
 
@@ -2502,7 +2692,7 @@
         price: priceValue === '' ? null : Number(priceValue),
         currency: val('currency') || 'USD',
         is_negotiable: Boolean($('#isNegotiable')?.checked),
-        phone: val('phone'),
+        phone: phoneVal,
         description: val('description'),
         pin_code: pinVal,
         image_url: imageUrls[0],
@@ -2592,11 +2782,18 @@
           <button type="button" class="btn-secondary btn-block" id="btnNewStoreZone">
             🏪 ${escapeHtml(t('onboardingNewBtn'))}
           </button>
+          <button type="button" class="btn-secondary btn-block" id="btnRecoverStorePassZone">
+            🗝️ ${escapeHtml(t('recoverPassBtn'))}
+          </button>
         </div>
       </div>
     `;
 
     modal.style.display = 'flex';
+
+    $('#btnRecoverStorePassZone', modal)?.addEventListener('click', () => {
+      window.openStorePasswordRecoveryModal();
+    });
 
     const finishOnboarding = (storeName = '', storePass = '') => {
       state.onboardingCompleted = true;
@@ -2624,7 +2821,13 @@
         <button type="button" class="btn-primary btn-block" id="btnConfirmExistingZone">
           ✅ ${escapeHtml(t('okBtn'))}
         </button>
+        <button type="button" class="btn-secondary btn-block" id="btnRecoverFromExistingZone">
+          🗝️ ${escapeHtml(t('recoverPassBtn'))}
+        </button>
       `;
+      $('#btnRecoverFromExistingZone', box)?.addEventListener('click', () => {
+        window.openStorePasswordRecoveryModal();
+      });
       $('#btnConfirmExistingZone', box)?.addEventListener('click', () => {
         const sName = $('#zoneExistingStoreInput', box).value.trim();
         const sPass = $('#zoneExistingPassInput', box).value;

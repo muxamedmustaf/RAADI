@@ -37,6 +37,55 @@
       .trim();
   }
 
+  function scrollResultsToTop() {
+    try {
+      const target = $('#quickFilterBar') || $('#listingsGrid');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    } catch (_) {
+      window.scrollTo(0, 0);
+    }
+  }
+
+  function getSystemPrefixScore(item, query) {
+    if (!query) return 0;
+
+    const titleNorm = normalizeText(item.title || '');
+    const storeNorm = normalizeText(item.store_name || '');
+    const locNorm = normalizeText(item.location || '');
+    const catNorm = normalizeText(item.category || '');
+    const descNorm = normalizeText(item.description || '');
+
+    const titleWords = titleNorm.split(' ').filter(Boolean);
+    const storeWords = storeNorm.split(' ').filter(Boolean);
+    const locWords = locNorm.split(' ').filter(Boolean);
+
+    if (titleNorm.startsWith(query)) {
+      return 1200 - Math.min(150, Math.max(0, titleNorm.length - query.length));
+    }
+    if (storeNorm.startsWith(query)) {
+      return 1150 - Math.min(150, Math.max(0, storeNorm.length - query.length));
+    }
+    if (locNorm.startsWith(query)) {
+      return 1100 - Math.min(150, Math.max(0, locNorm.length - query.length));
+    }
+
+    if (storeWords.some(w => w.startsWith(query))) return 950;
+    if (locWords.some(w => w.startsWith(query))) return 900;
+    if (titleWords.some(w => w.startsWith(query))) return 850;
+
+    if (storeNorm.includes(query)) return 650;
+    if (locNorm.includes(query)) return 600;
+    if (titleNorm.includes(query)) return 550;
+
+    if (catNorm.includes(query) || descNorm.includes(query)) return 300;
+
+    return -1;
+  }
+
   function loadJsonStorage(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
@@ -939,6 +988,19 @@
     if (state.adminActive) renderListings();
   };
 
+  window.toggleListingMenu = function(event, menuId) {
+    if (event) event.stopPropagation();
+    $$('.listing-dots-menu').forEach(m => {
+      if (m.id !== menuId) m.classList.add('hidden');
+    });
+    const target = document.getElementById(menuId);
+    if (target) target.classList.toggle('hidden');
+  };
+
+  document.addEventListener('click', () => {
+    $$('.listing-dots-menu').forEach(m => m.classList.add('hidden'));
+  });
+
   window.openStoreFront = function(encodedStore) {
     const storeName = decodeURIComponent(String(encodedStore || '')).trim();
     state.storeFilter = storeName;
@@ -1432,19 +1494,15 @@
     }
 
     const query = normalizeText(state.search);
+    const scoreMap = new Map();
     if (query) {
-      const tokens = query.split(' ').filter(Boolean);
       items = items.filter(item => {
-        const haystack = normalizeText([
-          item.title,
-          item.description,
-          item.location,
-          item.store_name,
-          item.category,
-          item.currency,
-          item.price
-        ].join(' '));
-        return tokens.every(tok => haystack.includes(tok));
+        const score = getSystemPrefixScore(item, query);
+        if (score >= 0) {
+          scoreMap.set(item, score);
+          return true;
+        }
+        return false;
       });
     }
 
@@ -1453,13 +1511,19 @@
       items = items.filter(item => normalizeText(item.category) === targetCat);
     }
 
-    if (state.sort === 'price_asc') {
-      items.sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
-    } else if (state.sort === 'price_desc') {
-      items.sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
-    } else {
-      items.sort((a, b) => new Date(b.created_at || 0) - new Date(a.created_at || 0));
-    }
+    items.sort((a, b) => {
+      if (query) {
+        const scoreDiff = (scoreMap.get(b) || 0) - (scoreMap.get(a) || 0);
+        if (scoreDiff !== 0) return scoreDiff;
+      }
+      if (state.sort === 'price_asc') {
+        return Number(a.price || 0) - Number(b.price || 0);
+      }
+      if (state.sort === 'price_desc') {
+        return Number(b.price || 0) - Number(a.price || 0);
+      }
+      return new Date(b.created_at || 0) - new Date(a.created_at || 0);
+    });
 
     renderQuickFilterBar(items.length);
 
@@ -1484,6 +1548,9 @@
       const isSaved = state.savedIds.includes(String(item.id));
       const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)]);
       const timeText = relativeTimeLabel(item.created_at);
+      const menuId = `dotsMenu-${item.id}`;
+      const shareUrl = listingShareLink(item.id);
+      const storeUrl = storeShareLink(item.store_name || '');
 
       return `
         <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}" data-listing-id="${escapeHtml(item.id)}">
@@ -1510,9 +1577,29 @@
             ${buildAdminControlsHtml(item)}
             <div class="card-actions">
               <button class="btn-secondary" onclick="openListingDetails('${id}')">${t('details')}</button>
-              <button type="button" class="btn-secondary" onclick="openEditListingWithPin('${id}')">✏️ ${escapeHtml(t('editBtn'))}</button>
-              <button type="button" class="btn-secondary" onclick="toggleSaveListing('${id}')">${isSaved ? '❤️' : '🤍'}</button>
               <a class="btn-whatsapp" href="${phone}" target="_blank" rel="noopener noreferrer">${t('contact')}</a>
+              <div class="listing-dots-wrap" style="position:relative; display:inline-block;" onclick="event.stopPropagation()">
+                <button type="button" class="btn-secondary" aria-label="Options" onclick="toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                  ⋮
+                </button>
+                <div id="${escapeHtml(menuId)}" class="listing-dots-menu hidden" style="position:absolute; inset-inline-end:0; bottom:115%; z-index:30; min-width:195px; background:var(--card-bg, #fff); border:1px solid var(--border, #cbd5e1); border-radius:12px; padding:6px; box-shadow:0 10px 25px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="openEditListingWithPin('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                    ✏️ ${escapeHtml(t('editBtn'))}
+                  </button>
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(shareUrl)}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                    🔗 ${escapeHtml(t('shareAd'))}
+                  </button>
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(storeUrl)}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                    🏪 ${escapeHtml(t('share'))}
+                  </button>
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="toggleSaveListing('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                    ${isSaved ? '❤️ ' + escapeHtml(t('savedAd')) : '🤍 ' + escapeHtml(t('saveAd'))}
+                  </button>
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="reportListing('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                    🚩 ${escapeHtml(t('reportAd'))}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
         </article>`;
@@ -1591,7 +1678,15 @@
     const id = decodeURIComponent(String(encodedId));
     if (!confirm(t('confirmDelete'))) return;
     try {
-      await db.deleteListing(id);
+      if (typeof db?.deleteListing !== 'function') {
+        throw new Error('db.deleteListing is not defined');
+      }
+      const result = await db.deleteListing(id);
+      if (result && result.error) {
+        throw new Error(result.error.message || 'Supabase delete failed');
+      }
+      state.listings = state.listings.filter(item => String(item.id) !== String(id));
+      renderListings();
       await loadAndDisplayListings(state.search, state.category);
     } catch (err) {
       alert(`${t('error')} (${err?.message || ''})`);
@@ -2284,6 +2379,7 @@
       modal.style.display = 'none';
       modal.classList.add('hidden');
     }
+    scrollResultsToTop();
   };
 
   function validateOrReserveStoreName(storeName, storePass) {
@@ -2575,6 +2671,7 @@
       modal.style.display = 'none';
       modal.classList.add('hidden');
     }
+    scrollResultsToTop();
   };
 
   window.closeModal = function() {
@@ -2584,6 +2681,7 @@
       modal.classList.add('hidden');
     }
     updateUrlParam('id', '');
+    scrollResultsToTop();
   };
 
   window.closeStoreModal = function() {
@@ -2630,7 +2728,7 @@
     $$('#categoryPills .pill').forEach(button => {
       button.classList.toggle('active', button.dataset.cat === 'الكل');
     });
-    loadAndDisplayListings('', '');
+    loadAndDisplayListings('', '').then(() => scrollResultsToTop());
   };
 
   document.addEventListener('DOMContentLoaded', async () => {

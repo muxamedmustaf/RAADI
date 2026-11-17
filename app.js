@@ -21,6 +21,7 @@
   const ONBOARDING_DONE_KEY = 'iskaiibi_onboarding_done_v1';
   const SAVED_ADS_KEY = 'iskaiibi_saved_ads_v1';
   const REPORTED_ADS_KEY = 'iskaiibi_reported_ads_v1';
+  const LOCAL_VIEWS_KEY = 'iskaiibi_local_views_v1';
 
   function getCfg() {
     const base =
@@ -379,6 +380,8 @@
     onboardingCompleted: localStorage.getItem(ONBOARDING_DONE_KEY) === '1',
     savedIds: loadJsonStorage(SAVED_ADS_KEY, []),
     reportedIds: loadJsonStorage(REPORTED_ADS_KEY, []),
+    localViews: loadJsonStorage(LOCAL_VIEWS_KEY, {}),
+    revealedViewIds: [],
     previewBlobUrls: []
   };
 
@@ -530,6 +533,8 @@
       reportAd: 'Report',
       reportedConfirm: 'Flag this listing for admin review?',
       reportedDone: 'Listing flagged for admin review.',
+      showViewsBtn: 'Show Views',
+      viewsLabel: 'Views',
       rejectReasonPrompt: 'Choose rejection reason:\n1 = Unclear / missing payment invoice\n2 = 5-minute payment window expired\n3 = Incomplete 4-side photos\n4 = Violates marketplace rules',
       rejectReasons: {
         '1': 'Payment invoice is unclear or missing.',
@@ -687,6 +692,8 @@
       reportAd: 'Sheeg',
       reportedConfirm: 'Ma rabtaa inaad xayeysiiskan u gudbiso maamulka si loo hubiyo?',
       reportedDone: 'Xayeysiiska waxaa loo gudbiyey maamulka.',
+      showViewsBtn: 'Muuji Daawashada',
+      viewsLabel: 'Daawasho',
       rejectReasonPrompt: 'Dooro sababta diidmada:\n1 = Fatuurad aan caddeyn ama maqan\n2 = Muddadii 5-ta daqiiqo way dhammaatay\n3 = Sawirrada 4-ta geesood ma dhammaystirna\n4 = Waxay khilaafsan tahay shuruudaha',
       rejectReasons: {
         '1': 'Fatuuradda lacag-bixintu ma cadda ama way maqan tahay.',
@@ -844,6 +851,8 @@
       reportAd: 'إبلاغ',
       reportedConfirm: 'هل تريد إرسال تنبيه للمشرف لمراجعة هذا الإعلان؟',
       reportedDone: 'تم إرسال البلاغ للمشرف بنجاح.',
+      showViewsBtn: 'إظهار المشاهدات',
+      viewsLabel: 'المشاهدات',
       rejectReasonPrompt: 'اختر سبب الرفض:\n1 = صورة الفاتورة غير واضحة أو مفقودة\n2 = انتهاء مهلة دفع الرسوم (5 دقائق)\n3 = صور الجوانب الأربعة غير مكتملة\n4 = مخالفة شروط النشر في المنصة',
       rejectReasons: {
         '1': 'صورة الفاتورة غير واضحة أو غير مرفقة.',
@@ -1180,6 +1189,43 @@
     return item.is_negotiable ? `${base} • ${t('negotiableTag')}` : base;
   }
 
+  function getListingViewsCount(item) {
+    const idKey = String(item?.id ?? '');
+    const serverViews = Number(item?.views ?? item?.views_count ?? 0) || 0;
+    const localExtra = Number(state.localViews?.[idKey] ?? 0) || 0;
+    return serverViews + localExtra;
+  }
+
+  function incrementListingViewCount(item) {
+    if (!item || item.id === undefined || item.id === null) return;
+    const idKey = String(item.id);
+    state.localViews[idKey] = (Number(state.localViews[idKey] ?? 0) || 0) + 1;
+    saveJsonStorage(LOCAL_VIEWS_KEY, state.localViews);
+  }
+
+  window.revealListingViews = async function(event, encodedId) {
+    if (event) event.stopPropagation();
+    const id = decodeURIComponent(String(encodedId));
+    if (!state.revealedViewIds.includes(id)) {
+      state.revealedViewIds.push(id);
+    }
+    const item = state.listings.find(x => String(x.id) === id);
+    if (item) {
+      incrementListingViewCount(item);
+      try {
+        if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
+          await window.supabaseClient.rpc('increment_listing_view', { listing_id: id });
+        }
+      } catch (_) {}
+    }
+    const count = item ? getListingViewsCount(item) : 0;
+    const targetSpan = document.getElementById(`viewsCountText-${id}`);
+    if (targetSpan) {
+      targetSpan.textContent = `${t('viewsLabel')}: ${count}`;
+    }
+    renderListings();
+  };
+
   function whatsappUrl(phone, title, customText = '') {
     const number = String(phone || getCfg().ADMIN_PHONE || '').replace(/\D/g, '');
     if (!number) return '#';
@@ -1245,11 +1291,12 @@
     $$('.listing-dots-menu').forEach(m => {
       if (m.id === exceptId) return;
       m.classList.add('hidden');
-      m.style.position = 'absolute';
+      m.style.display = 'none';
+      m.style.position = 'fixed';
       m.style.left = '';
       m.style.right = '';
       m.style.top = '';
-      m.style.bottom = '115%';
+      m.style.bottom = '';
     });
   }
 
@@ -1259,24 +1306,28 @@
     const target = document.getElementById(menuId);
     if (!target) return;
 
-    const willShow = target.classList.contains('hidden');
-    if (!willShow) {
+    const isHiddenNow = target.classList.contains('hidden') || target.style.display === 'none';
+    if (!isHiddenNow) {
       target.classList.add('hidden');
+      target.style.display = 'none';
       return;
     }
 
     target.classList.remove('hidden');
+    target.style.display = 'flex';
+    target.style.flexDirection = 'column';
+    target.style.gap = '4px';
 
     const btn = event?.currentTarget;
     if (btn && typeof btn.getBoundingClientRect === 'function') {
       const rect = btn.getBoundingClientRect();
       target.style.position = 'fixed';
-      target.style.zIndex = '9995';
+      target.style.zIndex = '9999';
       target.style.bottom = 'auto';
       target.style.insetInlineEnd = 'auto';
 
-      const menuWidth = Math.min(210, Math.max(195, target.offsetWidth || 195));
-      const menuHeight = target.offsetHeight || 210;
+      const menuWidth = Math.min(220, Math.max(195, target.offsetWidth || 200));
+      const menuHeight = target.offsetHeight || 220;
 
       let left = document.documentElement.dir === 'rtl'
         ? rect.left
@@ -1857,16 +1908,19 @@
     grid.innerHTML = items.map((item, idx) => {
       const images = getImages(item);
       const title = escapeHtml(item.title || '');
-      const id = encodeURIComponent(String(item.id));
+      const idRaw = String(item.id);
+      const id = encodeURIComponent(idRaw);
       const storeEncoded = encodeURIComponent(String(item.store_name || ''));
       const phone = whatsappUrl(item.phone || item.whatsapp, item.title || '');
       const cartonHtml = buildCarton4DHtml(images, item.title || '', `cardCarton-${idx}-${item.id}`);
-      const isSaved = state.savedIds.includes(String(item.id));
+      const isSaved = state.savedIds.includes(idRaw);
       const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)]);
       const timeText = relativeTimeLabel(item.created_at);
       const menuId = `dotsMenu-${item.id}`;
       const shareUrl = listingShareLink(item.id);
       const storeUrl = storeShareLink(item.store_name || '');
+      const viewsRevealed = state.revealedViewIds.includes(idRaw);
+      const viewsCount = getListingViewsCount(item);
 
       return `
         <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}" data-listing-id="${escapeHtml(item.id)}">
@@ -1886,6 +1940,11 @@
                 ${isVerifiedStore ? `✅` : ''}
               </span>
               ${timeText ? `<span>🕒 ${escapeHtml(timeText)}</span>` : ''}
+              <span>
+                <button type="button" class="store-link-btn" onclick="revealListingViews(event, '${id}')">
+                  👁️ <span id="viewsCountText-${escapeHtml(idRaw)}">${viewsRevealed ? `${escapeHtml(t('viewsLabel'))}: ${viewsCount}` : escapeHtml(t('showViewsBtn'))}</span>
+                </button>
+              </span>
             </div>
             <div class="price-row">
               <strong class="price">${priceLabel(item)}</strong>
@@ -1898,20 +1957,23 @@
                 <button type="button" class="btn-secondary" aria-label="Options" onclick="toggleListingMenu(event, '${escapeHtml(menuId)}')">
                   ⋮
                 </button>
-                <div id="${escapeHtml(menuId)}" class="listing-dots-menu hidden" style="position:absolute; inset-inline-end:0; bottom:115%; z-index:30; min-width:195px; background:var(--card-bg, #fff); border:1px solid var(--border, #cbd5e1); border-radius:12px; padding:6px; box-shadow:0 10px 25px rgba(0,0,0,0.18); display:flex; flex-direction:column; gap:4px;">
-                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="openEditListingWithPin('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                <div id="${escapeHtml(menuId)}" class="listing-dots-menu hidden" style="display:none; position:fixed; z-index:9999; min-width:200px; background:var(--card-bg, #fff); color:var(--text-color, #0f172a); border:1px solid var(--border, #cbd5e1); border-radius:12px; padding:6px; box-shadow:0 12px 28px rgba(0,0,0,0.22); flex-direction:column; gap:4px;">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="openEditListingWithPin('${id}'); closeAllListingMenus()">
                     ✏️ ${escapeHtml(t('editBtn'))}
                   </button>
-                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(shareUrl)}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="revealListingViews(event, '${id}'); closeAllListingMenus()">
+                    👁️ ${escapeHtml(t('showViewsBtn'))} (${viewsCount})
+                  </button>
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(shareUrl)}'); closeAllListingMenus()">
                     🔗 ${escapeHtml(t('shareAd'))}
                   </button>
-                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(storeUrl)}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="copyShareLink('${escapeHtml(storeUrl)}'); closeAllListingMenus()">
                     🏪 ${escapeHtml(t('share'))}
                   </button>
-                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="toggleSaveListing('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="toggleSaveListing('${id}'); closeAllListingMenus()">
                     ${isSaved ? '❤️ ' + escapeHtml(t('savedAd')) : '🤍 ' + escapeHtml(t('saveAd'))}
                   </button>
-                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="reportListing('${id}'); toggleListingMenu(event, '${escapeHtml(menuId)}')">
+                  <button type="button" class="btn-secondary" style="text-align:start;" onclick="reportListing('${id}'); closeAllListingMenus()">
                     🚩 ${escapeHtml(t('reportAd'))}
                   </button>
                 </div>
@@ -2138,6 +2200,10 @@
     }
 
     updateUrlParam('id', String(item.id));
+    incrementListingViewCount(item);
+    if (!state.revealedViewIds.includes(String(item.id))) {
+      state.revealedViewIds.push(String(item.id));
+    }
 
     const modal = $('#detailModal');
     const body = $('#modalBody');
@@ -2154,6 +2220,7 @@
     const shareUrl = listingShareLink(item.id);
     const storeUrl = storeShareLink(item.store_name || '');
     const isSaved = state.savedIds.includes(String(item.id));
+    const viewsCount = getListingViewsCount(item);
     const videoHtml = item.video_url
       ? `
         <div style="margin-top: 12px;">
@@ -2172,12 +2239,16 @@
       <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
       <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
       <p><strong>${t('category')}:</strong> ${categoryLabel(item.category)}</p>
+      <p><strong>${t('viewsLabel')}:</strong> 👁️ ${viewsCount}</p>
       <p><strong>${t('store')}:</strong> <button type="button" class="store-link-btn" onclick="closeModal(); openStoreFront('${encodeURIComponent(String(item.store_name || ''))}')">${escapeHtml(item.store_name || '')}</button></p>
       <p><strong>${t('description')}:</strong></p>
       <p>${escapeHtml(item.description || '')}</p>
       <div style="margin-top: 16px; display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn-secondary" onclick="openEditListingWithPin('${encodeURIComponent(String(item.id))}')">
           ✏️ ${escapeHtml(t('editBtn'))}
+        </button>
+        <button type="button" class="btn-secondary" onclick="revealListingViews(event, '${encodeURIComponent(String(item.id))}')">
+          👁️ ${escapeHtml(t('viewsLabel'))}: ${viewsCount}
         </button>
         <button type="button" class="btn-secondary" onclick="copyShareLink('${escapeHtml(shareUrl)}')">
           🔗 ${escapeHtml(t('shareAd'))}

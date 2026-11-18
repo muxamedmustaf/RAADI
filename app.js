@@ -259,37 +259,19 @@
 
   function getSystemPrefixScore(item, query) {
     if (!query) return 0;
-
     const titleNorm = normalizeText(item.title || '');
     const storeNorm = normalizeText(item.store_name || '');
     const locNorm = normalizeText(item.location || '');
     const catNorm = normalizeText(item.category || '');
     const descNorm = normalizeText(item.description || '');
 
-    const titleWords = titleNorm.split(' ').filter(Boolean);
-    const storeWords = storeNorm.split(' ').filter(Boolean);
-    const locWords = locNorm.split(' ').filter(Boolean);
-
-    if (titleNorm.startsWith(query)) {
-      return 1200 - Math.min(150, Math.max(0, titleNorm.length - query.length));
-    }
-    if (storeNorm.startsWith(query)) {
-      return 1150 - Math.min(150, Math.max(0, storeNorm.length - query.length));
-    }
-    if (locNorm.startsWith(query)) {
-      return 1100 - Math.min(150, Math.max(0, locNorm.length - query.length));
-    }
-
-    if (storeWords.some(w => w.startsWith(query))) return 950;
-    if (locWords.some(w => w.startsWith(query))) return 900;
-    if (titleWords.some(w => w.startsWith(query))) return 850;
-
+    if (titleNorm.startsWith(query)) return 1200;
+    if (storeNorm.startsWith(query)) return 1150;
+    if (locNorm.startsWith(query)) return 1100;
     if (storeNorm.includes(query)) return 650;
     if (locNorm.includes(query)) return 600;
     if (titleNorm.includes(query)) return 550;
-
     if (catNorm.includes(query) || descNorm.includes(query)) return 300;
-
     return -1;
   }
 
@@ -933,30 +915,12 @@
         animation: iskFloatCard 5.2s ease-in-out infinite;
         transition: box-shadow 0.25s ease, transform 0.25s ease;
       }
-      #listingsGrid > .card:nth-child(2n),
-      #listingsGrid > article.card:nth-child(2n) {
-        animation-delay: 1.1s;
-      }
-      #listingsGrid > .card:nth-child(3n),
-      #listingsGrid > article.card:nth-child(3n) {
-        animation-delay: 2.1s;
-      }
-      #listingsGrid > .card:hover,
-      #listingsGrid > article.card:hover {
+      #listingsGrid > .card:nth-child(2n) { animation-delay: 1.1s; }
+      #listingsGrid > .card:nth-child(3n) { animation-delay: 2.1s; }
+      #listingsGrid > .card:hover {
         box-shadow: 0 20px 38px rgba(15, 23, 42, 0.16) !important;
       }
-      .card-img-wrap,
-      .card-img-wrap img,
-      .hero-float-card,
-      .hero-float-card img,
-      .side-thumb-wrap img,
-      .admin-invoice-box img,
-      .modal-4d-stage {
-        animation: iskFloatThumb 4.6s ease-in-out infinite;
-      }
-      .listing-dots-menu.hidden {
-        display: none !important;
-      }
+      .listing-dots-menu.hidden { display: none !important; }
       .listing-dots-menu {
         max-width: min(230px, calc(100vw - 24px)) !important;
         border-radius: 14px !important;
@@ -1010,9 +974,7 @@
         pointer-events: none;
       }
       .carton-4d-btn,
-      .carton-4d-dots {
-        pointer-events: auto;
-      }
+      .carton-4d-dots { pointer-events: auto; }
       .carton-4d-btn {
         background: rgba(15, 23, 42, 0.72);
         color: #fff;
@@ -1073,10 +1035,6 @@
         font-size: 0.8rem;
         font-weight: 700;
         margin: 0;
-      }
-      .side-picker-box input[type="file"] {
-        font-size: 0.78rem;
-        padding: 6px;
       }
       .side-thumb-wrap {
         position: relative;
@@ -1176,7 +1134,7 @@
         padding: 18px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
       }
-      /* تحسين أزرار التحكم للمشرف (واضحة تشغيل/إيقاف) */
+      /* أزرار تحكم المشرف الواضحة (تشغيل/إيقاف بشكل أزرار متميزة) */
       .admin-control-bar {
         display: flex;
         gap: 6px;
@@ -1197,9 +1155,7 @@
         gap: 4px;
         transition: transform 0.1s ease, opacity 0.2s;
       }
-      .admin-action-btn:active {
-        transform: scale(0.96);
-      }
+      .admin-action-btn:active { transform: scale(0.96); }
       .admin-btn-approve { background: #059669; color: #fff; }
       .admin-btn-hide { background: #d97706; color: #fff; }
       .admin-btn-sold { background: #2563eb; color: #fff; }
@@ -1433,9 +1389,7 @@
       target.style.width = `${menuWidth}px`;
       const menuHeight = target.offsetHeight || 220;
 
-      let left = document.documentElement.dir === 'rtl'
-        ? rect.left
-        : rect.right - menuWidth;
+      let left = document.documentElement.dir === 'rtl' ? rect.left : rect.right - menuWidth;
       left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, left));
 
       let top = rect.top - menuHeight - 6;
@@ -1448,9 +1402,7 @@
     }
   };
 
-  document.addEventListener('click', () => {
-    closeAllListingMenus('');
-  });
+  document.addEventListener('click', () => { closeAllListingMenus(''); });
 
   window.openStoreFront = function(encodedStore) {
     const storeName = decodeURIComponent(String(encodedStore || '')).trim();
@@ -1512,16 +1464,10 @@
       function applyStep(nextStep) {
         step = nextStep;
         wrap.dataset.cartonStep = String(step);
-        if (cube) {
-          cube.style.transform = `rotateY(${-step * 90}deg)`;
-        }
+        if (cube) cube.style.transform = `rotateY(${-step * 90}deg)`;
         const normalized = ((step % 4) + 4) % 4;
-        if (label) {
-          label.textContent = `${normalized + 1}/4 • ${names[normalized]}`;
-        }
-        dots.forEach((dot, idx) => {
-          dot.classList.toggle('active', idx === normalized);
-        });
+        if (label) label.textContent = `${normalized + 1}/4 • ${names[normalized]}`;
+        dots.forEach((dot, idx) => dot.classList.toggle('active', idx === normalized));
       }
 
       layoutFaces();
@@ -1532,13 +1478,11 @@
         layoutFaces();
         applyStep(step - 1);
       });
-
       nextBtn?.addEventListener('click', ev => {
         ev.stopPropagation();
         layoutFaces();
         applyStep(step + 1);
       });
-
       dots.forEach((dot, idx) => {
         dot.addEventListener('click', ev => {
           ev.stopPropagation();
@@ -1548,9 +1492,7 @@
       });
 
       let startX = null;
-      wrap.addEventListener('pointerdown', ev => {
-        startX = ev.clientX;
-      });
+      wrap.addEventListener('pointerdown', ev => { startX = ev.clientX; });
       wrap.addEventListener('pointerup', ev => {
         if (startX === null) return;
         const delta = ev.clientX - startX;
@@ -1619,7 +1561,7 @@
       banner.className = 'free-promo-banner hidden';
       grid.insertAdjacentElement('beforebegin', banner);
     }
-    // التعديل 2: الترويج المجاني يظهر للجميع عند تفعيله
+    // وضع الترويج المجاني يظهر للجميع عند تفعيله
     if (state.freePromoActive) {
       banner.classList.remove('hidden');
       banner.innerHTML = `
@@ -1886,7 +1828,6 @@
     const isHidden = Boolean(item.is_hidden);
     const isSold = Boolean(item.is_sold);
 
-    // التعديل 3: أزرار تحكم المشرف أصبحت واضحة (تشغيل/إيقاف بشكل أزرار متميزة)
     return `
       <div class="admin-control-bar" onclick="event.stopPropagation()">
         ${!isApproved ? `
@@ -2029,7 +1970,6 @@
       const phone = whatsappUrl(item.phone || item.whatsapp, item.title || '');
       const cartonHtml = buildCarton4DHtml(images, item.title || '', `cardCarton-${idx}-${item.id}`);
       const isSaved = state.savedIds.includes(idRaw);
-      // التعديل 4: دكاكين تم التحقق بها بكلمة السر لها شارة خضراء
       const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)]);
       const timeText = relativeTimeLabel(item.created_at);
       const menuId = `dotsMenu-${item.id}`;
@@ -2306,9 +2246,7 @@
     let item = state.listings.find(x => String(x.id) === id);
 
     if (!item && typeof db?.getListingById === 'function') {
-      try {
-        item = await db.getListingById(id);
-      } catch (_) {}
+      try { item = await db.getListingById(id); } catch (_) {}
     }
     if (!item) {
       alert(t('noResults'));
@@ -2396,9 +2334,7 @@
     const id = decodeURIComponent(String(encodedId));
     let item = state.listings.find(x => String(x.id) === id);
     if (!item && typeof db?.getListingById === 'function') {
-      try {
-        item = await db.getListingById(id);
-      } catch (_) {}
+      try { item = await db.getListingById(id); } catch (_) {}
     }
     if (!item) return;
 
@@ -2477,9 +2413,7 @@
     `;
 
     editModal.style.display = 'flex';
-    $('#closePinEditBtn', editModal)?.addEventListener('click', () => {
-      editModal.style.display = 'none';
-    });
+    $('#closePinEditBtn', editModal)?.addEventListener('click', () => { editModal.style.display = 'none'; });
 
     $('#pinTextEditForm', editModal)?.addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -2571,19 +2505,17 @@
       if (lbl) lbl.textContent = `🔐 ${t('storePass')} *`;
     }
 
-    // التعديل 1: فصل قسم استعادة كلمة السر عن حقول الإعلان ووضعه في مكان واضح
+    // زر وقسم استعادة كلمة السر منفصل تماماً ومرتب بوضوح
     if (!$('#storeRecoveryGroup')) {
       const passGroup = $('#storePassGroup');
       if (passGroup) {
         const recGroup = document.createElement('div');
         recGroup.id = 'storeRecoveryGroup';
         recGroup.className = 'form-group';
+        recGroup.style.margin = '14px 0';
         recGroup.innerHTML = `
-          <label for="storeRecoveryWord">🗝️ ${escapeHtml(t('recoveryWord'))} *</label>
-          <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWord'))}">
-          <small style="display:block; color:var(--text-muted); font-size:0.78rem;">${escapeHtml(t('recoveryWordHint'))}</small>
-          <div style="margin-top:8px; padding:10px; border-radius:10px; background:rgba(15,118,110,0.08); border:1px solid rgba(15,118,110,0.2);">
-            <p style="margin:0 0 6px 0; font-size:0.82rem; font-weight:700;">نسيت كلمة سر متجرك؟</p>
+          <div style="padding:12px; border-radius:12px; background:rgba(15,118,110,0.08); border:1px solid rgba(15,118,110,0.25);">
+            <p style="margin:0 0 6px 0; font-size:0.85rem; font-weight:700; color:var(--primary, #0f766e);">هل نسيت كلمة سر متجرك؟</p>
             <button type="button" class="btn-secondary btn-block" onclick="openStorePasswordRecoveryModal()">
               📱 ${escapeHtml(t('recoverPassBtn'))}
             </button>
@@ -2592,8 +2524,6 @@
         passGroup.insertAdjacentElement('afterend', recGroup);
       }
     } else {
-      const rLbl = $('label[for="storeRecoveryWord"]');
-      if (rLbl) rLbl.textContent = `🗝️ ${t('recoveryWord')} *`;
       const rBtn = $('button[onclick*="openStorePasswordRecoveryModal"]');
       if (rBtn) rBtn.textContent = `📱 ${t('recoverPassBtn')}`;
     }
@@ -2752,11 +2682,7 @@
 
       singleBox.innerHTML = `
         <label for="singleImageInput">${escapeHtml(t('singleImageLabel'))} *</label>
-        <input
-          type="file"
-          id="singleImageInput"
-          accept="image/*"
-        />
+        <input type="file" id="singleImageInput" accept="image/*">
         ${state.singleImagePreviewUrl ? `
           <div class="side-thumb-wrap">
             <img src="${state.singleImagePreviewUrl}" alt="${escapeHtml(t('singleImageLabel'))}">
@@ -2810,12 +2736,7 @@
       return `
         <div class="side-picker-box">
           <label for="sideInput${idx}">${escapeHtml(label)} *</label>
-          <input
-            type="file"
-            id="sideInput${idx}"
-            data-side-idx="${idx}"
-            accept="image/*"
-          />
+          <input type="file" id="sideInput${idx}" data-side-idx="${idx}" accept="image/*">
           ${previewUrl ? `
             <div class="side-thumb-wrap">
               <img src="${previewUrl}" alt="${escapeHtml(label)}">
@@ -2874,9 +2795,7 @@
     state.previewBlobUrls = [];
   }
 
-  function initMultipleImagePicker() {
-    renderFourSidesInputs();
-  }
+  function initMultipleImagePicker() { renderFourSidesInputs(); }
 
   function initInvoicePicker() {
     const invoiceInput = $('#invoiceFile');
@@ -3006,15 +2925,9 @@
     body.innerHTML = `
       <div class="post-upload-card">
         <h3>✅ ${escapeHtml(t('postUploadTitle'))}</h3>
-        <p>
-          <strong>${escapeHtml(t('postUploadBody'))}</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})
-        </p>
-        <div class="post-upload-urgent">
-          ⏳ ${escapeHtml(t('postUpload5Min'))}
-        </div>
-        <div class="post-upload-welcome">
-          ${escapeHtml(t('postUploadWelcome'))}
-        </div>
+        <p><strong>${escapeHtml(t('postUploadBody'))}</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})</p>
+        <div class="post-upload-urgent">⏳ ${escapeHtml(t('postUpload5Min'))}</div>
+        <div class="post-upload-welcome">${escapeHtml(t('postUploadWelcome'))}</div>
         <div class="payment-account-card">
           <div><strong>${escapeHtml(t('paymentNumberLabel'))}</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NUMBER)}</span></div>
           <div><strong>${escapeHtml(t('paymentNameLabel'))}</strong> <span>${escapeHtml(cfg.PAYMENT_NAME)}</span></div>
@@ -3035,7 +2948,7 @@
     scrollResultsToTop();
   };
 
-  // التعديل 5: تعبير احترافي دقيق عند إدخال كلمة سر خاطئة أو متجر غير مسجل مع إتاحة خيار الاستعادة الفورية
+  // التحقق من صحة المتجر وكلمة المرور مع إتاحة الخيار الفوري للاستعادة عند الخطأ
   function validateOrReserveStoreName(storeName, storePass, recoveryWord = '', phoneVal = '') {
     const normalizedStore = normalizeText(storeName);
     const registry = loadStoreRegistryMerged();
@@ -3049,7 +2962,8 @@
       if (String(storePass || '') !== String(existingEntry.password || '')) {
         return { 
           ok: false, 
-          reason: `⚠️ تنبيه أمني: كلمة المرور المدخلة غير صحيحة لمتجر "${storeName}". يرجى التأكد من كلمة المرور أو استخدام خيار "استعادة كلمة السر" أدناه.` 
+          reason: `⚠️ عذراً، كلمة المرور المدخلة غير صحيحة لمتجر "${storeName}". هل نسيت كلمة المرور؟ يمكنك النقر على زر "استعادة كلمة السر" أدناه لاسترجاعها فوراً.`,
+          showRecoveryOption: true
         };
       }
       if (recoveryWord && !existingEntry.recoveryWord) {
@@ -3064,7 +2978,7 @@
     if (existsInListings && state.verifiedStoreName !== normalizedStore) {
       return { 
         ok: false, 
-        reason: `⚠️ تنبيه: اسم المتجر "${storeName}" مسجل مسبقاً بكلمة مرور خاصة. يرجى إدخال كلمة المرور الصحيحة الخاصة به أو تعديل اسم المتجر حرفاً واحداً.` 
+        reason: `⚠️ تنبيه: اسم المتجر "${storeName}" مسجل مسبقاً في نظام المتاجر الموثقة. يرجى إدخال كلمة المرور الصحيحة الخاصة به أو تعديل اسم المتجر حرفاً واحداً للاستمرار.` 
       };
     }
 
@@ -3118,9 +3032,7 @@
 
     modal.style.display = 'flex';
 
-    $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => {
-      modal.style.display = 'none';
-    });
+    $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => { modal.style.display = 'none'; });
 
     $('#storeRecoveryForm', modal)?.addEventListener('submit', ev => {
       ev.preventDefault();
@@ -3179,7 +3091,9 @@
     const storeCheck = validateOrReserveStoreName(storeNameVal, storePassVal, storeRecWordVal, phoneVal);
     if (!storeCheck.ok) {
       alert(storeCheck.reason);
-      if (storeCheck.focusRecovery) {
+      if (storeCheck.showRecoveryOption) {
+        window.openStorePasswordRecoveryModal();
+      } else if (storeCheck.focusRecovery) {
         $('#storeRecoveryWord')?.focus();
       } else {
         $('#storeName')?.focus();
@@ -3384,9 +3298,7 @@
       if (typeof onDone === 'function') onDone(storeName, storePass);
     };
 
-    $('#btnNewStoreZone', modal)?.addEventListener('click', () => {
-      finishOnboarding('', '');
-    });
+    $('#btnNewStoreZone', modal)?.addEventListener('click', () => { finishOnboarding('', ''); });
 
     $('#btnExistingStoreZone', modal)?.addEventListener('click', () => {
       const box = $('#storeZoneStepBox', modal);

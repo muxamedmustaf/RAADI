@@ -595,19 +595,19 @@
       changePassTabBtn: '🔄 Change Store Password',
       recoverTabBtn: '🔑 Recover Password',
       changePassTitle: 'Change Store Password via Phone Verification',
-      changePassSub: 'Verify your phone number and recovery keyword, receive a 6-digit verification code on your phone, then set a new password.',
-      sendOtpBtn: '📲 Send Verification Code to Phone',
+      changePassSub: 'Verify your phone number and recovery keyword, receive a 6-digit verification code on WhatsApp, then set a new password.',
+      sendOtpBtn: '📲 Send Verification Code to WhatsApp',
       otpLabel: '6-Digit Verification Code',
-      otpPlaceholder: 'Enter 6-digit code',
-      otpSentNotice: 'Verification code sent to your linked phone number:',
-      otpInvalid: 'Please enter the exact 6-digit verification code sent to your phone.',
+      otpPlaceholder: 'Enter 6-digit code from WhatsApp',
+      otpSentNotice: 'Verification code has been sent via WhatsApp to the linked phone number:',
+      otpInvalid: 'Please enter the exact 6-digit verification code sent to your WhatsApp.',
       newPassLabel: 'New Store Password',
       newPassPlaceholder: 'Enter new password (at least 4 chars)',
       newPassShort: 'Password must be at least 4 characters long.',
       confirmNewPassBtn: '✅ Save New Password',
       passwordChangedSuccess: 'Store password updated successfully across your account!',
       phoneAlreadyReservedError: 'Notice: This phone number is already reserved for another store. Each phone number can only belong to one store.',
-      storeAlreadyReservedError: 'Notice: This store name is already reserved for another merchant. Each store name can only belong to one account.',
+      storeAlreadyReservedError: 'Notice: This store name is already reserved for another account. Each store name can only belong to one account.',
       adminAssistBtn: '🛡️ Admin Help & Phone Verification',
       adminAssistTitle: '🛡️ Admin Store Verification & Password Assistance',
       adminAssistSub: 'Verify the store owner by phone number or store name, view or reset the store password, and update it across the account.',
@@ -810,12 +810,12 @@
       changePassTabBtn: '🔄 Beddel Furaha Dukaanka',
       recoverTabBtn: '🔑 Soo Celi Furaha',
       changePassTitle: 'Beddel Furaha Dukaanka Adigoo Isticmaalaya Xaqiijinta Telefoonka',
-      changePassSub: 'Xaqiiji lambarkaaga iyo erayga soo celinta, hel kood xaqiijin oo 6 god ah, ka dibna geli furaha cusub.',
-      sendOtpBtn: '📲 Dir Koodka Xaqiijinta Telefoonka',
+      changePassSub: 'Xaqiiji lambarkaaga iyo erayga soo celinta, hel koodka xaqiijin oo 6 god ah WhatsApp-kaaga, ka dibna geli furaha cusub.',
+      sendOtpBtn: '📲 Dir Koodka Xaqiijinta WhatsApp-ka',
       otpLabel: 'Koodka Xaqiijinta (6 God)',
-      otpPlaceholder: 'Geli koodka 6-da god ah',
-      otpSentNotice: 'Koodka xaqiijinta waxaa loo diray lambarka telefoonka ee ku xiran xisaabta:',
-      otpInvalid: 'Fadlan geli koodka xaqiijinta ee 6-da god ah ee saxda ah.',
+      otpPlaceholder: 'Geli koodka 6-da god ah ee WhatsApp-ka',
+      otpSentNotice: 'Koodka xaqiijinta waxaa loo diray WhatsApp-ka lambarka telefoonka ee ku xiran xisaabta:',
+      otpInvalid: 'Fadlan geli koodka xaqiijinta ee 6-da god ah ee saxda ah ee laguu soo diray WhatsApp-ka.',
       newPassLabel: 'Furaha Sirta ah ee Cusub',
       newPassPlaceholder: 'Geli furaha cusub (ugu yaraan 4 xaraf)',
       newPassShort: 'Furaha sirta ah waa inuu ka koobnaadaa ugu yaraan 4 xaraf.',
@@ -1025,12 +1025,12 @@
       changePassTabBtn: '🔄 تغيير كلمة السر',
       recoverTabBtn: '🔑 استرداد كلمة السر',
       changePassTitle: 'تغيير كلمة سر المتجر عبر التحقق من الهاتف',
-      changePassSub: 'أدخل رقم الهاتف المرتبط بالحساب وكلمة الاسترداد لإرسال كود تحقق مكون من 6 أرقام ثم تعيين كلمة سر جديدة.',
-      sendOtpBtn: '📲 إرسال كود التحقق إلى الهاتف',
+      changePassSub: 'أدخل رقم الهاتف المرتبط بالحساب وكلمة الاسترداد لإرسال كود تحقق مكون من 6 أرقام إلى واتساب صاحب المتجر ثم تعيين كلمة سر جديدة.',
+      sendOtpBtn: '📲 إرسال كود التحقق إلى واتساب الحساب',
       otpLabel: 'كود التحقق (6 أرقام)',
-      otpPlaceholder: 'أدخل كود التحقق المكون من 6 أرقام',
-      otpSentNotice: 'تم إرسال كود التحقق إلى رقم الهاتف المرتبط بالحساب:',
-      otpInvalid: 'يرجى إدخال كود التحقق الصحيح المكون من 6 أرقام المرسل إلى هاتفك.',
+      otpPlaceholder: 'أدخل كود التحقق المرسل إلى واتساب',
+      otpSentNotice: 'تم إرسال كود التحقق إلى واتساب رقم الهاتف المرتبط بالحساب:',
+      otpInvalid: 'يرجى إدخال كود التحقق الصحيح المكون من 6 أرقام المرسل إلى واتساب صاحب المتجر.',
       newPassLabel: 'كلمة السر الجديدة للمتجر',
       newPassPlaceholder: 'أدخل كلمة السر الجديدة (4 أحرف على الأقل)',
       newPassShort: 'يجب أن تتكون كلمة السر الجديدة من 4 أحرف على الأقل.',
@@ -3912,12 +3912,11 @@
         if (otpBanner) {
           otpBanner.innerHTML = `
             <div>${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(matchedEntry.phone || phoneInput)}</span></div>
-            <div style="margin-top:4px; font-size:0.9rem;">🔐 OTP: <span dir="ltr">${escapeHtml(generatedOtp)}</span></div>
           `;
         }
         if (resultBox) resultBox.textContent = '';
 
-        const targetPhone = String(matchedEntry.phone || phoneInput).replace(/\D/g, '');
+        const targetPhone = normalizePhoneDigits(matchedEntry.phone || phoneInput);
         if (targetPhone) {
           const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
           try {

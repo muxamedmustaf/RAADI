@@ -37,6 +37,17 @@
     return merged;
   }
 
+  async function ensureCloudConfigReady() {
+    let cfg = getCfg();
+    if ((!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) && typeof initSupabaseClient === 'function') {
+      try {
+        await initSupabaseClient();
+      } catch (_) {}
+      cfg = getCfg();
+    }
+    return cfg;
+  }
+
   function fileToDataUrl(file) {
     return new Promise((resolve, reject) => {
       if (!file) return resolve('');
@@ -48,7 +59,7 @@
   }
 
   async function supabaseRestRequest(path, options = {}) {
-    const cfg = getCfg();
+    const cfg = await ensureCloudConfigReady();
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
       throw new Error('Supabase credentials not configured');
     }
@@ -70,7 +81,7 @@
   }
 
   async function supabaseStorageUpload(file) {
-    const cfg = getCfg();
+    const cfg = await ensureCloudConfigReady();
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
       return await fileToDataUrl(file);
     }
@@ -112,7 +123,7 @@
   function ensureInterFileBridge() {
     const defaultDbBridge = {
       async getListings() {
-        const cfg = getCfg();
+        const cfg = await ensureCloudConfigReady();
         if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           return await supabaseRestRequest('listings?select=*&order=created_at.desc');
         }
@@ -122,7 +133,7 @@
         return await this.getListings();
       },
       async getListingById(id) {
-        const cfg = getCfg();
+        const cfg = await ensureCloudConfigReady();
         if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=*`);
           return Array.isArray(rows) ? rows[0] || null : null;
@@ -130,7 +141,7 @@
         return readLocalFallbackListings().find(x => String(x.id) === String(id)) || null;
       },
       async createListing(payload) {
-        const cfg = getCfg();
+        const cfg = await ensureCloudConfigReady();
         if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           const rows = await supabaseRestRequest('listings', {
             method: 'POST',
@@ -149,7 +160,7 @@
         return created;
       },
       async updateListing(id, payload) {
-        const cfg = getCfg();
+        const cfg = await ensureCloudConfigReady();
         if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
             method: 'PATCH',
@@ -167,7 +178,7 @@
         return null;
       },
       async deleteListing(id) {
-        const cfg = getCfg();
+        const cfg = await ensureCloudConfigReady();
         if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           return await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
             method: 'DELETE'
@@ -398,8 +409,8 @@
   }
 
   async function syncFreePromoFromCloud() {
-    const cfg = getCfg();
     const localActive = localStorage.getItem(FREE_PROMO_KEY) === '1';
+    const cfg = await ensureCloudConfigReady();
 
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
       applyFreePromoUiState(localActive);
@@ -416,7 +427,6 @@
       }
     } catch (_) {}
 
-    // Fallback check from recent cloud listings if app_settings is restricted or empty
     try {
       const recentPromoRows = await supabaseRestRequest('listings?select=is_free_promo,created_at&order=created_at.desc&limit=5');
       if (Array.isArray(recentPromoRows) && recentPromoRows.some(r => r && r.is_free_promo === true)) {
@@ -432,7 +442,7 @@
     const nextBool = Boolean(isActive);
     applyFreePromoUiState(nextBool);
 
-    const cfg = getCfg();
+    const cfg = await ensureCloudConfigReady();
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
       return { ok: true, cloudSynced: false };
     }
@@ -460,7 +470,7 @@
   }
 
   async function syncStoresFromCloud() {
-    const cfg = getCfg();
+    const cfg = await ensureCloudConfigReady();
     const mergedMap = { ...loadStoreRegistryMerged() };
 
     (state.listings || []).forEach(item => {
@@ -501,7 +511,7 @@
   async function saveStoreToCloud(entry) {
     const norm = normalizeText(entry.storeName);
     const updated = saveStoreRegistryMerged({ [norm]: entry });
-    const cfg = getCfg();
+    const cfg = await ensureCloudConfigReady();
     if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
       try {
         await supabaseRestRequest('stores?on_conflict=store_name_norm', {
@@ -1108,7 +1118,7 @@
       changeRecWordSub: 'تحقق برقم واتساب المتجر وكلمة السر الحالية أو كلمة التحقق السابقة لاستعادة كلمة التحقق أو تعيين كلمة تحقق جديدة.',
       showRecWordBtn: '👁️ استعادة / إظهار كلمة التحقق',
       newRecWordLabel: 'كلمة التحقق الجديدة للمتجر',
-      newRecWordPlaceholder: 'أدخل كلمة التحقق الجديدة',
+      newRecWordPlaceholder: 'أدخل كلمة التحقق الجديدة (مثال: جالكعيو)',
       newRecWordShort: 'يجب أن تتكون كلمة التحقق من حرفين على الأقل.',
       saveRecWordBtn: '💾 حفظ كلمة التحقق الجديدة',
       recWordChangedSuccess: 'تم تحديث كلمة التحقق الخاصة بالمتجر بنجاح!',
@@ -1116,7 +1126,7 @@
       changePassSub: 'أدخل رقم الهاتف المرتبط بالحساب وكلمة الاسترداد لإرسال كود تحقق مكون من 6 أرقام إلى واتساب صاحب المتجر ثم تعيين كلمة سر جديدة.',
       sendOtpBtn: '📲 إرسال كود التحقق إلى واتساب صاحب المتجر فقط',
       otpLabel: 'كود التحقق (6 أرقام)',
-      otpPlaceholder: 'أدخل كود التحقق المرسل إلى واتساب صاحب المتجر',
+      otpPlaceholder: 'أدخل كود التحقق المكون من 6 أرقام المرسل إلى الواتساب',
       otpSentNotice: 'تم توجيه بوابة كود التحقق حصراً إلى رقم واتساب صاحب المتجر المسجل للحساب:',
       otpInvalid: 'يرجى إدخال كود التحقق الصحيح المكون من 6 أرقام المرسل إلى واتساب صاحب المتجر.',
       newPassLabel: 'كلمة السر الجديدة للمتجر',
@@ -1425,18 +1435,6 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-      }
-      .isk-recovery-card {
-        margin-top: 10px;
-        padding: 12px;
-        border-radius: 12px;
-        background: rgba(15, 118, 110, 0.07);
-        border: 1px dashed rgba(15, 118, 110, 0.35);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
       }
       .carton-4d-wrap {
         position: relative;
@@ -2016,6 +2014,21 @@
     });
   }
 
+  function positionHeroShowcaseRelativeToResults() {
+    const stage = $('#heroFloatStage');
+    const grid = $('#listingsGrid');
+    const qfBar = $('#quickFilterBar');
+    if (!stage || !grid) return;
+
+    const hasSearchQuery = Boolean(normalizeText(state.search));
+    if (hasSearchQuery) {
+      grid.insertAdjacentElement('afterend', stage);
+    } else {
+      const anchor = qfBar || grid;
+      anchor.insertAdjacentElement('beforebegin', stage);
+    }
+  }
+
   function renderFloatingHeroShowcase(approvedItems) {
     const grid = $('#listingsGrid');
     if (!grid) return;
@@ -2059,6 +2072,7 @@
         }).join('')}
       </div>
     `;
+    positionHeroShowcaseRelativeToResults();
   }
 
   function renderFreePromoBanner() {
@@ -2126,6 +2140,8 @@
         renderListings();
       });
     });
+
+    positionHeroShowcaseRelativeToResults();
   }
 
   function syncFreePromoFormState() {
@@ -2222,7 +2238,13 @@
       newStorePassInput: 'newPassPlaceholder',
       newRecWordInput: 'newRecWordPlaceholder',
       adminAssistQueryInput: 'recoverPhonePlaceholder',
-      adminResetPassInput: 'adminResetPassPlaceholder'
+      adminResetPassInput: 'adminResetPassPlaceholder',
+      editTxtTitle: 'titlePlaceholder',
+      editTxtStore: 'storePlaceholder',
+      editTxtLocation: 'locationPlaceholder',
+      editTxtPrice: 'pricePlaceholder',
+      editTxtPhone: 'phonePlaceholder',
+      editTxtDesc: 'descriptionPlaceholder'
     };
 
     Object.entries(map).forEach(([id, key]) => {
@@ -2700,11 +2722,14 @@
         btn.disabled = true;
         const result = await saveFreePromoToCloud(nextVal);
         btn.disabled = false;
-        if (result && result.cloudSynced === false && getCfg().SUPABASE_URL && getCfg().SUPABASE_ANON_KEY) {
+        const cfg = getCfg();
+        if (result && result.cloudSynced === false && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           alert(
             state.language === 'ar'
               ? 'تم التفعيل على جهازك، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase (تحقق من وجود الجدول وسياسات RLS للقراءة والكتابة).'
-              : 'Free mode updated locally, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
+              : state.language === 'so'
+                ? 'Waa lagu shaqeysiiyay qalabkaaga, balse lama xaqiijin isku-xirka app_settings ee Supabase.'
+                : 'Free mode updated locally, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
           );
         }
       });
@@ -2998,6 +3023,7 @@
     `;
 
     editModal.style.display = 'flex';
+    syncInputPlaceholdersByLanguage();
     $('#closePinEditBtn', editModal)?.addEventListener('click', () => { editModal.style.display = 'none'; });
 
     $('#pinTextEditForm', editModal)?.addEventListener('submit', async ev => {
@@ -3061,7 +3087,12 @@
 
   function organizeAddFormIntoCards() {
     const form = $('#addListingForm');
-    if (!form || form.dataset.cardsOrganized === '1') return;
+    if (!form) return;
+
+    // Remove the recovery section if present so visitors don't confuse it with a required section
+    $('#storeRecoveryGroup', form)?.remove();
+
+    if (form.dataset.cardsOrganized === '1') return;
 
     const getGroup = id => {
       const el = document.getElementById(id);
@@ -3190,41 +3221,6 @@
           recBox.style.opacity = '1';
         }
       });
-    }
-
-    if (!$('#storeRecoveryGroup')) {
-      const passGroup = $('#storePassGroup');
-      if (passGroup) {
-        const recGroup = document.createElement('div');
-        recGroup.id = 'storeRecoveryGroup';
-        recGroup.className = 'isk-recovery-card';
-        recGroup.innerHTML = `
-          <span id="lblRecoverCardTitle" style="font-size:0.83rem; font-weight:700; color:var(--primary, #0f766e);">
-            🗝️ ${escapeHtml(t('recoverPassTitle'))}
-          </span>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn-secondary" id="btnOpenRecoverModal" onclick="openStorePasswordRecoveryModal('recover')">
-              ${escapeHtml(t('recoverPassBtn'))}
-            </button>
-            <button type="button" class="btn-secondary" id="btnOpenChangePassModal" onclick="openStorePasswordRecoveryModal('change')">
-              ${escapeHtml(t('changePassTabBtn'))}
-            </button>
-            <button type="button" class="btn-secondary" id="btnOpenRecWordModal" onclick="openStorePasswordRecoveryModal('recoveryWord')">
-              ${escapeHtml(t('changeRecWordTabBtn'))}
-            </button>
-          </div>
-        `;
-        passGroup.insertAdjacentElement('afterend', recGroup);
-      }
-    } else {
-      const rTitle = $('#lblRecoverCardTitle');
-      if (rTitle) rTitle.textContent = `🗝️ ${t('recoverPassTitle')}`;
-      const rBtn = $('#btnOpenRecoverModal');
-      if (rBtn) rBtn.textContent = t('recoverPassBtn');
-      const cBtn = $('#btnOpenChangePassModal');
-      if (cBtn) cBtn.textContent = t('changePassTabBtn');
-      const wBtn = $('#btnOpenRecWordModal');
-      if (wBtn) wBtn.textContent = t('changeRecWordTabBtn');
     }
 
     const mainInput = $('#imageFile');
@@ -3980,6 +3976,7 @@
           if (pinModal) {
             pinModal.classList.remove('hidden');
             pinModal.style.display = 'flex';
+            syncInputPlaceholdersByLanguage();
           }
         }
       });
@@ -4159,7 +4156,6 @@
         }
         if (resultBox) resultBox.textContent = '';
 
-        // Restricted strictly to the verified store owner's WhatsApp number only
         const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
         try {
           window.open(`https://wa.me/${ownerPhoneDigits}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');

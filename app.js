@@ -408,6 +408,35 @@
     return updated;
   }
 
+  async function updateStorePasswordEverywhere(entry, newPassword) {
+    const updatedEntry = {
+      ...entry,
+      password: String(newPassword)
+    };
+    await saveStoreToCloud(updatedEntry);
+
+    const norm = normalizeText(entry.storeName);
+    const matchingListings = (state.listings || []).filter(
+      x => normalizeText(x.store_name) === norm
+    );
+
+    for (const ad of matchingListings) {
+      ad.store_password = String(newPassword);
+      try {
+        if (typeof db?.updateListing === 'function') {
+          await db.updateListing(ad.id, { store_password: String(newPassword) });
+        }
+      } catch (_) {}
+    }
+
+    if (state.verifiedStoreName === norm) {
+      state.verifiedStorePassword = String(newPassword);
+    }
+    if ($('#storeReservationPass') && normalizeText($('#storeName')?.value) === norm) {
+      $('#storeReservationPass').value = String(newPassword);
+    }
+  }
+
   function updateUrlParam(key, value) {
     try {
       const url = new URL(location.href);
@@ -461,7 +490,8 @@
     freePromoActive: localStorage.getItem(FREE_PROMO_KEY) === '1',
     verifiedStoreName: '',
     verifiedStorePassword: '',
-    onboardingCompleted: localStorage.getItem(ONBOARDING_DONE_KEY) === '1',
+    clientMode: '',
+    onboardingCompleted: true,
     savedIds: loadJsonStorage(SAVED_ADS_KEY, []),
     reportedIds: loadJsonStorage(REPORTED_ADS_KEY, []),
     localViews: loadJsonStorage(LOCAL_VIEWS_KEY, {}),
@@ -473,6 +503,29 @@
     en: {
       pageTitle: '⭐ Iska Iibi | Premium Classifieds & Direct Marketplace',
       logoText: 'Iska Iibi',
+      loginBtn: '🔐 Login',
+      loginModalTitle: '🔐 Site Login — Client Portal',
+      loginModalSub: 'Choose whether you are a returning client or a new client before proceeding.',
+      existingClientBtn: '👤 Existing Client',
+      existingClientSub: 'Sign in to your registered store and load your store credentials smoothly.',
+      newClientBtn: '✨ New Client',
+      newClientSub: 'Set up a new store identity, security password, and recovery keyword.',
+      existingClientSuccess: 'Logged in to your store successfully!',
+      newClientPrepared: 'New client store setup ready! You can now publish your listing.',
+      changePassTabBtn: '🔄 Change Store Password',
+      recoverTabBtn: '🔑 Recover Password',
+      changePassTitle: 'Change Store Password via Phone Verification',
+      changePassSub: 'Verify your phone number and recovery keyword, receive a 6-digit verification code on your phone, then set a new password.',
+      sendOtpBtn: '📲 Send Verification Code to Phone',
+      otpLabel: '6-Digit Verification Code',
+      otpPlaceholder: 'Enter 6-digit code',
+      otpSentNotice: 'Verification code sent to your linked phone number:',
+      otpInvalid: 'Please enter the exact 6-digit verification code sent to your phone.',
+      newPassLabel: 'New Store Password',
+      newPassPlaceholder: 'Enter new password (at least 4 chars)',
+      newPassShort: 'Password must be at least 4 characters long.',
+      confirmNewPassBtn: '✅ Save New Password',
+      passwordChangedSuccess: 'Store password updated successfully across your account!',
       search: '✨ Search for phone, car, livestock, store, city...',
       add: 'Publish New Listing',
       addSub: 'Enter professional item details clearly to attract high-value buyers',
@@ -513,11 +566,11 @@
       storePassPlaceholder: 'Enter a strong store password',
       recoveryWord: 'Secure Recovery Keyword',
       recoveryWordPlaceholder: 'e.g. Galkayo or favorite word',
-      recoveryWordHint: 'Save a secret word (e.g. your city or favorite word) to recover your store password anytime.',
-      recoveryWordRequired: 'Please enter a recovery keyword so you can recover your store password if forgotten.',
-      recoverPassBtn: '🔑 Recover Store Password',
-      recoverPassTitle: 'Instant Store Password Recovery',
-      recoverPassSub: 'Enter your registered phone number and recovery keyword to securely retrieve your store password.',
+      recoveryWordHint: 'Save a secret word (e.g. your city or favorite word) to recover or change your store password anytime.',
+      recoveryWordRequired: 'Please enter a recovery keyword so you can recover or change your store password if forgotten.',
+      recoverPassBtn: '🔑 Recover / Change Password',
+      recoverPassTitle: 'Store Password Recovery & Change',
+      recoverPassSub: 'Enter your registered phone number and recovery keyword to retrieve or change your store password.',
       recoverPhonePlaceholder: 'e.g. 252907...',
       recoverSubmitBtn: 'Verify & Recover Password',
       recoverNotFound: 'Notice: No verified store matches this phone number and recovery keyword. Please check your inputs.',
@@ -652,6 +705,29 @@
     so: {
       pageTitle: '⭐ Iska Iibi | Suuqa Xayeysiisyada & Dukaamada Xaqiijisan',
       logoText: 'Iska Iibi',
+      loginBtn: '🔐 Galitaanka',
+      loginModalTitle: '🔐 Galitaanka Bogga — Aagga Macmiilka',
+      loginModalSub: 'Dooro haddii aad tahay macmiil hore u jiray ama macmiil cusub kahor intaadan sii wadin.',
+      existingClientBtn: '👤 Macmiil Hore',
+      existingClientSub: 'Ku gal dukaankaaga diiwaangashan oo si fudud u soo rar xogtaada.',
+      newClientBtn: '✨ Macmiil Cusub',
+      newClientSub: 'Deji magaca dukaanka cusub, furaha sirta ah, iyo erayga soo celinta.',
+      existingClientSuccess: 'Si guul leh ayaad ugu gashay dukaankaaga!',
+      newClientPrepared: 'Diyaarinta macmiilka cusub way dhammaatay! Hadda waad daabici kartaa.',
+      changePassTabBtn: '🔄 Beddel Furaha Dukaanka',
+      recoverTabBtn: '🔑 Soo Celi Furaha',
+      changePassTitle: 'Beddel Furaha Dukaanka Adigoo Isticmaalaya Xaqiijinta Telefoonka',
+      changePassSub: 'Xaqiiji lambarkaaga iyo erayga soo celinta, hel kood xaqiijin oo 6 god ah, ka dibna geli furaha cusub.',
+      sendOtpBtn: '📲 Dir Koodka Xaqiijinta Telefoonka',
+      otpLabel: 'Koodka Xaqiijinta (6 God)',
+      otpPlaceholder: 'Geli koodka 6-da god ah',
+      otpSentNotice: 'Koodka xaqiijinta waxaa loo diray lambarka telefoonka ee ku xiran xisaabta:',
+      otpInvalid: 'Fadlan geli koodka xaqiijinta ee 6-da god ah ee saxda ah.',
+      newPassLabel: 'Furaha Sirta ah ee Cusub',
+      newPassPlaceholder: 'Geli furaha cusub (ugu yaraan 4 xaraf)',
+      newPassShort: 'Furaha sirta ah waa inuu ka koobnaadaa ugu yaraan 4 xaraf.',
+      confirmNewPassBtn: '✅ Kaydi Furaha Cusub',
+      passwordChangedSuccess: 'Furaha sirta ah ee dukaanka si guul leh ayaa loo beddelay!',
       search: '✨ Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
       add: 'Daabac Xayeysiis Cusub',
       addSub: 'Geli xogta badeecadda si xirfad leh si ay iibsadayaashu u soo jiitaan',
@@ -692,11 +768,11 @@
       storePassPlaceholder: 'Geli furaha sirta ah ee dukaanka',
       recoveryWord: 'Erayga Soo Celinta Ammaan',
       recoveryWordPlaceholder: 'Tusaale: Gaalkacyo ama eray aad jeceshahay',
-      recoveryWordHint: 'Kaydi eray gaar ah (sida magaaladaada) si aad ugu soo ceshato furaha dukaankaaga.',
+      recoveryWordHint: 'Kaydi eray gaar ah (sida magaaladaada) si aad ugu soo ceshato ama u beddesho furaha dukaankaaga.',
       recoveryWordRequired: 'Fadlan geli eray soo celin si aad u ilaaliso magaca dukaankaaga.',
-      recoverPassBtn: '🔑 Soo Celi Furaha Dukaanka',
-      recoverPassTitle: 'Soo Celinta Degdeg ah ee Furaha Dukaanka',
-      recoverPassSub: 'Geli lambarkaaga telefoonka iyo erayga soo celinta si aad si ammaan ah ugu hesho furahaaga.',
+      recoverPassBtn: '🔑 Soo Celi / Beddel Furaha',
+      recoverPassTitle: 'Soo Celinta & Beddelidda Furaha Dukaanka',
+      recoverPassSub: 'Geli lambarkaaga telefoonka iyo erayga soo celinta si aad u hesho ama u beddesho furaha dukaankaaga.',
       recoverPhonePlaceholder: 'Tusaale: 252907...',
       recoverSubmitBtn: 'Xaqiiji oo Soo Celi Furaha',
       recoverNotFound: 'Ogeysiis: Lama helin dukaan xaqiijisan oo wata lambarkan iyo eraygan. Fadlan dib u hubi.',
@@ -831,6 +907,29 @@
     ar: {
       pageTitle: '⭐ إسكا إيبي | منصة الإعلانات المميزة والمتاجر الموثقة',
       logoText: 'إسكا إيبي',
+      loginBtn: '🔐 الدخول',
+      loginModalTitle: '🔐 تسجيل الدخول إلى الموقع — بوابة العميل',
+      loginModalSub: 'اختر ما إذا كنت عميلاً موجوداً مسبقاً أو عميلاً جديداً قبل المتابعة.',
+      existingClientBtn: '👤 عميل موجود',
+      existingClientSub: 'سجّل دخولك إلى متجرك المسجل وحمّل بياناتك تلقائياً بسهولة.',
+      newClientBtn: '✨ عميل جديد',
+      newClientSub: 'جهّز هوية متجرك الجديد، كلمة السر، وكلمة الاسترداد الآمنة.',
+      existingClientSuccess: 'تم تسجيل دخولك إلى متجرك بنجاح!',
+      newClientPrepared: 'تم تجهيز وضع العميل الجديد! يمكنك الآن نشر إعلانك بترتيب كامل.',
+      changePassTabBtn: '🔄 تغيير كلمة السر',
+      recoverTabBtn: '🔑 استرداد كلمة السر',
+      changePassTitle: 'تغيير كلمة سر المتجر عبر التحقق من الهاتف',
+      changePassSub: 'أدخل رقم الهاتف المرتبط بالحساب وكلمة الاسترداد لإرسال كود تحقق مكون من 6 أرقام ثم تعيين كلمة سر جديدة.',
+      sendOtpBtn: '📲 إرسال كود التحقق إلى الهاتف',
+      otpLabel: 'كود التحقق (6 أرقام)',
+      otpPlaceholder: 'أدخل كود التحقق المكون من 6 أرقام',
+      otpSentNotice: 'تم إرسال كود التحقق إلى رقم الهاتف المرتبط بالحساب:',
+      otpInvalid: 'يرجى إدخال كود التحقق الصحيح المكون من 6 أرقام المرسل إلى هاتفك.',
+      newPassLabel: 'كلمة السر الجديدة للمتجر',
+      newPassPlaceholder: 'أدخل كلمة السر الجديدة (4 أحرف على الأقل)',
+      newPassShort: 'يجب أن تتكون كلمة السر الجديدة من 4 أحرف على الأقل.',
+      confirmNewPassBtn: '✅ حفظ كلمة السر الجديدة',
+      passwordChangedSuccess: 'تم تغيير كلمة سر المتجر وحفظها بنجاح في حسابك!',
       search: '✨ ابحث عن هاتف، سيارة، مواشي، متجر أو مدينة...',
       add: 'نشر إعلان جديد',
       addSub: 'أدخل تفاصيل المنتج باحترافية لجذب المشترين الجادين',
@@ -871,11 +970,11 @@
       storePassPlaceholder: 'أدخل كلمة سر قوية لحماية المتجر',
       recoveryWord: 'كلمة الاسترداد الآمنة',
       recoveryWordPlaceholder: 'مثال: جالكعيو أو كلمة سرية خاصة بك',
-      recoveryWordHint: 'احفظ كلمة سرية (مثل اسم مدينتك أو كلمة مفضلة) لاسترجاع كلمة سر متجرك فوراً إذا نسيتها.',
+      recoveryWordHint: 'احفظ كلمة سرية (مثل اسم مدينتك أو كلمة مفضلة) لاسترجاع أو تغيير كلمة سر متجرك فوراً عند الحاجة.',
       recoveryWordRequired: 'يرجى إدخال كلمة استرداد آمنة لحماية اسم متجرك الجديد واسترجاع كلمة السر عند الحاجة.',
-      recoverPassBtn: '🔑 استرداد كلمة سر المتجر',
-      recoverPassTitle: 'استرداد فوري لكلمة سر المتجر',
-      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة سر متجرك بأمان تام.',
+      recoverPassBtn: '🔑 استرداد / تغيير كلمة السر',
+      recoverPassTitle: 'استرداد وتغيير كلمة سر المتجر',
+      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة السر أو تغييرها عبر كود تحقق.',
       recoverPhonePlaceholder: 'مثال: 252907...',
       recoverSubmitBtn: 'التحقق واستعادة كلمة السر',
       recoverNotFound: 'تنبيه: لا يوجد متجر موثق يطابق رقم الهاتف وكلمة الاسترداد المدخلة. يرجى المراجعة.',
@@ -1066,6 +1165,33 @@
         border-radius: 14px !important;
         padding: 8px !important;
         box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28) !important;
+      }
+      .isk-login-choice-card {
+        border: 1px solid var(--border, #cbd5e1);
+        border-radius: 14px;
+        padding: 14px;
+        background: var(--bg, #f8fafc);
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transition: border-color 0.2s ease, transform 0.2s ease;
+      }
+      .isk-login-choice-card:hover {
+        border-color: var(--primary, #0f766e);
+        transform: translateY(-2px);
+      }
+      .isk-tab-switch {
+        display: flex;
+        gap: 8px;
+        margin-bottom: 12px;
+        flex-wrap: wrap;
+      }
+      .isk-otp-box {
+        margin-top: 10px;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px solid rgba(16, 185, 129, 0.35);
       }
       .isk-form-section-card {
         background: var(--bg, #f8fafc);
@@ -1831,6 +1957,36 @@
     langSelect.value = state.language;
   }
 
+  function ensureHeaderLoginButton() {
+    const langSelect = $('#langSelect');
+    const adminBtn = $('#adminToggleBtn');
+    let loginBtn = $('#clientLoginHeaderBtn');
+
+    if (!loginBtn) {
+      loginBtn = document.createElement('button');
+      loginBtn.type = 'button';
+      loginBtn.id = 'clientLoginHeaderBtn';
+      loginBtn.className = 'btn-secondary';
+      loginBtn.style.marginInlineStart = '6px';
+      loginBtn.addEventListener('click', () => {
+        window.openSiteLoginModal();
+      });
+
+      if (adminBtn && adminBtn.parentElement) {
+        adminBtn.insertAdjacentElement('beforebegin', loginBtn);
+      } else if (langSelect && langSelect.parentElement) {
+        langSelect.insertAdjacentElement('afterend', loginBtn);
+      } else {
+        document.body.prepend(loginBtn);
+      }
+    }
+
+    const activeStoreLabel = state.verifiedStoreName
+      ? ` (${state.verifiedStoreName})`
+      : '';
+    loginBtn.textContent = `${t('loginBtn')}${activeStoreLabel}`;
+  }
+
   function syncInputPlaceholdersByLanguage() {
     const map = {
       searchInput: 'search',
@@ -1845,7 +2001,11 @@
       pinCode: 'pinPlaceholder',
       adminPasswordInput: 'adminPassPlaceholder',
       recoverPhoneInput: 'recoverPhonePlaceholder',
-      recoverWordInput: 'recoveryWordPlaceholder'
+      recoverWordInput: 'recoveryWordPlaceholder',
+      loginExistingStoreInput: 'storePlaceholder',
+      loginExistingPassInput: 'storePassPlaceholder',
+      otpCodeInput: 'otpPlaceholder',
+      newStorePassInput: 'newPassPlaceholder'
     };
 
     Object.entries(map).forEach(([id, key]) => {
@@ -1938,6 +2098,7 @@
     }
 
     syncLanguageSelectOptions();
+    ensureHeaderLoginButton();
     ensureAddFormExtraFields();
     syncInputPlaceholdersByLanguage();
     renderFourSidesInputs();
@@ -2354,6 +2515,7 @@
       if (pinModal) {
         pinModal.classList.remove('hidden');
         pinModal.style.display = 'flex';
+        syncInputPlaceholdersByLanguage();
         pinInput?.focus();
       }
     });
@@ -2800,9 +2962,14 @@
           <span id="lblRecoverCardTitle" style="font-size:0.83rem; font-weight:700; color:var(--primary, #0f766e);">
             🗝️ ${escapeHtml(t('recoverPassTitle'))}
           </span>
-          <button type="button" class="btn-secondary" id="btnOpenRecoverModal" onclick="openStorePasswordRecoveryModal()">
-            ${escapeHtml(t('recoverPassBtn'))}
-          </button>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn-secondary" id="btnOpenRecoverModal" onclick="openStorePasswordRecoveryModal('recover')">
+              ${escapeHtml(t('recoverPassBtn'))}
+            </button>
+            <button type="button" class="btn-secondary" id="btnOpenChangePassModal" onclick="openStorePasswordRecoveryModal('change')">
+              ${escapeHtml(t('changePassTabBtn'))}
+            </button>
+          </div>
         `;
         passGroup.insertAdjacentElement('afterend', recGroup);
       }
@@ -2811,6 +2978,8 @@
       if (rTitle) rTitle.textContent = `🗝️ ${t('recoverPassTitle')}`;
       const rBtn = $('#btnOpenRecoverModal');
       if (rBtn) rBtn.textContent = t('recoverPassBtn');
+      const cBtn = $('#btnOpenChangePassModal');
+      if (cBtn) cBtn.textContent = t('changePassTabBtn');
     }
 
     const mainInput = $('#imageFile');
@@ -3309,7 +3478,34 @@
     return { ok: true };
   }
 
-  window.openStorePasswordRecoveryModal = async function() {
+  function findStoreAccountByPhoneAndWord(registry, phoneDigits, wordNorm) {
+    const allCandidates = [
+      ...Object.values(registry || {}),
+      ...(state.listings || [])
+        .filter(x => x && x.store_password)
+        .map(x => ({
+          storeName: x.store_name,
+          password: x.store_password,
+          phone: x.phone || '',
+          recoveryWord: x.recovery_word || ''
+        }))
+    ];
+
+    return allCandidates.find(entry => {
+      if (!entry) return false;
+      const entryPhone = String(entry.phone || '').replace(/\D/g, '');
+      const entryWord = normalizeText(entry.recoveryWord || '');
+      const phoneMatch = phoneDigits && entryPhone && (
+        entryPhone === phoneDigits ||
+        entryPhone.endsWith(phoneDigits) ||
+        phoneDigits.endsWith(entryPhone)
+      );
+      const wordMatch = wordNorm && entryWord && entryWord === wordNorm;
+      return Boolean(phoneMatch && wordMatch);
+    }) || null;
+  }
+
+  window.openStorePasswordRecoveryModal = async function(initialMode = 'recover') {
     await syncStoresFromCloud();
     let modal = $('#storeRecoveryModal');
     if (!modal) {
@@ -3319,81 +3515,309 @@
       document.body.appendChild(modal);
     }
 
+    let activeTab = initialMode === 'change' ? 'change' : 'recover';
+    let generatedOtp = '';
+    let verifiedAccountForChange = null;
+
+    const renderModalContent = () => {
+      modal.innerHTML = `
+        <div class="custom-overlay-card">
+          <h3>🗝️ ${escapeHtml(activeTab === 'change' ? t('changePassTitle') : t('recoverPassTitle'))}</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted);">
+            ${escapeHtml(activeTab === 'change' ? t('changePassSub') : t('recoverPassSub'))}
+          </p>
+
+          <div class="isk-tab-switch">
+            <button type="button" class="qf-pill ${activeTab === 'recover' ? 'active' : ''}" id="tabRecoverMode">
+              ${escapeHtml(t('recoverTabBtn'))}
+            </button>
+            <button type="button" class="qf-pill ${activeTab === 'change' ? 'active' : ''}" id="tabChangePassMode">
+              ${escapeHtml(t('changePassTabBtn'))}
+            </button>
+          </div>
+
+          <form id="storeRecoveryForm">
+            <div class="form-group">
+              <label>${escapeHtml(t('phone'))} *</label>
+              <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
+            </div>
+            <div class="form-group">
+              <label>${escapeHtml(t('recoveryWord'))} *</label>
+              <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+            </div>
+
+            <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
+
+            ${activeTab === 'recover' ? `
+              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
+                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
+              </div>
+            ` : `
+              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                <button type="button" class="btn-primary btn-block" id="btnSendVerificationOtp">
+                  ${escapeHtml(t('sendOtpBtn'))}
+                </button>
+                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
+              </div>
+
+              <div id="otpVerificationStepBox" class="isk-otp-box hidden">
+                <div id="otpSentBanner" style="font-size:0.84rem; font-weight:700; color:#059669; margin-bottom:8px;"></div>
+                <div class="form-group">
+                  <label>${escapeHtml(t('otpLabel'))} *</label>
+                  <input type="text" id="otpCodeInput" maxlength="6" inputmode="numeric" placeholder="${escapeHtml(t('otpPlaceholder'))}">
+                </div>
+                <div class="form-group">
+                  <label>${escapeHtml(t('newPassLabel'))} *</label>
+                  <input type="password" id="newStorePassInput" placeholder="${escapeHtml(t('newPassPlaceholder'))}">
+                </div>
+                <button type="button" class="btn-primary btn-block" id="btnApplyNewPassword">
+                  ${escapeHtml(t('confirmNewPassBtn'))}
+                </button>
+              </div>
+            `}
+          </form>
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+      syncInputPlaceholdersByLanguage();
+
+      $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+      });
+
+      $('#tabRecoverMode', modal)?.addEventListener('click', () => {
+        activeTab = 'recover';
+        generatedOtp = '';
+        verifiedAccountForChange = null;
+        renderModalContent();
+      });
+
+      $('#tabChangePassMode', modal)?.addEventListener('click', () => {
+        activeTab = 'change';
+        generatedOtp = '';
+        verifiedAccountForChange = null;
+        renderModalContent();
+      });
+
+      const formEl = $('#storeRecoveryForm', modal);
+      formEl?.addEventListener('submit', async ev => {
+        ev.preventDefault();
+        const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
+        const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
+        const resultBox = $('#recoverResultBox', modal);
+        const registry = await syncStoresFromCloud();
+
+        const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
+        if (!matchedEntry) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('recoverNotFound');
+          }
+          return;
+        }
+
+        if (resultBox) {
+          resultBox.style.color = '#059669';
+          resultBox.innerHTML = `
+            <div>${escapeHtml(t('recoverFoundPrefix'))}</div>
+            <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
+              🏪 ${escapeHtml(matchedEntry.storeName)} — 🔑 <span dir="ltr">${escapeHtml(matchedEntry.password)}</span>
+            </div>
+          `;
+        }
+
+        if ($('#storeName')) $('#storeName').value = matchedEntry.storeName || '';
+        if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
+      });
+
+      $('#btnSendVerificationOtp', modal)?.addEventListener('click', async () => {
+        const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
+        const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
+        const resultBox = $('#recoverResultBox', modal);
+        const registry = await syncStoresFromCloud();
+
+        const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
+        if (!matchedEntry) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('recoverNotFound');
+          }
+          return;
+        }
+
+        verifiedAccountForChange = matchedEntry;
+        generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
+
+        const otpBox = $('#otpVerificationStepBox', modal);
+        const otpBanner = $('#otpSentBanner', modal);
+        if (otpBox) otpBox.classList.remove('hidden');
+        if (otpBanner) {
+          otpBanner.innerHTML = `
+            <div>${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(matchedEntry.phone || phoneInput)}</span></div>
+            <div style="margin-top:4px; font-size:0.9rem;">🔐 OTP: <span dir="ltr">${escapeHtml(generatedOtp)}</span></div>
+          `;
+        }
+        if (resultBox) resultBox.textContent = '';
+
+        const targetPhone = String(matchedEntry.phone || phoneInput).replace(/\D/g, '');
+        if (targetPhone) {
+          const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
+          try {
+            window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');
+          } catch (_) {}
+        }
+      });
+
+      $('#btnApplyNewPassword', modal)?.addEventListener('click', async () => {
+        const enteredOtp = ($('#otpCodeInput', modal)?.value || '').trim();
+        const newPass = ($('#newStorePassInput', modal)?.value || '').trim();
+        const resultBox = $('#recoverResultBox', modal);
+
+        if (!generatedOtp || enteredOtp !== generatedOtp) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('otpInvalid');
+          }
+          return;
+        }
+
+        if (newPass.length < 4) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('newPassShort');
+          }
+          return;
+        }
+
+        if (!verifiedAccountForChange) return;
+
+        await updateStorePasswordEverywhere(verifiedAccountForChange, newPass);
+        alert(t('passwordChangedSuccess'));
+        ensureHeaderLoginButton();
+        modal.style.display = 'none';
+      });
+    };
+
+    renderModalContent();
+  };
+
+  window.openSiteLoginModal = function() {
+    let modal = $('#siteLoginChoiceModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'siteLoginChoiceModal';
+      modal.className = 'custom-overlay-modal';
+      document.body.appendChild(modal);
+    }
+
     modal.innerHTML = `
       <div class="custom-overlay-card">
-        <h3>🗝️ ${escapeHtml(t('recoverPassTitle'))}</h3>
-        <p style="font-size:0.85rem; color:var(--text-muted);">${escapeHtml(t('recoverPassSub'))}</p>
-        <form id="storeRecoveryForm">
-          <div class="form-group">
-            <label>${escapeHtml(t('phone'))} *</label>
-            <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="margin:0;">${escapeHtml(t('loginModalTitle'))}</h3>
+          <button type="button" class="btn-secondary" id="closeSiteLoginBtn">✕</button>
+        </div>
+        <p style="font-size:0.86rem; color:var(--text-muted); margin-top:6px;">
+          ${escapeHtml(t('loginModalSub'))}
+        </p>
+
+        <div id="siteLoginActionArea" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
+          <div class="isk-login-choice-card">
+            <strong>${escapeHtml(t('existingClientBtn'))}</strong>
+            <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('existingClientSub'))}</span>
+            <button type="button" class="btn-primary" id="btnChooseExistingClient" style="margin-top:6px;">
+              ${escapeHtml(t('existingClientBtn'))}
+            </button>
           </div>
-          <div class="form-group">
-            <label>${escapeHtml(t('recoveryWord'))} *</label>
-            <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+
+          <div class="isk-login-choice-card">
+            <strong>${escapeHtml(t('newClientBtn'))}</strong>
+            <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('newClientSub'))}</span>
+            <button type="button" class="btn-secondary" id="btnChooseNewClient" style="margin-top:6px;">
+              ${escapeHtml(t('newClientBtn'))}
+            </button>
           </div>
-          <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
-          <div style="display:flex; gap:8px; margin-top:12px;">
-            <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
-            <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
-          </div>
-        </form>
+        </div>
       </div>
     `;
 
     modal.style.display = 'flex';
-    syncInputPlaceholdersByLanguage();
 
-    $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => { modal.style.display = 'none'; });
+    $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
 
-    $('#storeRecoveryForm', modal)?.addEventListener('submit', async ev => {
-      ev.preventDefault();
-      const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
-      const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
-      const resultBox = $('#recoverResultBox', modal);
-      const registry = await syncStoresFromCloud();
+    $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
+      state.clientMode = 'new';
+      state.verifiedStoreName = '';
+      state.verifiedStorePassword = '';
+      ensureHeaderLoginButton();
+      modal.style.display = 'none';
+      alert(t('newClientPrepared'));
+    });
 
-      const allCandidates = [
-        ...Object.values(registry || {}),
-        ...(state.listings || [])
-          .filter(x => x && x.store_password)
-          .map(x => ({
-            storeName: x.store_name,
-            password: x.store_password,
-            phone: x.phone || '',
-            recoveryWord: x.recovery_word || ''
-          }))
-      ];
+    $('#btnChooseExistingClient', modal)?.addEventListener('click', () => {
+      const area = $('#siteLoginActionArea', modal);
+      if (!area) return;
+      area.innerHTML = `
+        <div class="form-group">
+          <label>${escapeHtml(t('store'))} *</label>
+          <input type="text" id="loginExistingStoreInput" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
+        </div>
+        <div class="form-group">
+          <label>${escapeHtml(t('storePass'))} *</label>
+          <input type="password" id="loginExistingPassInput" placeholder="${escapeHtml(t('storePassPlaceholder'))}" required>
+        </div>
+        <button type="button" class="btn-primary btn-block" id="btnSubmitExistingLogin">
+          ✅ ${escapeHtml(t('existingClientBtn'))}
+        </button>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginRecoverPass">
+            ${escapeHtml(t('recoverTabBtn'))}
+          </button>
+          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginChangePass">
+            ${escapeHtml(t('changePassTabBtn'))}
+          </button>
+        </div>
+      `;
 
-      const matchedEntry = allCandidates.find(entry => {
-        if (!entry) return false;
-        const entryPhone = String(entry.phone || '').replace(/\D/g, '');
-        const entryWord = normalizeText(entry.recoveryWord || '');
-        const phoneMatch = phoneInput && entryPhone && (entryPhone === phoneInput || entryPhone.endsWith(phoneInput) || phoneInput.endsWith(entryPhone));
-        const wordMatch = wordInput && entryWord && entryWord === wordInput;
-        return Boolean(phoneMatch && wordMatch);
+      syncInputPlaceholdersByLanguage();
+
+      $('#btnLoginRecoverPass', area)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+        window.openStorePasswordRecoveryModal('recover');
       });
 
-      if (!matchedEntry) {
-        if (resultBox) {
-          resultBox.style.color = '#dc2626';
-          resultBox.textContent = t('recoverNotFound');
+      $('#btnLoginChangePass', area)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+        window.openStorePasswordRecoveryModal('change');
+      });
+
+      $('#btnSubmitExistingLogin', area)?.addEventListener('click', async () => {
+        const sName = ($('#loginExistingStoreInput', area)?.value || '').trim();
+        const sPass = ($('#loginExistingPassInput', area)?.value || '').trim();
+        const norm = normalizeText(sName);
+        const allStores = await syncStoresFromCloud();
+        const reg = allStores[norm];
+
+        if (!reg || String(reg.password) !== String(sPass)) {
+          alert(t('storeReservedError'));
+          return;
         }
-        return;
-      }
 
-      if (resultBox) {
-        resultBox.style.color = '#059669';
-        resultBox.innerHTML = `
-          <div>${escapeHtml(t('recoverFoundPrefix'))}</div>
-          <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
-            🏪 ${escapeHtml(matchedEntry.storeName)} — 🔑 <span dir="ltr">${escapeHtml(matchedEntry.password)}</span>
-          </div>
-        `;
-      }
+        state.clientMode = 'existing';
+        state.verifiedStoreName = norm;
+        state.verifiedStorePassword = String(sPass);
 
-      if ($('#storeName')) $('#storeName').value = matchedEntry.storeName || '';
-      if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
+        if ($('#storeName')) $('#storeName').value = reg.storeName || sName;
+        if ($('#storeReservationPass')) $('#storeReservationPass').value = String(sPass);
+        if ($('#phone') && reg.phone && !$('#phone').value) $('#phone').value = reg.phone;
+
+        ensureHeaderLoginButton();
+        modal.style.display = 'none';
+        alert(`${t('existingClientSuccess')} (${reg.storeName || sName})`);
+      });
     });
   };
 
@@ -3417,7 +3841,7 @@
     if (!storeCheck.ok) {
       alert(storeCheck.reason);
       if (storeCheck.showRecoveryOption) {
-        window.openStorePasswordRecoveryModal();
+        window.openStorePasswordRecoveryModal('recover');
       } else if (storeCheck.focusRecovery) {
         $('#storeRecoveryWord')?.focus();
       } else {
@@ -3425,6 +3849,8 @@
       }
       return;
     }
+
+    ensureHeaderLoginButton();
 
     const pinVal = val('pinCode');
     if (!/^\d{4}$/.test(pinVal)) {
@@ -3591,110 +4017,29 @@
     }
   };
 
-  function openStoreOnboardingModal(onDone) {
-    let modal = $('#storeOnboardingModal');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'storeOnboardingModal';
-      modal.className = 'custom-overlay-modal';
-      document.body.appendChild(modal);
-    }
-
-    modal.innerHTML = `
-      <div class="custom-overlay-card">
-        <h3>📘 ${escapeHtml(t('onboardingTitle'))}</h3>
-        <p style="line-height:1.6;">${escapeHtml(t('onboardingGuide'))}</p>
-        <div id="storeZoneStepBox" style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
-          <button type="button" class="btn-primary btn-block" id="btnExistingStoreZone">
-            🔐 ${escapeHtml(t('onboardingExistingBtn'))}
-          </button>
-          <button type="button" class="btn-secondary btn-block" id="btnNewStoreZone">
-            🏪 ${escapeHtml(t('onboardingNewBtn'))}
-          </button>
-          <button type="button" class="btn-secondary btn-block" id="btnRecoverStorePassZone">
-            🗝️ ${escapeHtml(t('recoverPassBtn'))}
-          </button>
-        </div>
-      </div>
-    `;
-
-    modal.style.display = 'flex';
-
-    $('#btnRecoverStorePassZone', modal)?.addEventListener('click', () => {
-      window.openStorePasswordRecoveryModal();
-    });
-
-    const finishOnboarding = (storeName = '', storePass = '') => {
-      state.onboardingCompleted = true;
-      try { localStorage.setItem(ONBOARDING_DONE_KEY, '1'); } catch (_) {}
-      modal.style.display = 'none';
-      if (typeof onDone === 'function') onDone(storeName, storePass);
-    };
-
-    $('#btnNewStoreZone', modal)?.addEventListener('click', () => { finishOnboarding('', ''); });
-
-    $('#btnExistingStoreZone', modal)?.addEventListener('click', () => {
-      const box = $('#storeZoneStepBox', modal);
-      if (!box) return;
-      box.innerHTML = `
-        <div class="form-group">
-          <label>${escapeHtml(t('store'))}</label>
-          <input type="text" id="zoneExistingStoreInput" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
-        </div>
-        <div class="form-group">
-          <label>${escapeHtml(t('storePass'))}</label>
-          <input type="password" id="zoneExistingPassInput" placeholder="${escapeHtml(t('storePassPlaceholder'))}" required>
-        </div>
-        <button type="button" class="btn-primary btn-block" id="btnConfirmExistingZone">
-          ✅ ${escapeHtml(t('okBtn'))}
-        </button>
-        <button type="button" class="btn-secondary btn-block" id="btnRecoverFromExistingZone">
-          🗝️ ${escapeHtml(t('recoverPassBtn'))}
-        </button>
-      `;
-      $('#btnRecoverFromExistingZone', box)?.addEventListener('click', () => {
-        window.openStorePasswordRecoveryModal();
-      });
-      $('#btnConfirmExistingZone', box)?.addEventListener('click', async () => {
-        const sName = $('#zoneExistingStoreInput', box).value.trim();
-        const sPass = $('#zoneExistingPassInput', box).value;
-        const norm = normalizeText(sName);
-        const allStores = await syncStoresFromCloud();
-        const reg = allStores[norm];
-        if (!reg || String(reg.password) !== String(sPass)) {
-          alert(t('storeReservedError'));
-          return;
-        }
-        state.verifiedStoreName = norm;
-        state.verifiedStorePassword = String(sPass);
-        finishOnboarding(sName, sPass);
-      });
-    });
-  }
-
   window.openAddModal = function() {
-    const showModalNow = (prefillStore = '', prefillPass = '') => {
-      const modal = $('#addModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.style.display = 'flex';
-        ensureAddFormExtraFields();
-        renderFourSidesInputs();
-        updateFeePreview();
-        syncFreePromoFormState();
-        syncInputPlaceholdersByLanguage();
-        if (prefillStore && $('#storeName')) $('#storeName').value = prefillStore;
-        if (prefillPass && $('#storeReservationPass')) $('#storeReservationPass').value = prefillPass;
-      } else {
-        location.href = 'add-listing.html';
-      }
-    };
+    const modal = $('#addModal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
+      ensureAddFormExtraFields();
+      renderFourSidesInputs();
+      updateFeePreview();
+      syncFreePromoFormState();
+      syncInputPlaceholdersByLanguage();
 
-    if (!state.onboardingCompleted) {
-      openStoreOnboardingModal((sName, sPass) => showModalNow(sName, sPass));
-      return;
+      if (state.verifiedStoreName) {
+        const reg = loadStoreRegistryMerged()[state.verifiedStoreName];
+        if (reg && $('#storeName') && !$('#storeName').value) {
+          $('#storeName').value = reg.storeName || '';
+        }
+        if (state.verifiedStorePassword && $('#storeReservationPass') && !$('#storeReservationPass').value) {
+          $('#storeReservationPass').value = state.verifiedStorePassword;
+        }
+      }
+    } else {
+      location.href = 'add-listing.html';
     }
-    showModalNow();
   };
 
   window.closeAddModal = function() {

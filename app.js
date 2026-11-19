@@ -4239,15 +4239,27 @@
     $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
       modal.style.display = 'none';
     });
+$('#btnChooseNewClient', modal)?.addEventListener('click', () => {
+  state.clientMode = 'new';
+  state.verifiedStoreName = '';
+  state.verifiedStorePassword = '';
+  ensureHeaderLoginButton();
+  modal.style.display = 'none';
 
-    $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
-      state.clientMode = 'new';
-      state.verifiedStoreName = '';
-      state.verifiedStorePassword = '';
-      ensureHeaderLoginButton();
-      modal.style.display = 'none';
-      alert(t('newClientPrepared'));
-    });
+  window.openAddModal();
+
+  if ($('#storeName')) {
+    $('#storeName').value = '';
+    $('#storeName').focus();
+  }
+  if ($('#storeReservationPass')) {
+    $('#storeReservationPass').value = '';
+  }
+  if ($('#storeRecoveryWord')) {
+    $('#storeRecoveryWord').value = '';
+  }
+});
+
 
     $('#btnChooseExistingClient', modal)?.addEventListener('click', () => {
       const area = $('#siteLoginActionArea', modal);

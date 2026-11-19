@@ -309,7 +309,6 @@
     return next;
   }
 
-  // مزامنة الإعدادات العامة (مثل الوضع المجاني) من السحابة لجميع المستخدمين
   async function syncFreePromoFromCloud() {
     const cfg = getCfg();
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
@@ -323,9 +322,7 @@
         renderFreePromoBanner();
         updateAdminFreePromoButtonLabel();
       }
-    } catch (_) {
-      // في حال عدم إنشاء الجدول بعد، يعتمد على الإعداد المحلي دون تعطيل الموقع
-    }
+    } catch (_) {}
   }
 
   async function saveFreePromoToCloud(isActive) {
@@ -348,28 +345,43 @@
     }
   }
 
-  // مزامنة سجل المتاجر من السحابة ليعمل دخول التاجر السابق واستعادة كلمة المرور من أي جهاز
   async function syncStoresFromCloud() {
     const cfg = getCfg();
-    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return loadStoreRegistryMerged();
-    try {
-      const rows = await supabaseRestRequest('stores?select=*');
-      if (Array.isArray(rows) && rows.length > 0) {
-        const cloudMap = {};
-        rows.forEach(r => {
-          if (r && r.store_name_norm) {
-            cloudMap[r.store_name_norm] = {
-              storeName: r.store_name,
-              password: r.password,
-              phone: r.phone || '',
-              recoveryWord: r.recovery_word || ''
-            };
-          }
-        });
-        return saveStoreRegistryMerged(cloudMap);
+    const mergedMap = { ...loadStoreRegistryMerged() };
+
+    (state.listings || []).forEach(item => {
+      if (item && item.store_name && item.store_password) {
+        const norm = normalizeText(item.store_name);
+        if (!mergedMap[norm]) {
+          mergedMap[norm] = {
+            storeName: item.store_name,
+            password: String(item.store_password),
+            phone: String(item.phone || ''),
+            recoveryWord: String(item.recovery_word || '')
+          };
+        }
       }
-    } catch (_) {}
-    return loadStoreRegistryMerged();
+    });
+
+    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+      try {
+        const rows = await supabaseRestRequest('stores?select=*');
+        if (Array.isArray(rows) && rows.length > 0) {
+          rows.forEach(r => {
+            if (r && r.store_name_norm) {
+              mergedMap[r.store_name_norm] = {
+                storeName: r.store_name,
+                password: r.password,
+                phone: r.phone || mergedMap[r.store_name_norm]?.phone || '',
+                recoveryWord: r.recovery_word || mergedMap[r.store_name_norm]?.recoveryWord || ''
+              };
+            }
+          });
+        }
+      } catch (_) {}
+    }
+
+    return saveStoreRegistryMerged(mergedMap);
   }
 
   async function saveStoreToCloud(entry) {
@@ -496,26 +508,37 @@
       selected: 'Selected 4-Angle Showcase',
       remove: 'Remove',
       store: 'Verified Store Name',
+      storePlaceholder: 'e.g. Al-Noor Electronics Store',
       storePass: 'Store Security Password',
+      storePassPlaceholder: 'Enter a strong store password',
       recoveryWord: 'Secure Recovery Keyword',
+      recoveryWordPlaceholder: 'e.g. Galkayo or favorite word',
       recoveryWordHint: 'Save a secret word (e.g. your city or favorite word) to recover your store password anytime.',
       recoveryWordRequired: 'Please enter a recovery keyword so you can recover your store password if forgotten.',
       recoverPassBtn: '🔑 Recover Store Password',
       recoverPassTitle: 'Instant Store Password Recovery',
       recoverPassSub: 'Enter your registered phone number and recovery keyword to securely retrieve your store password.',
+      recoverPhonePlaceholder: 'e.g. 252907...',
       recoverSubmitBtn: 'Verify & Recover Password',
       recoverNotFound: 'Notice: No verified store matches this phone number and recovery keyword. Please check your inputs.',
       recoverFoundPrefix: 'Success! Your verified store password is:',
       title: 'Listing Title',
+      titlePlaceholder: 'e.g. iPhone 15 Pro Max 256GB',
       category: 'Category',
       location: 'City / Region',
+      locationPlaceholder: 'e.g. Galkayo, Bosaso, Mogadishu',
       price: 'Price',
+      pricePlaceholder: 'e.g. 250',
       currency: 'Currency',
       negotiable: 'Price is Negotiable',
       phone: 'Phone / WhatsApp',
+      phonePlaceholder: 'e.g. 252907941910',
       description: 'Comprehensive Description',
+      descriptionPlaceholder: 'Write clear specifications, condition, and details...',
       pin: '4-Digit Edit PIN',
+      pinPlaceholder: 'e.g. 1234',
       pinInvalid: 'Please enter a secure 4-digit PIN (e.g. 1234).',
+      adminPassPlaceholder: 'Enter admin password',
       publish: 'Publish Listing Now',
       publishing: 'Publishing Securely...',
       success: 'Your listing has been successfully submitted.',
@@ -664,26 +687,37 @@
       selected: 'Bandhigga Sawirrada La Doortay',
       remove: 'Ka Saar',
       store: 'Magaca Dukaanka Xaqiijisan',
+      storePlaceholder: 'Tusaale: Dukaanka Nuur ee Elektaroonigga',
       storePass: 'Furaha Sirta ah ee Dukaanka',
+      storePassPlaceholder: 'Geli furaha sirta ah ee dukaanka',
       recoveryWord: 'Erayga Soo Celinta Ammaan',
+      recoveryWordPlaceholder: 'Tusaale: Gaalkacyo ama eray aad jeceshahay',
       recoveryWordHint: 'Kaydi eray gaar ah (sida magaaladaada) si aad ugu soo ceshato furaha dukaankaaga.',
       recoveryWordRequired: 'Fadlan geli eray soo celin si aad u ilaaliso magaca dukaankaaga.',
       recoverPassBtn: '🔑 Soo Celi Furaha Dukaanka',
       recoverPassTitle: 'Soo Celinta Degdeg ah ee Furaha Dukaanka',
       recoverPassSub: 'Geli lambarkaaga telefoonka iyo erayga soo celinta si aad si ammaan ah ugu hesho furahaaga.',
+      recoverPhonePlaceholder: 'Tusaale: 252907...',
       recoverSubmitBtn: 'Xaqiiji oo Soo Celi Furaha',
       recoverNotFound: 'Ogeysiis: Lama helin dukaan xaqiijisan oo wata lambarkan iyo eraygan. Fadlan dib u hubi.',
       recoverFoundPrefix: 'Guul! Furahaaga sirta ah ee dukaanka waa:',
       title: 'Cinwaanka Xayeysiiska',
+      titlePlaceholder: 'Tusaale: iPhone 15 Pro Max 256GB',
       category: 'Qaybta',
       location: 'Magaalada / Gobolka',
+      locationPlaceholder: 'Tusaale: Gaalkacyo, Boosaaso, Muqdisho',
       price: 'Qiimaha',
+      pricePlaceholder: 'Tusaale: 250',
       currency: 'Lacagta',
       negotiable: 'Qiimaha waa laga heshiin karaa',
       phone: 'Telefoon / WhatsApp',
+      phonePlaceholder: 'Tusaale: 252907941910',
       description: 'Faahfaahin Dhameystiran',
+      descriptionPlaceholder: 'Qor faahfaahinta badeecadda, xaaladdeeda iyo wixii muhiim ah...',
       pin: 'PIN-ka 4-ta God ah (Tafatirka)',
+      pinPlaceholder: 'Tusaale: 1234',
       pinInvalid: 'Fadlan geli PIN ka kooban 4 god oo ammaan ah (tusaale: 1234).',
+      adminPassPlaceholder: 'Geli furaha sirta ah ee maamulka',
       publish: 'Daabac Xayeysiiska Hadda',
       publishing: 'Waa la daabacayaa...',
       success: 'Xayeysiiskaaga si guul leh ayaa loo gudbiyey.',
@@ -832,26 +866,37 @@
       selected: 'العرض المكعب المختار',
       remove: 'إزالة',
       store: 'اسم المتجر الموثق',
+      storePlaceholder: 'مثال: متجر النور للإلكترونيات',
       storePass: 'كلمة سر حماية المتجر',
+      storePassPlaceholder: 'أدخل كلمة سر قوية لحماية المتجر',
       recoveryWord: 'كلمة الاسترداد الآمنة',
+      recoveryWordPlaceholder: 'مثال: جالكعيو أو كلمة سرية خاصة بك',
       recoveryWordHint: 'احفظ كلمة سرية (مثل اسم مدينتك أو كلمة مفضلة) لاسترجاع كلمة سر متجرك فوراً إذا نسيتها.',
       recoveryWordRequired: 'يرجى إدخال كلمة استرداد آمنة لحماية اسم متجرك الجديد واسترجاع كلمة السر عند الحاجة.',
       recoverPassBtn: '🔑 استرداد كلمة سر المتجر',
       recoverPassTitle: 'استرداد فوري لكلمة سر المتجر',
       recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة سر متجرك بأمان تام.',
+      recoverPhonePlaceholder: 'مثال: 252907...',
       recoverSubmitBtn: 'التحقق واستعادة كلمة السر',
       recoverNotFound: 'تنبيه: لا يوجد متجر موثق يطابق رقم الهاتف وكلمة الاسترداد المدخلة. يرجى المراجعة.',
       recoverFoundPrefix: 'تم التحقق بنجاح! كلمة سر متجرك الموثق هي:',
       title: 'عنوان الإعلان',
+      titlePlaceholder: 'مثال: آيفون 15 برو ماكس 256 جيجا',
       category: 'القسم',
       location: 'المدينة / المنطقة',
+      locationPlaceholder: 'مثال: جالكعيو، بوصاصو، مقديشو',
       price: 'السعر',
+      pricePlaceholder: 'مثال: 250',
       currency: 'العملة',
       negotiable: 'السعر قابل للتفاوض',
       phone: 'الهاتف / واتساب',
+      phonePlaceholder: 'مثال: 252907941910',
       description: 'الوصف التفصيلي الشامل',
+      descriptionPlaceholder: 'اكتب مواصفات المنتج وحالته وأهم التفاصيل بوضوح...',
       pin: 'الرقم السري للتعديل (4 أرقام)',
+      pinPlaceholder: 'مثال: 1234',
       pinInvalid: 'يرجى إدخال رقم سري مكون من 4 أرقام لتعديل الإعلان لاحقاً (مثال: 1234).',
+      adminPassPlaceholder: 'أدخل كلمة سر المشرف',
       publish: 'نشر الإعلان الآن',
       publishing: 'جارٍ النشر بأمان...',
       success: 'تم إرسال إعلانك بنجاح تام.',
@@ -1022,7 +1067,6 @@
         padding: 8px !important;
         box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28) !important;
       }
-      /* تنسيق الكروت المرتبة لصفحة إضافة الإعلان */
       .isk-form-section-card {
         background: var(--bg, #f8fafc);
         border: 1px solid var(--border, #cbd5e1);
@@ -1787,6 +1831,31 @@
     langSelect.value = state.language;
   }
 
+  function syncInputPlaceholdersByLanguage() {
+    const map = {
+      searchInput: 'search',
+      storeName: 'storePlaceholder',
+      storeReservationPass: 'storePassPlaceholder',
+      storeRecoveryWord: 'recoveryWordPlaceholder',
+      title: 'titlePlaceholder',
+      location: 'locationPlaceholder',
+      price: 'pricePlaceholder',
+      phone: 'phonePlaceholder',
+      description: 'descriptionPlaceholder',
+      pinCode: 'pinPlaceholder',
+      adminPasswordInput: 'adminPassPlaceholder',
+      recoverPhoneInput: 'recoverPhonePlaceholder',
+      recoverWordInput: 'recoveryWordPlaceholder'
+    };
+
+    Object.entries(map).forEach(([id, key]) => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.placeholder = t(key);
+      }
+    });
+  }
+
   function translateStaticPage() {
     const html = document.documentElement;
     html.lang = state.language;
@@ -1796,14 +1865,9 @@
       const el = document.getElementById(id);
       if (el) el.textContent = value;
     };
-    const setPlaceholder = (id, value) => {
-      const el = document.getElementById(id);
-      if (el) el.placeholder = value;
-    };
 
     setText('pageTitle', t('pageTitle'));
     setText('logoText', t('logoText'));
-    setPlaceholder('searchInput', t('search'));
     setText('btnAddListing', `➕ ${t('add')}`);
     setText('modalAddSub', t('addSub'));
     setText('catAll', `🏠 ${t('all')}`);
@@ -1875,6 +1939,7 @@
 
     syncLanguageSelectOptions();
     ensureAddFormExtraFields();
+    syncInputPlaceholdersByLanguage();
     renderFourSidesInputs();
     updateFeePreview();
     syncFreePromoFormState();
@@ -1906,6 +1971,7 @@
       } else {
         state.listings = await db.getListings();
       }
+      await syncStoresFromCloud();
       renderListings();
     } catch (error) {
       console.error('Could not load listings:', error);
@@ -2085,7 +2151,7 @@
       const phone = whatsappUrl(item.phone || item.whatsapp, item.title || '');
       const cartonHtml = buildCarton4DHtml(images, item.title || '', `cardCarton-${idx}-${item.id}`);
       const isSaved = state.savedIds.includes(idRaw);
-      const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)]);
+      const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)] || item.store_password);
       const timeText = relativeTimeLabel(item.created_at);
       const menuId = `dotsMenu-${item.id}`;
       const shareUrl = listingShareLink(item.id);
@@ -2485,11 +2551,11 @@
         <form id="pinTextEditForm">
           <div class="form-group">
             <label>${escapeHtml(t('title'))} *</label>
-            <input type="text" id="editTxtTitle" value="${escapeHtml(item.title || '')}" required>
+            <input type="text" id="editTxtTitle" value="${escapeHtml(item.title || '')}" placeholder="${escapeHtml(t('titlePlaceholder'))}" required>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('store'))} *</label>
-            <input type="text" id="editTxtStore" value="${escapeHtml(item.store_name || '')}" required>
+            <input type="text" id="editTxtStore" value="${escapeHtml(item.store_name || '')}" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('category'))} *</label>
@@ -2497,11 +2563,11 @@
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('location'))} *</label>
-            <input type="text" id="editTxtLocation" value="${escapeHtml(item.location || '')}" required>
+            <input type="text" id="editTxtLocation" value="${escapeHtml(item.location || '')}" placeholder="${escapeHtml(t('locationPlaceholder'))}" required>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('price'))}</label>
-            <input type="number" step="any" id="editTxtPrice" value="${item.price ?? ''}">
+            <input type="number" step="any" id="editTxtPrice" value="${item.price ?? ''}" placeholder="${escapeHtml(t('pricePlaceholder'))}">
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('currency'))}</label>
@@ -2515,11 +2581,11 @@
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('phone'))} *</label>
-            <input type="text" id="editTxtPhone" value="${escapeHtml(item.phone || '')}" required>
+            <input type="text" id="editTxtPhone" value="${escapeHtml(item.phone || '')}" placeholder="${escapeHtml(t('phonePlaceholder'))}" required>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('description'))} *</label>
-            <textarea id="editTxtDesc" rows="4" required>${escapeHtml(item.description || '')}</textarea>
+            <textarea id="editTxtDesc" rows="4" placeholder="${escapeHtml(t('descriptionPlaceholder'))}" required>${escapeHtml(item.description || '')}</textarea>
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="submit" class="btn-primary btn-block">${escapeHtml(t('saveChangesBtn'))}</button>
@@ -2591,7 +2657,6 @@
     });
   }
 
-  // تنظيم صفحة إضافة الإعلان في كروت (Cards) احترافية مع إظهار حقل كلمة الاسترداد
   function organizeAddFormIntoCards() {
     const form = $('#addListingForm');
     if (!form || form.dataset.cardsOrganized === '1') return;
@@ -2672,10 +2737,8 @@
       pinInput.maxLength = 4;
       pinInput.pattern = '\\d{4}';
       pinInput.inputMode = 'numeric';
-      pinInput.placeholder = '1234';
     }
 
-    // 1. حقل كلمة سر المتجر + حقل كلمة الاسترداد الآمنة (إصلاح سبب رفض النشر!)
     if (!$('#storePassGroup')) {
       const storeInput = $('#storeName');
       const storeParent = storeInput?.closest('.form-group') || storeInput?.parentElement;
@@ -2685,14 +2748,14 @@
         group.className = 'form-group';
         group.innerHTML = `
           <label for="storeReservationPass" id="lblStorePass">🔐 ${escapeHtml(t('storePass'))} *</label>
-          <input type="password" id="storeReservationPass" required placeholder="••••••••">
+          <input type="password" id="storeReservationPass" required placeholder="${escapeHtml(t('storePassPlaceholder'))}">
           <small id="hintStoreZone" style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:4px;">
             ${escapeHtml(t('storeZoneHint'))}
           </small>
 
           <div id="storeRecoveryWordGroup" style="margin-top:10px;">
             <label for="storeRecoveryWord" id="lblRecoveryWord">🛡️ ${escapeHtml(t('recoveryWord'))} *</label>
-            <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWord'))}">
+            <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
             <small id="hintRecoveryWord" style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:4px;">
               ${escapeHtml(t('recoveryWordHint'))}
             </small>
@@ -2711,7 +2774,6 @@
       if (hintRec) hintRec.textContent = t('recoveryWordHint');
     }
 
-    // إظهار/إخفاء حقل كلمة الاسترداد تلقائياً إذا كان المتجر مسجلاً مسبقاً أو جديداً
     const storeNameInput = $('#storeName');
     if (storeNameInput && storeNameInput.dataset.recListener !== '1') {
       storeNameInput.dataset.recListener = '1';
@@ -2720,7 +2782,6 @@
         const reg = loadStoreRegistryMerged();
         const recBox = $('#storeRecoveryWordGroup');
         if (!recBox) return;
-        // إذا كان المتجر مسجلاً مسبقاً ولدية كلمة استرداد، لا نُلزم المستخدم بإعادة كتابتها
         if (norm && reg[norm] && reg[norm].recoveryWord) {
           recBox.style.opacity = '0.75';
         } else {
@@ -2729,7 +2790,6 @@
       });
     }
 
-    // 2. بطاقة استعادة كلمة السر المنفصلة والأنيقة
     if (!$('#storeRecoveryGroup')) {
       const passGroup = $('#storePassGroup');
       if (passGroup) {
@@ -2737,7 +2797,7 @@
         recGroup.id = 'storeRecoveryGroup';
         recGroup.className = 'isk-recovery-card';
         recGroup.innerHTML = `
-          <span style="font-size:0.83rem; font-weight:700; color:var(--primary, #0f766e);">
+          <span id="lblRecoverCardTitle" style="font-size:0.83rem; font-weight:700; color:var(--primary, #0f766e);">
             🗝️ ${escapeHtml(t('recoverPassTitle'))}
           </span>
           <button type="button" class="btn-secondary" id="btnOpenRecoverModal" onclick="openStorePasswordRecoveryModal()">
@@ -2747,11 +2807,12 @@
         passGroup.insertAdjacentElement('afterend', recGroup);
       }
     } else {
+      const rTitle = $('#lblRecoverCardTitle');
+      if (rTitle) rTitle.textContent = `🗝️ ${t('recoverPassTitle')}`;
       const rBtn = $('#btnOpenRecoverModal');
       if (rBtn) rBtn.textContent = t('recoverPassBtn');
     }
 
-    // 3. خيار تبديل وضع الصور (صورة واحدة / 4 زوايا)
     const mainInput = $('#imageFile');
     const imageAnchor = mainInput?.closest('.form-group') || mainInput;
     if (imageAnchor && !$('#imageUploadModeSelector')) {
@@ -2790,7 +2851,6 @@
       });
     }
 
-    // 4. حقل الفيديو التوضيحي حتى 50 ثانية
     if (!$('#videoUploadGroup')) {
       const grid = $('#fourSidesPickerGrid') || $('#singleImagePickerBox') || $('#imageFile');
       const anchor = grid?.closest('.form-group') || grid;
@@ -2811,6 +2871,8 @@
       const vLbl = $('label[for="videoFile"]');
       if (vLbl) vLbl.textContent = `🎬 ${t('videoLabel')}`;
     }
+
+    syncInputPlaceholdersByLanguage();
   }
 
   function initVideoPicker() {
@@ -3174,18 +3236,32 @@
     scrollResultsToTop();
   };
 
-  // التحقق من المتجر وكلمة السر وحفظها في السحابة ومحلياً
   async function validateOrReserveStoreName(storeName, storePass, recoveryWord = '', phoneVal = '') {
     const normalizedStore = normalizeText(storeName);
     if (!normalizedStore) {
-      return { ok: false, reason: 'يرجى إدخال اسم المتجر.' };
+      return { ok: false, reason: t('storeReservedError') };
     }
     if (!String(storePass || '').trim()) {
-      return { ok: false, reason: 'يرجى إدخال كلمة سر لحماية المتجر.' };
+      return { ok: false, reason: t('storeReservedError') };
     }
 
     const registry = await syncStoresFromCloud();
-    const existingEntry = registry[normalizedStore];
+    let existingEntry = registry[normalizedStore];
+
+    if (!existingEntry) {
+      const matchedListing = state.listings.find(
+        item => normalizeText(item.store_name) === normalizedStore && item.store_password
+      );
+      if (matchedListing) {
+        existingEntry = {
+          storeName: matchedListing.store_name,
+          password: String(matchedListing.store_password),
+          phone: String(matchedListing.phone || ''),
+          recoveryWord: String(matchedListing.recovery_word || '')
+        };
+        await saveStoreToCloud(existingEntry);
+      }
+    }
 
     const existsInListings = state.listings.some(
       item => normalizeText(item.store_name) === normalizedStore
@@ -3195,7 +3271,7 @@
       if (String(storePass) !== String(existingEntry.password || '')) {
         return {
           ok: false,
-          reason: `⚠️ عذراً، كلمة المرور المدخلة غير صحيحة لمتجر "${storeName}". يمكنك استعادتها فوراً عبر زر الاسترداد.`,
+          reason: t('storeReservedError'),
           showRecoveryOption: true
         };
       }
@@ -3250,11 +3326,11 @@
         <form id="storeRecoveryForm">
           <div class="form-group">
             <label>${escapeHtml(t('phone'))} *</label>
-            <input type="text" id="recoverPhoneInput" required placeholder="25290...">
+            <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('recoveryWord'))} *</label>
-            <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWord'))}">
+            <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
           </div>
           <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
           <div style="display:flex; gap:8px; margin-top:12px;">
@@ -3266,6 +3342,7 @@
     `;
 
     modal.style.display = 'flex';
+    syncInputPlaceholdersByLanguage();
 
     $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => { modal.style.display = 'none'; });
 
@@ -3276,7 +3353,19 @@
       const resultBox = $('#recoverResultBox', modal);
       const registry = await syncStoresFromCloud();
 
-      const matchedEntry = Object.values(registry).find(entry => {
+      const allCandidates = [
+        ...Object.values(registry || {}),
+        ...(state.listings || [])
+          .filter(x => x && x.store_password)
+          .map(x => ({
+            storeName: x.store_name,
+            password: x.store_password,
+            phone: x.phone || '',
+            recoveryWord: x.recovery_word || ''
+          }))
+      ];
+
+      const matchedEntry = allCandidates.find(entry => {
         if (!entry) return false;
         const entryPhone = String(entry.phone || '').replace(/\D/g, '');
         const entryWord = normalizeText(entry.recoveryWord || '');
@@ -3410,10 +3499,17 @@
         Date.now() + (isMonth ? 30 : 7) * 24 * 60 * 60 * 1000
       ).toISOString();
 
+      const storeAdsCount = state.listings.filter(
+        x => normalizeText(x.store_name) === normalizeText(storeNameVal)
+      ).length;
+
       const priceValue = val('price');
       const listingData = {
         title: val('title'),
         store_name: storeNameVal,
+        store_password: storePassVal,
+        recovery_word: storeRecWordVal || loadStoreRegistryMerged()[normalizeText(storeNameVal)]?.recoveryWord || null,
+        store_item_no: storeAdsCount + 1,
         category: val('category'),
         location: val('location'),
         price: priceValue === '' ? null : Number(priceValue),
@@ -3467,6 +3563,7 @@
       renderFourSidesInputs();
       renderImagePreviews();
       updateFeePreview();
+      syncInputPlaceholdersByLanguage();
       closeAddModal();
 
       showPostUploadNotice(durationLabel, feeAmount);
@@ -3542,11 +3639,11 @@
       box.innerHTML = `
         <div class="form-group">
           <label>${escapeHtml(t('store'))}</label>
-          <input type="text" id="zoneExistingStoreInput" required>
+          <input type="text" id="zoneExistingStoreInput" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
         </div>
         <div class="form-group">
           <label>${escapeHtml(t('storePass'))}</label>
-          <input type="password" id="zoneExistingPassInput" required>
+          <input type="password" id="zoneExistingPassInput" placeholder="${escapeHtml(t('storePassPlaceholder'))}" required>
         </div>
         <button type="button" class="btn-primary btn-block" id="btnConfirmExistingZone">
           ✅ ${escapeHtml(t('okBtn'))}
@@ -3585,6 +3682,7 @@
         renderFourSidesInputs();
         updateFeePreview();
         syncFreePromoFormState();
+        syncInputPlaceholdersByLanguage();
         if (prefillStore && $('#storeName')) $('#storeName').value = prefillStore;
         if (prefillPass && $('#storeReservationPass')) $('#storeReservationPass').value = prefillPass;
       } else {
@@ -3692,15 +3790,14 @@
     translateStaticPage();
     syncStoreBanner();
 
-    // مزامنة الإعدادات العامة والمتاجر من السحابة فور التحميل
+    if ($('#listingsGrid')) {
+      await loadAndDisplayListings();
+    }
+
     await Promise.all([
       syncFreePromoFromCloud(),
       syncStoresFromCloud()
     ]);
-
-    if ($('#listingsGrid')) {
-      await loadAndDisplayListings();
-    }
 
     const targetId = params.get('id');
     if (targetId) {

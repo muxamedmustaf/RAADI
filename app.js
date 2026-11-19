@@ -389,39 +389,73 @@
     ) || null;
   }
 
+  function applyFreePromoUiState(isActive) {
+    state.freePromoActive = Boolean(isActive);
+    try { localStorage.setItem(FREE_PROMO_KEY, state.freePromoActive ? '1' : '0'); } catch (_) {}
+    syncFreePromoFormState();
+    renderFreePromoBanner();
+    updateAdminFreePromoButtonLabel();
+  }
+
   async function syncFreePromoFromCloud() {
     const cfg = getCfg();
-    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+    const localActive = localStorage.getItem(FREE_PROMO_KEY) === '1';
+
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      applyFreePromoUiState(localActive);
+      return;
+    }
+
     try {
       const rows = await supabaseRestRequest('app_settings?key=eq.free_promo_active&select=value');
       if (Array.isArray(rows) && rows.length > 0) {
-        const active = String(rows[0].value).toLowerCase() === 'true' || rows[0].value === '1';
-        state.freePromoActive = active;
-        try { localStorage.setItem(FREE_PROMO_KEY, active ? '1' : '0'); } catch (_) {}
-        syncFreePromoFormState();
-        renderFreePromoBanner();
-        updateAdminFreePromoButtonLabel();
+        const rawVal = String(rows[0].value ?? '').trim().toLowerCase();
+        const active = rawVal === 'true' || rawVal === '1' || rawVal === 'yes' || rawVal === 'on';
+        applyFreePromoUiState(active);
+        return;
       }
     } catch (_) {}
+
+    // Fallback check from recent cloud listings if app_settings is restricted or empty
+    try {
+      const recentPromoRows = await supabaseRestRequest('listings?select=is_free_promo,created_at&order=created_at.desc&limit=5');
+      if (Array.isArray(recentPromoRows) && recentPromoRows.some(r => r && r.is_free_promo === true)) {
+        applyFreePromoUiState(true);
+        return;
+      }
+    } catch (_) {}
+
+    applyFreePromoUiState(localActive);
   }
 
   async function saveFreePromoToCloud(isActive) {
+    const nextBool = Boolean(isActive);
+    applyFreePromoUiState(nextBool);
+
     const cfg = getCfg();
-    state.freePromoActive = Boolean(isActive);
-    try { localStorage.setItem(FREE_PROMO_KEY, state.freePromoActive ? '1' : '0'); } catch (_) {}
-    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) return;
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      return { ok: true, cloudSynced: false };
+    }
+
     try {
       await supabaseRestRequest('app_settings?on_conflict=key', {
         method: 'POST',
         headers: { Prefer: 'resolution=merge-duplicates,return=representation' },
         body: JSON.stringify({
           key: 'free_promo_active',
-          value: state.freePromoActive ? 'true' : 'false',
+          value: nextBool ? 'true' : 'false',
           updated_at: new Date().toISOString()
         })
       });
+
+      const verifyRows = await supabaseRestRequest('app_settings?key=eq.free_promo_active&select=value');
+      const confirmed = Array.isArray(verifyRows) && verifyRows.length > 0 &&
+        (['true', '1', 'yes', 'on'].includes(String(verifyRows[0].value ?? '').trim().toLowerCase())) === nextBool;
+
+      return { ok: true, cloudSynced: confirmed };
     } catch (err) {
       console.warn('Could not sync free promo to cloud:', err?.message);
+      return { ok: false, cloudSynced: false, error: err?.message || '' };
     }
   }
 
@@ -517,6 +551,33 @@
     }
   }
 
+  async function updateStoreRecoveryWordEverywhere(entry, newRecoveryWord) {
+    const cleanWord = String(newRecoveryWord).trim();
+    const updatedEntry = {
+      ...entry,
+      recoveryWord: cleanWord
+    };
+    await saveStoreToCloud(updatedEntry);
+
+    const norm = normalizeText(entry.storeName);
+    const matchingListings = (state.listings || []).filter(
+      x => normalizeText(x.store_name) === norm
+    );
+
+    for (const ad of matchingListings) {
+      ad.recovery_word = cleanWord;
+      try {
+        if (typeof db?.updateListing === 'function') {
+          await db.updateListing(ad.id, { recovery_word: cleanWord });
+        }
+      } catch (_) {}
+    }
+
+    if ($('#storeRecoveryWord') && normalizeText($('#storeName')?.value) === norm) {
+      $('#storeRecoveryWord').value = cleanWord;
+    }
+  }
+
   function updateUrlParam(key, value) {
     try {
       const url = new URL(location.href);
@@ -594,13 +655,22 @@
       newClientPrepared: 'New client store setup ready! You can now publish your listing.',
       changePassTabBtn: '🔄 Change Store Password',
       recoverTabBtn: '🔑 Recover Password',
+      changeRecWordTabBtn: '🛡️ Recover / Change Recovery Word',
+      changeRecWordTitle: 'Recover or Change Store Recovery Keyword',
+      changeRecWordSub: 'Verify your store phone number and current password or previous recovery keyword to view or set a new recovery keyword.',
+      showRecWordBtn: '👁️ Recover / Show Recovery Word',
+      newRecWordLabel: 'New Recovery Keyword',
+      newRecWordPlaceholder: 'Enter new recovery keyword',
+      newRecWordShort: 'Recovery keyword must be at least 2 characters long.',
+      saveRecWordBtn: '💾 Save New Recovery Keyword',
+      recWordChangedSuccess: 'Store recovery keyword updated successfully!',
       changePassTitle: 'Change Store Password via Phone Verification',
       changePassSub: 'Verify your phone number and recovery keyword, receive a 6-digit verification code on WhatsApp, then set a new password.',
-      sendOtpBtn: '📲 Send Verification Code to WhatsApp',
+      sendOtpBtn: '📲 Send Verification Code to Store WhatsApp',
       otpLabel: '6-Digit Verification Code',
       otpPlaceholder: 'Enter 6-digit code from WhatsApp',
-      otpSentNotice: 'Verification code has been sent via WhatsApp to the linked phone number:',
-      otpInvalid: 'Please enter the exact 6-digit verification code sent to your WhatsApp.',
+      otpSentNotice: 'Verification code gateway is restricted strictly to the store owner WhatsApp number:',
+      otpInvalid: 'Please enter the exact 6-digit verification code sent to the store owner WhatsApp.',
       newPassLabel: 'New Store Password',
       newPassPlaceholder: 'Enter new password (at least 4 chars)',
       newPassShort: 'Password must be at least 4 characters long.',
@@ -757,7 +827,7 @@
       wrongEditPin: 'Incorrect security PIN provided for this listing.',
       saveChangesBtn: 'Save Modifications',
       editSuccess: 'Listing content updated successfully.',
-      freePromoToggleOn: 'Free Promotional Mode: ACTIVE',
+      freePromoToggleOn: 'Free Promotional Mode: ACTIVE (All Users)',
       freePromoToggleOff: 'Free Promotional Mode: INACTIVE',
       freePromoBanner: '🎉 Special Notice: Platform is currently FREE for 2 months! Enjoy publishing unlimited listings at zero cost.',
       freePromoBadge: 'COMPLIMENTARY FREE ACCESS',
@@ -809,13 +879,22 @@
       newClientPrepared: 'Diyaarinta macmiilka cusub way dhammaatay! Hadda waad daabici kartaa.',
       changePassTabBtn: '🔄 Beddel Furaha Dukaanka',
       recoverTabBtn: '🔑 Soo Celi Furaha',
+      changeRecWordTabBtn: '🛡️ Soo Celi / Beddel Erayga Xaqiijinta',
+      changeRecWordTitle: 'Soo Celinta ama Beddelidda Erayga Xaqiijinta Dukaanka',
+      changeRecWordSub: 'Xaqiiji lambarka dukaanka iyo furaha sirta ah ama erayga hore si aad u aragto ama u beddesho erayga xaqiijinta.',
+      showRecWordBtn: '👁️ Soo Celi / Muuji Erayga Xaqiijinta',
+      newRecWordLabel: 'Erayga Xaqiijinta ee Cusub',
+      newRecWordPlaceholder: 'Geli erayga xaqiijinta ee cusub',
+      newRecWordShort: 'Erayga xaqiijinta waa inuu ka koobnaadaa ugu yaraan 2 xaraf.',
+      saveRecWordBtn: '💾 Kaydi Erayga Xaqiijinta ee Cusub',
+      recWordChangedSuccess: 'Erayga xaqiijinta ee dukaanka si guul leh ayaa loo beddelay!',
       changePassTitle: 'Beddel Furaha Dukaanka Adigoo Isticmaalaya Xaqiijinta Telefoonka',
       changePassSub: 'Xaqiiji lambarkaaga iyo erayga soo celinta, hel koodka xaqiijin oo 6 god ah WhatsApp-kaaga, ka dibna geli furaha cusub.',
-      sendOtpBtn: '📲 Dir Koodka Xaqiijinta WhatsApp-ka',
+      sendOtpBtn: '📲 Dir Koodka Xaqiijinta WhatsApp-ka Dukaanka',
       otpLabel: 'Koodka Xaqiijinta (6 God)',
       otpPlaceholder: 'Geli koodka 6-da god ah ee WhatsApp-ka',
-      otpSentNotice: 'Koodka xaqiijinta waxaa loo diray WhatsApp-ka lambarka telefoonka ee ku xiran xisaabta:',
-      otpInvalid: 'Fadlan geli koodka xaqiijinta ee 6-da god ah ee saxda ah ee laguu soo diray WhatsApp-ka.',
+      otpSentNotice: 'Barta dirista koodka waxaa loo xaddiday lambarka WhatsApp-ka ee mulkiilaha dukaanka oo keliya:',
+      otpInvalid: 'Fadlan geli koodka xaqiijinta ee 6-da god ah ee saxda ah ee loo diray WhatsApp-ka mulkiilaha dukaanka.',
       newPassLabel: 'Furaha Sirta ah ee Cusub',
       newPassPlaceholder: 'Geli furaha cusub (ugu yaraan 4 xaraf)',
       newPassShort: 'Furaha sirta ah waa inuu ka koobnaadaa ugu yaraan 4 xaraf.',
@@ -972,7 +1051,7 @@
       wrongEditPin: 'PIN-ka amniga ee aad gelisay waa khalad.',
       saveChangesBtn: 'Kaydi Isbeddelka',
       editSuccess: 'Qoraalka xayeysiiska si guul leh ayaa loo cusboonaysiiyay.',
-      freePromoToggleOn: 'Qaabka Bilaashka ah: DAARAN',
+      freePromoToggleOn: 'Qaabka Bilaashka ah: DAARAN (Dhammaan)',
       freePromoToggleOff: 'Qaabka Bilaashka ah: DANSAN',
       freePromoBanner: '🎉 Ogeysiis Gaar ah: Boggu wuxuu si bilaash ah u shaqeynayaa 2 bilood! Ku raaxayso soo gelinta xayeysiisyada lacag la\'aan.',
       freePromoBadge: 'BILAASH OO KHIDMAD LA\'AAN AH',
@@ -1024,12 +1103,21 @@
       newClientPrepared: 'تم تجهيز وضع العميل الجديد! يمكنك الآن نشر إعلانك بترتيب كامل.',
       changePassTabBtn: '🔄 تغيير كلمة السر',
       recoverTabBtn: '🔑 استرداد كلمة السر',
+      changeRecWordTabBtn: '🛡️ استعادة / تغيير كلمة التحقق',
+      changeRecWordTitle: 'استعادة وتغيير كلمة التحقق الخاصة بالمتجر',
+      changeRecWordSub: 'تحقق برقم واتساب المتجر وكلمة السر الحالية أو كلمة التحقق السابقة لاستعادة كلمة التحقق أو تعيين كلمة تحقق جديدة.',
+      showRecWordBtn: '👁️ استعادة / إظهار كلمة التحقق',
+      newRecWordLabel: 'كلمة التحقق الجديدة للمتجر',
+      newRecWordPlaceholder: 'أدخل كلمة التحقق الجديدة',
+      newRecWordShort: 'يجب أن تتكون كلمة التحقق من حرفين على الأقل.',
+      saveRecWordBtn: '💾 حفظ كلمة التحقق الجديدة',
+      recWordChangedSuccess: 'تم تحديث كلمة التحقق الخاصة بالمتجر بنجاح!',
       changePassTitle: 'تغيير كلمة سر المتجر عبر التحقق من الهاتف',
       changePassSub: 'أدخل رقم الهاتف المرتبط بالحساب وكلمة الاسترداد لإرسال كود تحقق مكون من 6 أرقام إلى واتساب صاحب المتجر ثم تعيين كلمة سر جديدة.',
-      sendOtpBtn: '📲 إرسال كود التحقق إلى واتساب الحساب',
+      sendOtpBtn: '📲 إرسال كود التحقق إلى واتساب صاحب المتجر فقط',
       otpLabel: 'كود التحقق (6 أرقام)',
-      otpPlaceholder: 'أدخل كود التحقق المرسل إلى واتساب',
-      otpSentNotice: 'تم إرسال كود التحقق إلى واتساب رقم الهاتف المرتبط بالحساب:',
+      otpPlaceholder: 'أدخل كود التحقق المرسل إلى واتساب صاحب المتجر',
+      otpSentNotice: 'تم توجيه بوابة كود التحقق حصراً إلى رقم واتساب صاحب المتجر المسجل للحساب:',
       otpInvalid: 'يرجى إدخال كود التحقق الصحيح المكون من 6 أرقام المرسل إلى واتساب صاحب المتجر.',
       newPassLabel: 'كلمة السر الجديدة للمتجر',
       newPassPlaceholder: 'أدخل كلمة السر الجديدة (4 أحرف على الأقل)',
@@ -1087,13 +1175,13 @@
       storePlaceholder: 'مثال: متجر النور للإلكترونيات',
       storePass: 'كلمة سر حماية المتجر',
       storePassPlaceholder: 'أدخل كلمة سر قوية لحماية المتجر',
-      recoveryWord: 'كلمة الاسترداد الآمنة',
+      recoveryWord: 'كلمة الاسترداد / التحقق الآمنة',
       recoveryWordPlaceholder: 'مثال: جالكعيو أو كلمة سرية خاصة بك',
-      recoveryWordHint: 'احفظ كلمة سرية (مثل اسم مدينتك أو كلمة مفضلة) لاسترجاع أو تغيير كلمة سر متجرك فوراً عند الحاجة.',
+      recoveryWordHint: 'احفظ كلمة سرية (مثل اسم مدينتك أو كلمة مفضلة) لاسترجاع أو تغيير كلمة سر متجرك أو كلمة التحقق عند الحاجة.',
       recoveryWordRequired: 'يرجى إدخال كلمة استرداد آمنة لحماية اسم متجرك الجديد واسترجاع كلمة السر عند الحاجة.',
       recoverPassBtn: '🔑 استرداد / تغيير كلمة السر',
-      recoverPassTitle: 'استرداد وتغيير كلمة سر المتجر',
-      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة السر أو تغييرها عبر كود تحقق، أو اطلب مساعدة المشرف.',
+      recoverPassTitle: 'استرداد وتغيير كلمة سر المتجر وكلمة التحقق',
+      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة السر أو تغييرها عبر كود تحقق، أو استعد/غيّر كلمة التحقق.',
       recoverPhonePlaceholder: 'مثال: 252907...',
       recoverSubmitBtn: 'التحقق واستعادة كلمة السر',
       recoverNotFound: 'تنبيه: لا يوجد متجر موثق يطابق رقم الهاتف وكلمة الاسترداد المدخلة. يرجى المراجعة أو طلب مساعدة المشرف.',
@@ -1187,7 +1275,7 @@
       wrongEditPin: 'الرقم السري الأمني المدخل غير صحيح لهذا الإعلان.',
       saveChangesBtn: 'حفظ التعديلات',
       editSuccess: 'تم تحديث محتوى الإعلان بنجاح.',
-      freePromoToggleOn: 'وضع الترويج المجاني: مفعل للجميع',
+      freePromoToggleOn: 'وضع الترويج المجاني: مفعل لجميع المستخدمين',
       freePromoToggleOff: 'وضع الترويج المجاني: متوقف',
       freePromoBanner: '🎉 تنبيه خاص: الموقع مجاني تماماً لمدة شهرين لجميع المستخدمين! استمتع بنشر إعلانات غير محدودة بلا رسوم.',
       freePromoBadge: 'وصول مجاني بالكامل',
@@ -2132,6 +2220,7 @@
       loginExistingPassInput: 'storePassPlaceholder',
       otpCodeInput: 'otpPlaceholder',
       newStorePassInput: 'newPassPlaceholder',
+      newRecWordInput: 'newRecWordPlaceholder',
       adminAssistQueryInput: 'recoverPhonePlaceholder',
       adminResetPassInput: 'adminResetPassPlaceholder'
     };
@@ -2609,11 +2698,15 @@
       btn.addEventListener('click', async () => {
         const nextVal = !state.freePromoActive;
         btn.disabled = true;
-        await saveFreePromoToCloud(nextVal);
+        const result = await saveFreePromoToCloud(nextVal);
         btn.disabled = false;
-        syncFreePromoFormState();
-        renderFreePromoBanner();
-        updateAdminFreePromoButtonLabel();
+        if (result && result.cloudSynced === false && getCfg().SUPABASE_URL && getCfg().SUPABASE_ANON_KEY) {
+          alert(
+            state.language === 'ar'
+              ? 'تم التفعيل على جهازك، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase (تحقق من وجود الجدول وسياسات RLS للقراءة والكتابة).'
+              : 'Free mode updated locally, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
+          );
+        }
       });
     }
     updateAdminFreePromoButtonLabel();
@@ -3116,6 +3209,9 @@
             <button type="button" class="btn-secondary" id="btnOpenChangePassModal" onclick="openStorePasswordRecoveryModal('change')">
               ${escapeHtml(t('changePassTabBtn'))}
             </button>
+            <button type="button" class="btn-secondary" id="btnOpenRecWordModal" onclick="openStorePasswordRecoveryModal('recoveryWord')">
+              ${escapeHtml(t('changeRecWordTabBtn'))}
+            </button>
           </div>
         `;
         passGroup.insertAdjacentElement('afterend', recGroup);
@@ -3127,6 +3223,8 @@
       if (rBtn) rBtn.textContent = t('recoverPassBtn');
       const cBtn = $('#btnOpenChangePassModal');
       if (cBtn) cBtn.textContent = t('changePassTabBtn');
+      const wBtn = $('#btnOpenRecWordModal');
+      if (wBtn) wBtn.textContent = t('changeRecWordTabBtn');
     }
 
     const mainInput = $('#imageFile');
@@ -3743,16 +3841,31 @@
       document.body.appendChild(modal);
     }
 
-    let activeTab = initialMode === 'change' ? 'change' : 'recover';
+    let activeTab = initialMode === 'change'
+      ? 'change'
+      : (initialMode === 'recoveryWord' ? 'recoveryWord' : 'recover');
     let generatedOtp = '';
     let verifiedAccountForChange = null;
+    let verifiedAccountForRecWord = null;
+
+    const getHeaderTitle = () => {
+      if (activeTab === 'change') return t('changePassTitle');
+      if (activeTab === 'recoveryWord') return t('changeRecWordTitle');
+      return t('recoverPassTitle');
+    };
+
+    const getHeaderSub = () => {
+      if (activeTab === 'change') return t('changePassSub');
+      if (activeTab === 'recoveryWord') return t('changeRecWordSub');
+      return t('recoverPassSub');
+    };
 
     const renderModalContent = () => {
       modal.innerHTML = `
         <div class="custom-overlay-card">
-          <h3>🗝️ ${escapeHtml(activeTab === 'change' ? t('changePassTitle') : t('recoverPassTitle'))}</h3>
+          <h3>🗝️ ${escapeHtml(getHeaderTitle())}</h3>
           <p style="font-size:0.85rem; color:var(--text-muted);">
-            ${escapeHtml(activeTab === 'change' ? t('changePassSub') : t('recoverPassSub'))}
+            ${escapeHtml(getHeaderSub())}
           </p>
 
           <div class="isk-tab-switch">
@@ -3762,6 +3875,9 @@
             <button type="button" class="qf-pill ${activeTab === 'change' ? 'active' : ''}" id="tabChangePassMode">
               ${escapeHtml(t('changePassTabBtn'))}
             </button>
+            <button type="button" class="qf-pill ${activeTab === 'recoveryWord' ? 'active' : ''}" id="tabRecWordMode">
+              ${escapeHtml(t('changeRecWordTabBtn'))}
+            </button>
           </div>
 
           <form id="storeRecoveryForm">
@@ -3769,10 +3885,18 @@
               <label>${escapeHtml(t('phone'))} *</label>
               <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
             </div>
-            <div class="form-group">
-              <label>${escapeHtml(t('recoveryWord'))} *</label>
-              <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
-            </div>
+
+            ${activeTab === 'recoveryWord' ? `
+              <div class="form-group">
+                <label>${escapeHtml(t('storePass'))} / ${escapeHtml(t('recoveryWord'))}</label>
+                <input type="text" id="recoverWordInput" placeholder="${escapeHtml(t('storePassPlaceholder'))} / ${escapeHtml(t('recoveryWordPlaceholder'))}">
+              </div>
+            ` : `
+              <div class="form-group">
+                <label>${escapeHtml(t('recoveryWord'))} *</label>
+                <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+              </div>
+            `}
 
             <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
 
@@ -3781,7 +3905,7 @@
                 <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
                 <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
               </div>
-            ` : `
+            ` : activeTab === 'change' ? `
               <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
                 <button type="button" class="btn-primary btn-block" id="btnSendVerificationOtp">
                   ${escapeHtml(t('sendOtpBtn'))}
@@ -3801,6 +3925,23 @@
                 </div>
                 <button type="button" class="btn-primary btn-block" id="btnApplyNewPassword">
                   ${escapeHtml(t('confirmNewPassBtn'))}
+                </button>
+              </div>
+            ` : `
+              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                <button type="button" class="btn-secondary" style="flex:1;" id="btnVerifyAndShowRecWord">
+                  ${escapeHtml(t('showRecWordBtn'))}
+                </button>
+                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
+              </div>
+
+              <div class="isk-otp-box" style="margin-top:12px;">
+                <div class="form-group">
+                  <label>${escapeHtml(t('newRecWordLabel'))} *</label>
+                  <input type="text" id="newRecWordInput" placeholder="${escapeHtml(t('newRecWordPlaceholder'))}">
+                </div>
+                <button type="button" class="btn-primary btn-block" id="btnApplyNewRecWord">
+                  ${escapeHtml(t('saveRecWordBtn'))}
                 </button>
               </div>
             `}
@@ -3847,6 +3988,7 @@
         activeTab = 'recover';
         generatedOtp = '';
         verifiedAccountForChange = null;
+        verifiedAccountForRecWord = null;
         renderModalContent();
       });
 
@@ -3854,6 +3996,15 @@
         activeTab = 'change';
         generatedOtp = '';
         verifiedAccountForChange = null;
+        verifiedAccountForRecWord = null;
+        renderModalContent();
+      });
+
+      $('#tabRecWordMode', modal)?.addEventListener('click', () => {
+        activeTab = 'recoveryWord';
+        generatedOtp = '';
+        verifiedAccountForChange = null;
+        verifiedAccountForRecWord = null;
         renderModalContent();
       });
 
@@ -3888,6 +4039,83 @@
         if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
       });
 
+      const resolveStoreForRecWord = async () => {
+        const rawPhone = ($('#recoverPhoneInput', modal)?.value || '').trim();
+        const secretOrWordRaw = ($('#recoverWordInput', modal)?.value || '').trim();
+        const wordNorm = normalizeText(secretOrWordRaw);
+        const registry = await syncStoresFromCloud();
+
+        const byPhone = findStoreByPhone(rawPhone, registry);
+        if (!byPhone) return null;
+
+        const phoneDigits = normalizePhoneDigits(rawPhone);
+        const storePhoneDigits = normalizePhoneDigits(byPhone.phone);
+        if (!storePhoneDigits || !phonesMatch(storePhoneDigits, phoneDigits)) {
+          return null;
+        }
+
+        const matchesPass = Boolean(byPhone.password && secretOrWordRaw && String(byPhone.password) === secretOrWordRaw);
+        const matchesRec = Boolean(byPhone.recoveryWord && wordNorm && normalizeText(byPhone.recoveryWord) === wordNorm);
+
+        if (!matchesPass && !matchesRec) {
+          return null;
+        }
+        return byPhone;
+      };
+
+      $('#btnVerifyAndShowRecWord', modal)?.addEventListener('click', async () => {
+        const resultBox = $('#recoverResultBox', modal);
+        const matched = await resolveStoreForRecWord();
+        if (!matched) {
+          verifiedAccountForRecWord = null;
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('recoverNotFound');
+          }
+          return;
+        }
+        verifiedAccountForRecWord = matched;
+        if (resultBox) {
+          resultBox.style.color = '#059669';
+          resultBox.innerHTML = `
+            <div>🏪 ${escapeHtml(matched.storeName)} — 🛡️ ${escapeHtml(t('recoveryWord'))}:</div>
+            <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
+              <strong>${escapeHtml(matched.recoveryWord || '—')}</strong>
+            </div>
+          `;
+        }
+      });
+
+      $('#btnApplyNewRecWord', modal)?.addEventListener('click', async () => {
+        const newWord = ($('#newRecWordInput', modal)?.value || '').trim();
+        const resultBox = $('#recoverResultBox', modal);
+
+        const matched = verifiedAccountForRecWord || (await resolveStoreForRecWord());
+        if (!matched) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('recoverNotFound');
+          }
+          return;
+        }
+
+        if (newWord.length < 2) {
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('newRecWordShort');
+          }
+          return;
+        }
+
+        await updateStoreRecoveryWordEverywhere(matched, newWord);
+        verifiedAccountForRecWord = { ...matched, recoveryWord: newWord };
+        alert(t('recWordChangedSuccess'));
+        if (resultBox) {
+          resultBox.style.color = '#059669';
+          resultBox.textContent = `${t('recWordChangedSuccess')} (${newWord})`;
+        }
+      });
+
       $('#btnSendVerificationOtp', modal)?.addEventListener('click', async () => {
         const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
         const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
@@ -3896,9 +4124,24 @@
 
         const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
         if (!matchedEntry) {
+          verifiedAccountForChange = null;
+          generatedOtp = '';
+          $('#otpVerificationStepBox', modal)?.classList.add('hidden');
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('recoverNotFound');
+          }
+          return;
+        }
+
+        const ownerPhoneDigits = normalizePhoneDigits(matchedEntry.phone);
+        if (!ownerPhoneDigits || !phonesMatch(ownerPhoneDigits, phoneInput)) {
+          verifiedAccountForChange = null;
+          generatedOtp = '';
+          $('#otpVerificationStepBox', modal)?.classList.add('hidden');
+          if (resultBox) {
+            resultBox.style.color = '#dc2626';
+            resultBox.textContent = t('phoneAlreadyReservedError');
           }
           return;
         }
@@ -3911,18 +4154,16 @@
         if (otpBox) otpBox.classList.remove('hidden');
         if (otpBanner) {
           otpBanner.innerHTML = `
-            <div>${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(matchedEntry.phone || phoneInput)}</span></div>
+            <div>${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(ownerPhoneDigits)}</span></div>
           `;
         }
         if (resultBox) resultBox.textContent = '';
 
-        const targetPhone = normalizePhoneDigits(matchedEntry.phone || phoneInput);
-        if (targetPhone) {
-          const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
-          try {
-            window.open(`https://wa.me/${targetPhone}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');
-          } catch (_) {}
-        }
+        // Restricted strictly to the verified store owner's WhatsApp number only
+        const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
+        try {
+          window.open(`https://wa.me/${ownerPhoneDigits}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');
+        } catch (_) {}
       });
 
       $('#btnApplyNewPassword', modal)?.addEventListener('click', async () => {
@@ -4034,6 +4275,9 @@
           <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginChangePass">
             ${escapeHtml(t('changePassTabBtn'))}
           </button>
+          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginChangeRecWord">
+            ${escapeHtml(t('changeRecWordTabBtn'))}
+          </button>
         </div>
       `;
 
@@ -4047,6 +4291,11 @@
       $('#btnLoginChangePass', area)?.addEventListener('click', () => {
         modal.style.display = 'none';
         window.openStorePasswordRecoveryModal('change');
+      });
+
+      $('#btnLoginChangeRecWord', area)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+        window.openStorePasswordRecoveryModal('recoveryWord');
       });
 
       $('#btnSubmitExistingLogin', area)?.addEventListener('click', async () => {

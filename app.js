@@ -244,6 +244,26 @@
       .trim();
   }
 
+  function normalizePhoneDigits(phone) {
+    let digits = String(phone ?? '').replace(/\D/g, '');
+    if (digits.startsWith('00')) {
+      digits = digits.slice(2);
+    }
+    return digits;
+  }
+
+  function phonesMatch(phoneA, phoneB) {
+    const a = normalizePhoneDigits(phoneA);
+    const b = normalizePhoneDigits(phoneB);
+    if (!a || !b) return false;
+    if (a === b) return true;
+    const minLen = Math.min(a.length, b.length);
+    if (minLen >= 7) {
+      return a.endsWith(b.slice(-minLen)) || b.endsWith(a.slice(-minLen));
+    }
+    return false;
+  }
+
   function scrollResultsToTop() {
     try {
       const target = $('#quickFilterBar') || $('#listingsGrid');
@@ -307,6 +327,66 @@
     saveJsonStorage(STORE_REGISTRY_KEY, next);
     saveJsonStorage(STORE_REGISTRY_BACKUP_KEY, next);
     return next;
+  }
+
+  function getAllStoreEntriesList(registry = null) {
+    const reg = registry || loadStoreRegistryMerged();
+    const byStoreNorm = new Map();
+
+    Object.entries(reg || {}).forEach(([normKey, entry]) => {
+      if (!entry) return;
+      const key = normalizeText(entry.storeName || normKey);
+      if (!key) return;
+      byStoreNorm.set(key, {
+        storeName: entry.storeName || normKey,
+        password: String(entry.password || ''),
+        phone: String(entry.phone || ''),
+        recoveryWord: String(entry.recoveryWord || '')
+      });
+    });
+
+    (state.listings || []).forEach(item => {
+      if (!item || !item.store_name) return;
+      const key = normalizeText(item.store_name);
+      if (!key) return;
+      const current = byStoreNorm.get(key);
+      if (!current) {
+        byStoreNorm.set(key, {
+          storeName: item.store_name,
+          password: String(item.store_password || ''),
+          phone: String(item.phone || ''),
+          recoveryWord: String(item.recovery_word || '')
+        });
+      } else {
+        if (!current.password && item.store_password) {
+          current.password = String(item.store_password);
+        }
+        if (!current.phone && item.phone) {
+          current.phone = String(item.phone);
+        }
+        if (!current.recoveryWord && item.recovery_word) {
+          current.recoveryWord = String(item.recovery_word);
+        }
+      }
+    });
+
+    return [...byStoreNorm.values()];
+  }
+
+  function findStoreByName(storeName, registry = null) {
+    const targetNorm = normalizeText(storeName);
+    if (!targetNorm) return null;
+    return getAllStoreEntriesList(registry).find(
+      entry => normalizeText(entry.storeName) === targetNorm
+    ) || null;
+  }
+
+  function findStoreByPhone(phone, registry = null) {
+    const digits = normalizePhoneDigits(phone);
+    if (!digits) return null;
+    return getAllStoreEntriesList(registry).find(
+      entry => phonesMatch(entry.phone, digits)
+    ) || null;
   }
 
   async function syncFreePromoFromCloud() {
@@ -526,6 +606,19 @@
       newPassShort: 'Password must be at least 4 characters long.',
       confirmNewPassBtn: '✅ Save New Password',
       passwordChangedSuccess: 'Store password updated successfully across your account!',
+      phoneAlreadyReservedError: 'Notice: This phone number is already reserved for another store. Each phone number can only belong to one store.',
+      storeAlreadyReservedError: 'Notice: This store name is already reserved for another merchant. Each store name can only belong to one account.',
+      adminAssistBtn: '🛡️ Admin Help & Phone Verification',
+      adminAssistTitle: '🛡️ Admin Store Verification & Password Assistance',
+      adminAssistSub: 'Verify the store owner by phone number or store name, view or reset the store password, and update it across the account.',
+      adminLookupBtn: '🔍 Verify Store by Phone / Name',
+      adminNotFoundStore: 'No store found matching this phone number or store name.',
+      adminFoundAccountPrefix: 'Verified Store Record:',
+      adminResetPassLabel: 'Set / Reset Store Password',
+      adminResetPassPlaceholder: 'Enter new password for this store',
+      adminSaveResetBtn: '💾 Update Store Password as Admin',
+      adminResetSuccess: 'Admin updated the store password successfully!',
+      adminAssistHint: 'Cannot recover on your own? Contact/verify with Admin by phone number.',
       search: '✨ Search for phone, car, livestock, store, city...',
       add: 'Publish New Listing',
       addSub: 'Enter professional item details clearly to attract high-value buyers',
@@ -673,7 +766,7 @@
       onboardingExistingBtn: 'Returning User — Access My Store',
       onboardingNewBtn: 'New Merchant — Register Store Zone',
       storeReservedError: 'Notice: This store name is already claimed by another merchant. Please enter your correct security password or modify the store name slightly.',
-      storeZoneHint: 'Your store name is permanently secured with your private password upon your first publication.',
+      storeZoneHint: 'Your store name and phone number are reserved for one account only upon your first publication.',
       qfAll: 'All Offers',
       qfNegotiable: 'Negotiable Prices',
       qfVideo: 'Video Showcase',
@@ -728,6 +821,19 @@
       newPassShort: 'Furaha sirta ah waa inuu ka koobnaadaa ugu yaraan 4 xaraf.',
       confirmNewPassBtn: '✅ Kaydi Furaha Cusub',
       passwordChangedSuccess: 'Furaha sirta ah ee dukaanka si guul leh ayaa loo beddelay!',
+      phoneAlreadyReservedError: 'Ogeysiis: Lambarkan telefoonka waxaa hore loogu xiray dukaan kale. Lambar kasta wuxuu u gaar yahay hal dukaan oo keliya.',
+      storeAlreadyReservedError: 'Ogeysiis: Magaca dukaankan waxaa hore u qabsaday xisaab kale. Magac kasta wuxuu u gaar yahay hal xisaab oo keliya.',
+      adminAssistBtn: '🛡️ Caawinta Maamulka & Xaqiijinta Telefoonka',
+      adminAssistTitle: '🛡️ Xaqiijinta Dukaanka & Caawinta Furaha Sirta ah (Maamul)',
+      adminAssistSub: 'Hubi mulkiilaha dukaanka lambarka telefoonka ama magaca dukaanka, eeg ama dib u deji furaha sirta ah.',
+      adminLookupBtn: '🔍 Hubi Dukaanka (Telefoon / Magac)',
+      adminNotFoundStore: 'Lama helin dukaan waafaqsan lambarkan telefoonka ama magaca dukaanka.',
+      adminFoundAccountPrefix: 'Diiwaanka Dukaanka ee La Xaqiijiyay:',
+      adminResetPassLabel: 'Deji / Beddel Furaha Sirta ah ee Dukaanka',
+      adminResetPassPlaceholder: 'Geli furaha cusub ee dukaankan',
+      adminSaveResetBtn: '💾 Kaydi Furaha Cusub (Maamul)',
+      adminResetSuccess: 'Maamulka ayaa si guul leh u beddelay furaha sirta ah ee dukaanka!',
+      adminAssistHint: 'Haddii aadan keligaa soo ceshan karin, waxaad kaashan kartaa maamulka adigoo ku xaqiijinaya lambarkaaga.',
       search: '✨ Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
       add: 'Daabac Xayeysiis Cusub',
       addSub: 'Geli xogta badeecadda si xirfad leh si ay iibsadayaashu u soo jiitaan',
@@ -875,7 +981,7 @@
       onboardingExistingBtn: 'Isticmaale Hore — Gal Dukaankayga',
       onboardingNewBtn: 'Ganacsade Cusub — Diiwaangeli Dukaan',
       storeReservedError: 'Ogeysiis: Magaca dukaankani waxaa hore u qabsaday ganacsade kale. Geli furaha sirta ah ee saxda ah ama wax yar ka beddel magaca dukaanka.',
-      storeZoneHint: 'Magaca dukaankaaga waxaa lagu xiraa furahaaga sirta ah markaad markii ugu horraysay daabacdo.',
+      storeZoneHint: 'Magaca dukaankaaga iyo lambarka telefoonka waxaa loo xiraa hal xisaab oo keliya markaad markii ugu horraysay daabacdo.',
       qfAll: 'Dhammaan Dalabyada',
       qfNegotiable: 'Qiime La Iskula Meel Maro',
       qfVideo: 'Bandhig Muuqaal',
@@ -930,6 +1036,19 @@
       newPassShort: 'يجب أن تتكون كلمة السر الجديدة من 4 أحرف على الأقل.',
       confirmNewPassBtn: '✅ حفظ كلمة السر الجديدة',
       passwordChangedSuccess: 'تم تغيير كلمة سر المتجر وحفظها بنجاح في حسابك!',
+      phoneAlreadyReservedError: 'تنبيه: رقم الهاتف هذا محجوز مسبقاً لمتجر آخر. لا يُسمح بربط رقم هاتف واحد بأكثر من متجر، فالأرقام والأسماء محجوزة لحساب واحد.',
+      storeAlreadyReservedError: 'تنبيه: اسم المتجر هذا محجوز مسبقاً لحساب آخر. لا يُسمح بتكرار اسم المتجر لحسابين مختلفين.',
+      adminAssistBtn: '🛡️ مساعدة المشرف والتحقق بالهاتف',
+      adminAssistTitle: '🛡️ التحقق من صاحب المتجر ومساعدة المشرف في الاسترداد',
+      adminAssistSub: 'تحقق من صاحب المتجر عبر رقم هاتفه أو اسم المتجر، واعرض كلمة السر أو عيّن كلمة سر جديدة للمتجر.',
+      adminLookupBtn: '🔍 التحقق من المتجر (بالهاتف / الاسم)',
+      adminNotFoundStore: 'لم يتم العثور على متجر مطابق لرقم الهاتف أو اسم المتجر المدخل.',
+      adminFoundAccountPrefix: 'سجل المتجر الموثق:',
+      adminResetPassLabel: 'تعيين / إعادة ضبط كلمة سر المتجر',
+      adminResetPassPlaceholder: 'أدخل كلمة السر الجديدة لهذا المتجر',
+      adminSaveResetBtn: '💾 حفظ كلمة السر الجديدة (بصلاحية المشرف)',
+      adminResetSuccess: 'تم تحديث كلمة سر المتجر بنجاح عبر المشرف!',
+      adminAssistHint: 'إذا لم تتمكن من الاسترداد بنفسك، يمكنك طلب مساعدة المشرف للتحقق من هويتك عبر رقم هاتفك.',
       search: '✨ ابحث عن هاتف، سيارة، مواشي، متجر أو مدينة...',
       add: 'نشر إعلان جديد',
       addSub: 'أدخل تفاصيل المنتج باحترافية لجذب المشترين الجادين',
@@ -974,10 +1093,10 @@
       recoveryWordRequired: 'يرجى إدخال كلمة استرداد آمنة لحماية اسم متجرك الجديد واسترجاع كلمة السر عند الحاجة.',
       recoverPassBtn: '🔑 استرداد / تغيير كلمة السر',
       recoverPassTitle: 'استرداد وتغيير كلمة سر المتجر',
-      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة السر أو تغييرها عبر كود تحقق.',
+      recoverPassSub: 'أدخل رقم هاتفك المسجل وكلمة الاسترداد لاسترجاع كلمة السر أو تغييرها عبر كود تحقق، أو اطلب مساعدة المشرف.',
       recoverPhonePlaceholder: 'مثال: 252907...',
       recoverSubmitBtn: 'التحقق واستعادة كلمة السر',
-      recoverNotFound: 'تنبيه: لا يوجد متجر موثق يطابق رقم الهاتف وكلمة الاسترداد المدخلة. يرجى المراجعة.',
+      recoverNotFound: 'تنبيه: لا يوجد متجر موثق يطابق رقم الهاتف وكلمة الاسترداد المدخلة. يرجى المراجعة أو طلب مساعدة المشرف.',
       recoverFoundPrefix: 'تم التحقق بنجاح! كلمة سر متجرك الموثق هي:',
       title: 'عنوان الإعلان',
       titlePlaceholder: 'مثال: آيفون 15 برو ماكس 256 جيجا',
@@ -1077,7 +1196,7 @@
       onboardingExistingBtn: 'مستخدم سابق — دخول متجري',
       onboardingNewBtn: 'تاجر جديد — تسجيل منطقة متجري',
       storeReservedError: 'تنبيه: اسم المتجر هذا محجوز مسبقاً لتاجر آخر. يرجى إدخال كلمة المرور الصحيحة أو تعديل اسم المتجر قليلاً.',
-      storeZoneHint: 'يتم تأمين اسم متجرك بكلمة مرورك الخاصة وكلمة الاسترداد فور نشر أول إعلان لك.',
+      storeZoneHint: 'يتم حجز اسم المتجر ورقم الهاتف لحساب واحد فقط عند أول نشر، ولا يُسمح بربط رقم هاتف واحد بأكثر من متجر.',
       qfAll: 'جميع العروض',
       qfNegotiable: 'أسعار قابلة للتفاوض',
       qfVideo: 'عروض بالفيديو',
@@ -1192,6 +1311,13 @@
         border-radius: 12px;
         background: rgba(16, 185, 129, 0.08);
         border: 1px solid rgba(16, 185, 129, 0.35);
+      }
+      .isk-admin-assist-box {
+        margin-top: 12px;
+        padding: 12px;
+        border-radius: 12px;
+        background: rgba(37, 99, 235, 0.07);
+        border: 1px solid rgba(37, 99, 235, 0.3);
       }
       .isk-form-section-card {
         background: var(--bg, #f8fafc);
@@ -2005,7 +2131,9 @@
       loginExistingStoreInput: 'storePlaceholder',
       loginExistingPassInput: 'storePassPlaceholder',
       otpCodeInput: 'otpPlaceholder',
-      newStorePassInput: 'newPassPlaceholder'
+      newStorePassInput: 'newPassPlaceholder',
+      adminAssistQueryInput: 'recoverPhonePlaceholder',
+      adminResetPassInput: 'adminResetPassPlaceholder'
     };
 
     Object.entries(map).forEach(([id, key]) => {
@@ -2491,6 +2619,24 @@
     updateAdminFreePromoButtonLabel();
   }
 
+  function ensureAdminStoreAssistButton() {
+    const banner = $('#adminBanner');
+    if (!banner) return;
+    let assistBtn = $('#adminStoreAssistHeaderBtn');
+    if (!assistBtn) {
+      assistBtn = document.createElement('button');
+      assistBtn.type = 'button';
+      assistBtn.id = 'adminStoreAssistHeaderBtn';
+      assistBtn.className = 'btn-secondary';
+      assistBtn.style.marginInlineStart = '8px';
+      assistBtn.addEventListener('click', () => {
+        window.openAdminStoreAssistModal();
+      });
+      banner.appendChild(assistBtn);
+    }
+    assistBtn.textContent = t('adminAssistBtn');
+  }
+
   function updateAdminFreePromoButtonLabel() {
     const btn = $('#adminFreePromoToggleBtn');
     if (!btn) return;
@@ -2546,6 +2692,7 @@
           banner.classList.remove('hidden');
           banner.style.display = 'flex';
           ensureAdminFreePromoButton();
+          ensureAdminStoreAssistButton();
         }
         syncFreePromoFormState();
         await loadAndDisplayListings(state.search, state.category);
@@ -3415,50 +3562,42 @@
     }
 
     const registry = await syncStoresFromCloud();
-    let existingEntry = registry[normalizedStore];
+    let existingByName = findStoreByName(storeName, registry);
+    const existingByPhone = findStoreByPhone(phoneVal, registry);
 
-    if (!existingEntry) {
-      const matchedListing = state.listings.find(
-        item => normalizeText(item.store_name) === normalizedStore && item.store_password
-      );
-      if (matchedListing) {
-        existingEntry = {
-          storeName: matchedListing.store_name,
-          password: String(matchedListing.store_password),
-          phone: String(matchedListing.phone || ''),
-          recoveryWord: String(matchedListing.recovery_word || '')
-        };
-        await saveStoreToCloud(existingEntry);
-      }
+    if (existingByPhone && normalizeText(existingByPhone.storeName) !== normalizedStore) {
+      return {
+        ok: false,
+        reason: t('phoneAlreadyReservedError'),
+        showRecoveryOption: true
+      };
     }
 
-    const existsInListings = state.listings.some(
-      item => normalizeText(item.store_name) === normalizedStore
-    );
-
-    if (existingEntry) {
-      if (String(storePass) !== String(existingEntry.password || '')) {
+    if (existingByName) {
+      if (existingByName.phone && phoneVal && !phonesMatch(existingByName.phone, phoneVal)) {
         return {
           ok: false,
-          reason: t('storeReservedError'),
+          reason: t('phoneAlreadyReservedError'),
           showRecoveryOption: true
         };
       }
-      if (recoveryWord && !existingEntry.recoveryWord) {
-        existingEntry.recoveryWord = String(recoveryWord).trim();
-        if (phoneVal) existingEntry.phone = String(phoneVal).trim();
-        await saveStoreToCloud(existingEntry);
+      if (existingByName.password && String(storePass) !== String(existingByName.password)) {
+        return {
+          ok: false,
+          reason: t('storeAlreadyReservedError'),
+          showRecoveryOption: true
+        };
       }
+      const nextEntry = {
+        storeName: existingByName.storeName || storeName,
+        password: String(storePass),
+        phone: String(phoneVal || existingByName.phone || '').trim(),
+        recoveryWord: String(recoveryWord || existingByName.recoveryWord || '').trim()
+      };
+      await saveStoreToCloud(nextEntry);
       state.verifiedStoreName = normalizedStore;
       state.verifiedStorePassword = String(storePass);
       return { ok: true };
-    }
-
-    if (existsInListings && state.verifiedStoreName !== normalizedStore) {
-      return {
-        ok: false,
-        reason: t('storeReservedError')
-      };
     }
 
     const recWord = String(recoveryWord || $('#storeRecoveryWord')?.value || '').trim();
@@ -3479,31 +3618,120 @@
   }
 
   function findStoreAccountByPhoneAndWord(registry, phoneDigits, wordNorm) {
-    const allCandidates = [
-      ...Object.values(registry || {}),
-      ...(state.listings || [])
-        .filter(x => x && x.store_password)
-        .map(x => ({
-          storeName: x.store_name,
-          password: x.store_password,
-          phone: x.phone || '',
-          recoveryWord: x.recovery_word || ''
-        }))
-    ];
-
-    return allCandidates.find(entry => {
+    return getAllStoreEntriesList(registry).find(entry => {
       if (!entry) return false;
-      const entryPhone = String(entry.phone || '').replace(/\D/g, '');
+      const phoneMatch = phoneDigits && entry.phone && phonesMatch(entry.phone, phoneDigits);
       const entryWord = normalizeText(entry.recoveryWord || '');
-      const phoneMatch = phoneDigits && entryPhone && (
-        entryPhone === phoneDigits ||
-        entryPhone.endsWith(phoneDigits) ||
-        phoneDigits.endsWith(entryPhone)
-      );
       const wordMatch = wordNorm && entryWord && entryWord === wordNorm;
       return Boolean(phoneMatch && wordMatch);
     }) || null;
   }
+
+  window.openAdminStoreAssistModal = async function(prefillQuery = '') {
+    if (!state.adminActive) {
+      alert(t('adminInvalid'));
+      return;
+    }
+    await syncStoresFromCloud();
+
+    let modal = $('#adminStoreAssistModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'adminStoreAssistModal';
+      modal.className = 'custom-overlay-modal';
+      document.body.appendChild(modal);
+    }
+
+    let foundEntry = null;
+
+    const renderAssist = () => {
+      modal.innerHTML = `
+        <div class="custom-overlay-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h3 style="margin:0;">${escapeHtml(t('adminAssistTitle'))}</h3>
+            <button type="button" class="btn-secondary" id="closeAdminAssistBtn">✕</button>
+          </div>
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
+            ${escapeHtml(t('adminAssistSub'))}
+          </p>
+
+          <div class="form-group">
+            <label>${escapeHtml(t('phone'))} / ${escapeHtml(t('store'))}</label>
+            <input type="text" id="adminAssistQueryInput" value="${escapeHtml(prefillQuery || (foundEntry ? foundEntry.phone : ''))}" placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
+          </div>
+          <button type="button" class="btn-primary btn-block" id="btnAdminLookupStore">
+            ${escapeHtml(t('adminLookupBtn'))}
+          </button>
+
+          <div id="adminAssistStatusBox" style="margin-top:10px; font-weight:700;"></div>
+
+          ${foundEntry ? `
+            <div class="isk-admin-assist-box">
+              <div><strong>${escapeHtml(t('adminFoundAccountPrefix'))}</strong></div>
+              <div style="margin-top:6px;">🏪 <strong>${escapeHtml(foundEntry.storeName)}</strong></div>
+              <div>📞 <span dir="ltr">${escapeHtml(foundEntry.phone || '—')}</span></div>
+              <div>🛡️ ${escapeHtml(t('recoveryWord'))}: <strong>${escapeHtml(foundEntry.recoveryWord || '—')}</strong></div>
+              <div>🔑 ${escapeHtml(t('storePass'))}: <span dir="ltr"><strong>${escapeHtml(foundEntry.password || '—')}</strong></span></div>
+
+              <div class="form-group" style="margin-top:12px;">
+                <label>${escapeHtml(t('adminResetPassLabel'))}</label>
+                <input type="text" id="adminResetPassInput" placeholder="${escapeHtml(t('adminResetPassPlaceholder'))}">
+              </div>
+              <button type="button" class="btn-primary btn-block" id="btnAdminSaveResetPass">
+                ${escapeHtml(t('adminSaveResetBtn'))}
+              </button>
+            </div>
+          ` : ''}
+        </div>
+      `;
+
+      modal.style.display = 'flex';
+      syncInputPlaceholdersByLanguage();
+
+      $('#closeAdminAssistBtn', modal)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+      });
+
+      $('#btnAdminLookupStore', modal)?.addEventListener('click', async () => {
+        const q = ($('#adminAssistQueryInput', modal)?.value || '').trim();
+        const statusBox = $('#adminAssistStatusBox', modal);
+        const reg = await syncStoresFromCloud();
+
+        const byPhone = findStoreByPhone(q, reg);
+        const byName = findStoreByName(q, reg);
+        foundEntry = byPhone || byName || null;
+
+        if (!foundEntry) {
+          if (statusBox) {
+            statusBox.style.color = '#dc2626';
+            statusBox.textContent = t('adminNotFoundStore');
+          }
+          return;
+        }
+        renderAssist();
+      });
+
+      $('#btnAdminSaveResetPass', modal)?.addEventListener('click', async () => {
+        const nextPass = ($('#adminResetPassInput', modal)?.value || '').trim();
+        const statusBox = $('#adminAssistStatusBox', modal);
+        if (!foundEntry) return;
+        if (nextPass.length < 4) {
+          if (statusBox) {
+            statusBox.style.color = '#dc2626';
+            statusBox.textContent = t('newPassShort');
+          }
+          return;
+        }
+        await updateStorePasswordEverywhere(foundEntry, nextPass);
+        foundEntry = { ...foundEntry, password: nextPass };
+        alert(t('adminResetSuccess'));
+        ensureHeaderLoginButton();
+        renderAssist();
+      });
+    };
+
+    renderAssist();
+  };
 
   window.openStorePasswordRecoveryModal = async function(initialMode = 'recover') {
     await syncStoresFromCloud();
@@ -3577,6 +3805,15 @@
               </div>
             `}
           </form>
+
+          <div class="isk-admin-assist-box">
+            <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
+              ${escapeHtml(t('adminAssistHint'))}
+            </div>
+            <button type="button" class="btn-secondary btn-block" id="btnRequestAdminAssist">
+              ${escapeHtml(t('adminAssistBtn'))}
+            </button>
+          </div>
         </div>
       `;
 
@@ -3585,6 +3822,25 @@
 
       $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => {
         modal.style.display = 'none';
+      });
+
+      $('#btnRequestAdminAssist', modal)?.addEventListener('click', () => {
+        const currentPhone = ($('#recoverPhoneInput', modal)?.value || '').trim();
+        modal.style.display = 'none';
+        if (state.adminActive) {
+          window.openAdminStoreAssistModal(currentPhone);
+        } else {
+          const waPhone = String(getCfg().ADMIN_PHONE || '').replace(/\D/g, '');
+          const msg = `${t('adminAssistBtn')} — ${t('phone')}: ${currentPhone || '-'}`;
+          if (waPhone) {
+            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+          }
+          const pinModal = $('#adminPinModal');
+          if (pinModal) {
+            pinModal.classList.remove('hidden');
+            pinModal.style.display = 'flex';
+          }
+        }
       });
 
       $('#tabRecoverMode', modal)?.addEventListener('click', () => {
@@ -3798,8 +4054,8 @@
         const sName = ($('#loginExistingStoreInput', area)?.value || '').trim();
         const sPass = ($('#loginExistingPassInput', area)?.value || '').trim();
         const norm = normalizeText(sName);
-        const allStores = await syncStoresFromCloud();
-        const reg = allStores[norm];
+        await syncStoresFromCloud();
+        const reg = findStoreByName(sName);
 
         if (!reg || String(reg.password) !== String(sPass)) {
           alert(t('storeReservedError'));

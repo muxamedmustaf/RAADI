@@ -23,6 +23,16 @@
   const REPORTED_ADS_KEY = 'iskaiibi_reported_ads_v1';
   const LOCAL_VIEWS_KEY = 'iskaiibi_local_views_v1';
 
+  function readFreePromoDefault() {
+    try {
+      const saved = localStorage.getItem(FREE_PROMO_KEY);
+      if (saved === null) return true;
+      return saved === '1';
+    } catch (_) {
+      return true;
+    }
+  }
+
   function getCfg() {
     const base =
       typeof window !== 'undefined' && typeof window.CONFIG !== 'undefined' && window.CONFIG
@@ -409,7 +419,7 @@
   }
 
   async function syncFreePromoFromCloud() {
-    const localActive = localStorage.getItem(FREE_PROMO_KEY) === '1';
+    const localActive = readFreePromoDefault();
     const cfg = await ensureCloudConfigReady();
 
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
@@ -423,14 +433,6 @@
         const rawVal = String(rows[0].value ?? '').trim().toLowerCase();
         const active = rawVal === 'true' || rawVal === '1' || rawVal === 'yes' || rawVal === 'on';
         applyFreePromoUiState(active);
-        return;
-      }
-    } catch (_) {}
-
-    try {
-      const recentPromoRows = await supabaseRestRequest('listings?select=is_free_promo,created_at&order=created_at.desc&limit=5');
-      if (Array.isArray(recentPromoRows) && recentPromoRows.some(r => r && r.is_free_promo === true)) {
-        applyFreePromoUiState(true);
         return;
       }
     } catch (_) {}
@@ -638,7 +640,7 @@
     loading: false,
     adminActive: false,
     adminFilterMode: 'all',
-    freePromoActive: localStorage.getItem(FREE_PROMO_KEY) === '1',
+    freePromoActive: readFreePromoDefault(),
     verifiedStoreName: '',
     verifiedStorePassword: '',
     clientMode: '',
@@ -701,7 +703,7 @@
       adminAssistHint: 'Cannot recover on your own? Contact/verify with Admin by phone number.',
       search: '✨ Search for phone, car, livestock, store, city...',
       add: 'Publish New Listing',
-      addSub: 'Enter professional item details clearly to attract high-value buyers',
+      addSub: 'Enter item details and enjoy publishing and reaching wider buyers',
       all: 'All Categories',
       electronics: 'Electronics',
       cars: 'Vehicles',
@@ -719,7 +721,7 @@
       noResults: 'No matching listings found for your search.',
       details: 'Explore Details',
       contact: 'WhatsApp Seller',
-      image: 'Product Showcase Images (4 Angles)',
+      image: 'Product Showcase Images (Optional)',
       imageModeLabel: 'Select Image Upload Format',
       singleImageOption: 'Single High-Res Image',
       fourSidesOption: '4-Angle Cube Showcase',
@@ -733,7 +735,7 @@
       videoTooLong: 'Video duration must not exceed 50 seconds.',
       selected: 'Selected 4-Angle Showcase',
       remove: 'Remove',
-      store: 'Verified Store Name',
+      store: 'Store Name',
       storePlaceholder: 'e.g. Al-Noor Electronics Store',
       storePass: 'Store Security Password',
       storePassPlaceholder: 'Enter a strong store password',
@@ -759,11 +761,11 @@
       negotiable: 'Price is Negotiable',
       phone: 'Phone / WhatsApp',
       phonePlaceholder: 'e.g. 252907941910',
-      description: 'Comprehensive Description',
+      description: 'Description',
       descriptionPlaceholder: 'Write clear specifications, condition, and details...',
       pin: '4-Digit Edit PIN',
       pinPlaceholder: 'e.g. 1234',
-      pinInvalid: 'Please enter a secure 4-digit PIN (e.g. 1234).',
+      pinInvalid: 'Please enter a 4-digit PIN (e.g. 1234) or leave it blank.',
       adminPassPlaceholder: 'Enter admin password',
       publish: 'Publish Listing Now',
       publishing: 'Publishing Securely...',
@@ -783,11 +785,11 @@
       showAll: 'Explore All Listings',
       logout: 'Exit Admin',
       footerTitle: 'Iska Iibi Premium Network',
-      footer: 'The premier direct platform for secure classifieds, verified stores, and seamless trade.',
+      footer: 'The platform is free for two months — upload listings, enjoy, and reach wider customers.',
       support: 'Official Admin Support:',
       negotiableTag: 'Negotiable',
       adminInvalid: 'Access Denied: Incorrect administrator password.',
-      adminBanner: '🛡️ Advanced Supervision Hub Active — Manage store approvals, instant toggles, invoices & oversight.',
+      adminBanner: '🛡️ Advanced Supervision Hub Active — Manage store approvals, instant toggles & oversight.',
       adminFilterAll: 'All Listings (Active + Pending)',
       adminFilterPending: 'Pending Approval Only',
       adminFilterApproved: 'Approved Listings Only',
@@ -813,40 +815,40 @@
       verifiedStoreTag: 'Verified Enterprise Store',
       heroTitle: '🌟 Featured Live Showcase',
       heroSub: 'Discover top-tier trending products in motion',
-      paymentNotice: 'Please verify transfer to the official payment account before submitting your listing and attach receipt proof.',
-      paymentNumberLabel: 'Official Account Number:',
-      paymentNameLabel: 'Authorized Account Name:',
+      paymentNotice: 'The platform is free for two months! Upload your listings, enjoy, and reach wider customers with zero fees.',
+      paymentNumberLabel: 'Free Period:',
+      paymentNameLabel: 'Offer:',
       durationLabel: 'Listing Duration Plan',
-      weekOption: '1 Week Featured — $3 Fee',
-      monthOption: '1 Month Premium — $5 Fee',
-      feeWeekText: 'Required Fee: $3 (1 Week)',
-      feeMonthText: 'Required Fee: $5 (1 Month)',
-      invoiceLabel: 'Payment Invoice Receipt',
-      invoicePreviewAlt: 'Invoice Receipt Preview',
-      viewInvoiceBtn: 'View Transfer Receipt',
-      noInvoiceTag: 'No Receipt Attached',
-      postUploadTitle: 'Listing Submitted Successfully',
-      postUploadBody: 'Your listing is successfully recorded and queued for verification',
-      postUpload5Min: 'Important Notice: Complete fee transfer within 5 minutes to avoid automatic rejection.',
-      postUploadWelcome: 'We broadcast your offers directly to our active buyers. Thank you for choosing Iska Iibi.',
+      weekOption: '1 Week — Free (2-Month Promo)',
+      monthOption: '1 Month — Free (2-Month Promo)',
+      feeWeekText: 'Free for 2 months — Upload & reach wider buyers',
+      feeMonthText: 'Free for 2 months — Upload & reach wider buyers',
+      invoiceLabel: 'Optional Attachment',
+      invoicePreviewAlt: 'Attachment Preview',
+      viewInvoiceBtn: 'View Attachment',
+      noInvoiceTag: 'Free 2-Month Promo',
+      postUploadTitle: 'Listing Published Successfully',
+      postUploadBody: 'Your listing is live under the 2-month free offer',
+      postUpload5Min: 'The platform is free for two months! Upload listings, enjoy, and reach wider customers.',
+      postUploadWelcome: 'Enjoy publishing your offers and reaching wider buyers on Iska Iibi.',
       okBtn: 'Understood',
       editBtn: 'Quick Edit (PIN)',
       editModalTitle: 'Edit Listing Content (Text Only)',
-      editModalNote: 'Note: For security, only textual fields can be modified. Media files remain locked.',
+      editModalNote: 'Note: Only textual fields can be modified.',
       enterEditPin: 'Enter the 4-digit security PIN assigned to this listing:',
       wrongEditPin: 'Incorrect security PIN provided for this listing.',
       saveChangesBtn: 'Save Modifications',
       editSuccess: 'Listing content updated successfully.',
-      freePromoToggleOn: 'Free Promotional Mode: ACTIVE (All Users)',
-      freePromoToggleOff: 'Free Promotional Mode: INACTIVE',
-      freePromoBanner: '🎉 Special Notice: Platform is currently FREE for 2 months! Enjoy publishing unlimited listings at zero cost.',
-      freePromoBadge: 'COMPLIMENTARY FREE ACCESS',
+      freePromoToggleOn: 'Free 2-Month Mode: ACTIVE (All Users)',
+      freePromoToggleOff: 'Free 2-Month Mode: INACTIVE',
+      freePromoBanner: '🎉 The platform is FREE for two months! Upload your listings, enjoy, and reach wider customers.',
+      freePromoBadge: 'FREE FOR 2 MONTHS',
       onboardingTitle: '🚀 Welcome to Iska Iibi Storefront Zone',
-      onboardingGuide: 'Quick Guide: Fill in your listing specifications, upload 1 or 4 angles of photos, and attach a dynamic video up to 50 seconds.',
+      onboardingGuide: 'The platform is free for two months — register your store, upload listings, enjoy, and reach wider customers.',
       onboardingExistingBtn: 'Returning User — Access My Store',
       onboardingNewBtn: 'New Merchant — Register Store Zone',
       storeReservedError: 'Notice: This store name is already claimed by another merchant. Please enter your correct security password or modify the store name slightly.',
-      storeZoneHint: 'Your store name and phone number are reserved for one account only upon your first publication.',
+      storeZoneHint: 'Register your store name, password, and recovery word; other fields are optional.',
       qfAll: 'All Offers',
       qfNegotiable: 'Negotiable Prices',
       qfVideo: 'Video Showcase',
@@ -861,19 +863,19 @@
       reportedDone: 'Listing successfully flagged for review.',
       showViewsBtn: 'Analytics Views',
       viewsLabel: 'Total Views',
-      rejectReasonPrompt: 'Select formal rejection reason:\n1 = Unclear or missing payment receipt\n2 = Fee payment window (5 minutes) expired\n3 = Incomplete product photos\n4 = Violation of marketplace publishing guidelines',
+      rejectReasonPrompt: 'Select formal rejection reason:\n1 = Incomplete listing info\n2 = Duplicate listing\n3 = Incomplete product photos\n4 = Violation of marketplace publishing guidelines',
       rejectReasons: {
-        '1': 'Payment transfer receipt is missing or illegible.',
-        '2': 'The 5-minute fee transfer time window has expired.',
-        '3': 'Required product photos are incomplete.',
+        '1': 'Listing information is incomplete.',
+        '2': 'Duplicate listing.',
+        '3': 'Product photos are incomplete.',
         '4': 'Content violates Iska Iibi marketplace publishing policies.'
       },
-      notifySellerApproveWa: 'Hello! Your listing on Iska Iibi has been officially APPROVED and is now live:',
-      notifySellerRejectWa: 'Hello, your listing on Iska Iibi could not be approved. Reason:',
-      secStoreTitle: '1. Store Identity & Security',
-      secDetailsTitle: '2. Product Details & Pricing',
-      secMediaTitle: '3. Photos & Video Showcase',
-      secPlanTitle: '4. Publishing Plan & Payment'
+      notifySellerApproveWa: 'Hello! Your listing on Iska Iibi is now live:',
+      notifySellerRejectWa: 'Hello, your listing on Iska Iibi was not approved. Reason:',
+      secStoreTitle: '1. Store Registration (Required)',
+      secDetailsTitle: '2. Listing Details (Optional)',
+      secMediaTitle: '3. Photos & Video (Optional)',
+      secPlanTitle: '4. Free for Two Months'
     },
     so: {
       pageTitle: '⭐ Iska Iibi | Suuqa Xayeysiisyada & Dukaamada Xaqiijisan',
@@ -925,7 +927,7 @@
       adminAssistHint: 'Haddii aadan keligaa soo ceshan karin, waxaad kaashan kartaa maamulka adigoo ku xaqiijinaya lambarkaaga.',
       search: '✨ Raadi telefoon, gaari, xoolo, dukaan ama magaalo...',
       add: 'Daabac Xayeysiis Cusub',
-      addSub: 'Geli xogta badeecadda si xirfad leh si ay iibsadayaashu u soo jiitaan',
+      addSub: 'Madashu waa bilaash muddo laba bilood ah — soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran',
       all: 'Dhammaan Qaybaha',
       electronics: 'Elektaroonig',
       cars: 'Gaadiid',
@@ -943,7 +945,7 @@
       noResults: 'Lama helin wax xayeysiis ah oo waafaqsan raadintaada.',
       details: 'Eeg Faahfaahinta',
       contact: 'WhatsApp Kala Xiriir',
-      image: 'Sawirrada Badeecadda (4 Geesood)',
+      image: 'Sawirrada Badeecadda (Ikhtiyaari)',
       imageModeLabel: 'Dooro Habka Sawir-gelinta',
       singleImageOption: 'Sawir Kaliya oo Tayo Sare leh',
       fourSidesOption: 'Bandhig 4 Geesood ah (Cube)',
@@ -957,7 +959,7 @@
       videoTooLong: 'Muuqaalku waa inuusan ka badnaan 50 ilbiriqsi.',
       selected: 'Bandhigga Sawirrada La Doortay',
       remove: 'Ka Saar',
-      store: 'Magaca Dukaanka Xaqiijisan',
+      store: 'Magaca Dukaanka',
       storePlaceholder: 'Tusaale: Dukaanka Nuur ee Elektaroonigga',
       storePass: 'Furaha Sirta ah ee Dukaanka',
       storePassPlaceholder: 'Geli furaha sirta ah ee dukaanka',
@@ -983,11 +985,11 @@
       negotiable: 'Qiimaha waa laga heshiin karaa',
       phone: 'Telefoon / WhatsApp',
       phonePlaceholder: 'Tusaale: 252907941910',
-      description: 'Faahfaahin Dhameystiran',
+      description: 'Faahfaahin',
       descriptionPlaceholder: 'Qor faahfaahinta badeecadda, xaaladdeeda iyo wixii muhiim ah...',
       pin: 'PIN-ka 4-ta God ah (Tafatirka)',
       pinPlaceholder: 'Tusaale: 1234',
-      pinInvalid: 'Fadlan geli PIN ka kooban 4 god oo ammaan ah (tusaale: 1234).',
+      pinInvalid: 'Fadlan geli PIN ka kooban 4 god oo ammaan ah ama bannaan u daa.',
       adminPassPlaceholder: 'Geli furaha sirta ah ee maamulka',
       publish: 'Daabac Xayeysiiska Hadda',
       publishing: 'Waa la daabacayaa...',
@@ -995,7 +997,7 @@
       error: 'Khalad ayaa dhacay. Fadlan mar kale isku day.',
       imageError: 'Sawirrada lama kaydin. Fadlan dib u hubi.',
       imageRequired: 'Fadlan buuxi sawirrada dhammaan 4-ta geesood.',
-      invoiceRequired: 'Fadlan ku lifaaq sawirka fatuuradda xawilaadda.',
+      invoiceRequired: 'Fadlan ku lifaaq sawirka fatuuradda.',
       imageLimit: 'Waxaad geli kartaa ilaa 10 sawir.',
       invalidImage: 'Fadlan dooro faylal sawir oo sax ah.',
       invalidVideo: 'Fadlan dooro fayl muuqaal ah oo sax ah.',
@@ -1007,11 +1009,11 @@
       showAll: 'Tus Dhammaan Xayeysiisyada',
       logout: 'Ka Bax Maamulka',
       footerTitle: 'Iska Iibi Premium Network',
-      footer: 'Madasha ugu sarreysa ee xayeysiisyada tooska ah, dukaamada xaqiijisan, iyo ganacsiga sugan.',
+      footer: 'Madashu waa bilaash muddo laba bilood ah — soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran.',
       support: 'Taageerada Rasmiga ah:',
       negotiableTag: 'Waa laga heshiin karaa',
       adminInvalid: 'Gelitaanka waa la diiday: Furaha maamulka waa khalad.',
-      adminBanner: '🛡️ Nidaamka Kormeerka Sare waa shaqeeyaa — Maamul ogolaanshaha, fatureeynta iyo xayeysiisyada.',
+      adminBanner: '🛡️ Nidaamka Kormeerka Sare waa shaqeeyaa — Maamul ogolaanshaha iyo xayeysiisyada.',
       adminFilterAll: 'Dhammaan (Firfircoon + Sugaya)',
       adminFilterPending: 'Kuwa Sugaya Aqbalidda Kaliya',
       adminFilterApproved: 'Kuwa La Aqbalay Kaliya',
@@ -1037,40 +1039,40 @@
       verifiedStoreTag: 'Dukaan Ganacsi oo Xaqiijisan',
       heroTitle: '🌟 Bandhigga Muuqaalka Nolosha',
       heroSub: 'Soo hel badeecadaha ugu caansan ee suuqa ku jira',
-      paymentNotice: 'Fadlan xaqiiji xawilaaddaada lambarka rasmiga ah kahor intaadan dirin xayeysiiska oo ku dar rasiidka.',
-      paymentNumberLabel: 'Lambarka Xisaabta Rasmiga ah:',
-      paymentNameLabel: 'Magaca Xisaabta:',
+      paymentNotice: 'Madashu waa bilaash muddo laba bilood ah! Soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran.',
+      paymentNumberLabel: 'Muddada Bilaashka ah:',
+      paymentNameLabel: 'Dalabka:',
       durationLabel: 'Muddada Xayeysiiska',
-      weekOption: '1 Usbuuc — Khidmad $3',
-      monthOption: '1 Bil — Khidmad $5',
-      feeWeekText: 'Khidmada loo baahan yahay: $3 (1 Usbuuc)',
-      feeMonthText: 'Khidmada loo baahan yahay: $5 (1 Bil)',
-      invoiceLabel: 'Sawirka Fatuuradda Xawilaadda',
-      invoicePreviewAlt: 'Muuqaalka Rasiidka',
-      viewInvoiceBtn: 'Eeg Rasiidka Xawilaadda',
-      noInvoiceTag: 'Fatuuro Lama Lifaaqin',
-      postUploadTitle: 'Xayeysiiska waa la gudbiyay',
-      postUploadBody: 'Xayeysiiskaaga waxaa loo diiwaangeliyay si guul leh waxaana la hubinayaa',
-      postUpload5Min: 'Ogeysiis Muhiim ah: Bixi khidmada muddo 5 daqiiqo ah gudahood si aan loo diidin.',
-      postUploadWelcome: 'Waxaan badeecaddaada u gudbinnaa iibsadayaasha firfircoon. Mahadcelin, Iska Iibi.',
+      weekOption: '1 Usbuuc — Bilaash (2 Bilood)',
+      monthOption: '1 Bil — Bilaash (2 Bilood)',
+      feeWeekText: 'Bilaash 2 bilood — Soo geli oo gaar macaamiil ballaaran',
+      feeMonthText: 'Bilaash 2 bilood — Soo geli oo gaar macaamiil ballaaran',
+      invoiceLabel: 'Lifaaq Ikhtiyaari ah',
+      invoicePreviewAlt: 'Muuqaalka Lifaaqa',
+      viewInvoiceBtn: 'Eeg Lifaaqa',
+      noInvoiceTag: 'Bilaash 2 Bilood',
+      postUploadTitle: 'Xayeysiiska waa la daabacay',
+      postUploadBody: 'Xayeysiiskaaga waxaa loo diiwaangeliyay si guul leh iyadoo madashu bilaash tahay 2 bilood',
+      postUpload5Min: 'Madashu waa bilaash muddo laba bilood ah! Soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran.',
+      postUploadWelcome: 'Ku raaxayso soo gelinta xayeysiisyada iyo gaaritaanka macaamiil ballaaran oo ku jira Iska Iibi.',
       okBtn: 'Fahamay',
       editBtn: 'Wax ka beddel (PIN)',
       editModalTitle: 'Wax ka beddel Qoraalka Xayeysiiska (Qoraal Kaliya)',
-      editModalNote: 'Fiiro gaar ah: Sababo ammaan awgeed, waxaa la beddeli karaa qoraalka kaliya ee ma aha sawirada.',
+      editModalNote: 'Fiiro gaar ah: Waxaa la beddeli karaa qoraalka kaliya.',
       enterEditPin: 'Geli PIN-ka amniga ee 4-ta god ah ee xayeysiiskan:',
       wrongEditPin: 'PIN-ka amniga ee aad gelisay waa khalad.',
       saveChangesBtn: 'Kaydi Isbeddelka',
       editSuccess: 'Qoraalka xayeysiiska si guul leh ayaa loo cusboonaysiiyay.',
-      freePromoToggleOn: 'Qaabka Bilaashka ah: DAARAN (Dhammaan)',
+      freePromoToggleOn: 'Qaabka Bilaashka ah (2 Bilood): DAARAN',
       freePromoToggleOff: 'Qaabka Bilaashka ah: DANSAN',
-      freePromoBanner: '🎉 Ogeysiis Gaar ah: Boggu wuxuu si bilaash ah u shaqeynayaa 2 bilood! Ku raaxayso soo gelinta xayeysiisyada lacag la\'aan.',
-      freePromoBadge: 'BILAASH OO KHIDMAD LA\'AAN AH',
+      freePromoBanner: '🎉 Madashu waa bilaash muddo laba bilood ah! Soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran.',
+      freePromoBadge: 'BILAASH 2 BILOOOD',
       onboardingTitle: '🚀 Ku Soo Dhowow Aagga Dukaamada Iska Iibi',
-      onboardingGuide: 'Hagaha Degdegga ah: Buuxi xogta, soo geli 1 ama 4 sawir oo geesood ah, kuna dar muuqaal gaaban oo gaaraya 50 ilbiriqsi.',
+      onboardingGuide: 'Madashu waa bilaash muddo laba bilood ah — diiwaangeli dukaankaaga, soo geli xayeysiisyada, ku raaxayso oo gaar macaamiil ballaaran.',
       onboardingExistingBtn: 'Isticmaale Hore — Gal Dukaankayga',
       onboardingNewBtn: 'Ganacsade Cusub — Diiwaangeli Dukaan',
       storeReservedError: 'Ogeysiis: Magaca dukaankani waxaa hore u qabsaday ganacsade kale. Geli furaha sirta ah ee saxda ah ama wax yar ka beddel magaca dukaanka.',
-      storeZoneHint: 'Magaca dukaankaaga iyo lambarka telefoonka waxaa loo xiraa hal xisaab oo keliya markaad markii ugu horraysay daabacdo.',
+      storeZoneHint: 'Diiwaangeli magaca dukaanka, furaha sirta ah iyo erayga soo celinta; xogta kale waa ikhtiyaari.',
       qfAll: 'Dhammaan Dalabyada',
       qfNegotiable: 'Qiime La Iskula Meel Maro',
       qfVideo: 'Bandhig Muuqaal',
@@ -1085,19 +1087,19 @@
       reportedDone: 'Xayeysiiska waxaa loo gudbiyay maamulka si loo hubiyo.',
       showViewsBtn: 'Daawashada Tirakoobka',
       viewsLabel: 'Wadarta Daawashada',
-      rejectReasonPrompt: 'Dooro sababta diidmada rasmiga ah:\n1 = Rasiidka lacag-bixinta oo aan caddayn ama maqan\n2 = Muddadii 5-ta daqiiqo ahayd ee xawilaaddu way dhaaftay\n3 = Sawirrada badeecadda oo aan dhammaystirnayn\n4 = Waxay ka soo horjeeddaa shuruudaha suuqa',
+      rejectReasonPrompt: 'Dooro sababta diidmada rasmiga ah:\n1 = Xogta xayeysiiska oo aan dhammaystirnayn\n2 = Xayeysiis soo noqnoqday\n3 = Sawirrada badeecadda oo aan dhammaystirnayn\n4 = Waxay ka soo horjeeddaa shuruudaha suuqa',
       rejectReasons: {
-        '1': 'Rasiidka xawilaadda lacagta waa mid maqan ama aan caddayn.',
-        '2': 'Muddadii 5-ta daqiiqo ahayd ee bixinta khidmada way dhammaatay.',
+        '1': 'Xogta xayeysiisku ma dhammaystirna.',
+        '2': 'Xayeysiisku waa mid soo noqnoqday.',
         '3': 'Sawirrada looga baahan yahay badeecadda ma dhammaystirna.',
         '4': 'Waxyaabaha ku jira xayeysiiska waxay ka hor imaanayaan shuruudaha Iska Iibi.'
       },
-      notifySellerApproveWa: 'Salaan! Xayeysiiskaagii Iska Iibi waxaa si rasmi ah LOO AQBALAY haddana waa mid muuqda:',
+      notifySellerApproveWa: 'Salaan! Xayeysiiskaagii Iska Iibi hadda waa mid muuqda:',
       notifySellerRejectWa: 'Salaan, xayeysiiskaagii Iska Iibi lama aqbalin. Sababta:',
-      secStoreTitle: '1. Xogta Dukaanka iyo Amniga',
-      secDetailsTitle: '2. Faahfaahinta Badeecadda & Qiimaha',
-      secMediaTitle: '3. Sawirrada iyo Muuqaalka',
-      secPlanTitle: '4. Qorshaha Daabacaadda iyo Lacag-bixinta'
+      secStoreTitle: '1. Diiwaangelinta Dukaanka (Waa Lagama Maarmaan)',
+      secDetailsTitle: '2. Faahfaahinta Xayeysiiska (Ikhtiyaari)',
+      secMediaTitle: '3. Sawirrada iyo Muuqaalka (Ikhtiyaari)',
+      secPlanTitle: '4. Bilaash Muddo Laba Bilood Ah'
     },
     ar: {
       pageTitle: '⭐ إسكا إيبي | منصة الإعلانات المميزة والمتاجر الموثقة',
@@ -1149,7 +1151,7 @@
       adminAssistHint: 'إذا لم تتمكن من الاسترداد بنفسك، يمكنك طلب مساعدة المشرف للتحقق من هويتك عبر رقم هاتفك.',
       search: '✨ ابحث عن هاتف، سيارة، مواشي، متجر أو مدينة...',
       add: 'نشر إعلان جديد',
-      addSub: 'أدخل تفاصيل المنتج باحترافية لجذب المشترين الجادين',
+      addSub: 'المنصة مجانية لمدة شهرين — ارفع إعلاناتك واستمتع بالوصول إلى عملاء أبعد',
       all: 'جميع الأقسام',
       electronics: 'إلكترونيات',
       cars: 'سيارات',
@@ -1167,12 +1169,12 @@
       noResults: 'لم يتم العثور على نتائج تطابق بحثك.',
       details: 'استعراض التفاصيل',
       contact: 'تواصل عبر واتساب',
-      image: 'صور عرض المنتج (4 زوايا)',
+      image: 'صور عرض المنتج (اختياري)',
       imageModeLabel: 'اختر طريقة رفع الصور',
       singleImageOption: 'صورة واحدة عالية الدقة',
       fourSidesOption: 'عرض مكعب 4 زوايا (4D)',
       singleImageLabel: 'صورة المنتج الرئيسية',
-      singleImageRequired: 'يرجى إرفاق صورة رئيسية واضحة للمنتج.',
+      singleImageRequired: 'يرجى إرفاق صورة واضحة للمنتج.',
       side1: 'الجانب 1 (الأمام)',
       side2: 'الجانب 2 (اليمين)',
       side3: 'الجانب 3 (الخلف)',
@@ -1181,7 +1183,7 @@
       videoTooLong: 'مدة الفيديو يجب ألا تتجاوز 50 ثانية.',
       selected: 'العرض المكعب المختار',
       remove: 'إزالة',
-      store: 'اسم المتجر الموثق',
+      store: 'اسم المتجر',
       storePlaceholder: 'مثال: متجر النور للإلكترونيات',
       storePass: 'كلمة سر حماية المتجر',
       storePassPlaceholder: 'أدخل كلمة سر قوية لحماية المتجر',
@@ -1207,11 +1209,11 @@
       negotiable: 'السعر قابل للتفاوض',
       phone: 'الهاتف / واتساب',
       phonePlaceholder: 'مثال: 252907941910',
-      description: 'الوصف التفصيلي الشامل',
+      description: 'الوصف',
       descriptionPlaceholder: 'اكتب مواصفات المنتج وحالته وأهم التفاصيل بوضوح...',
       pin: 'الرقم السري للتعديل (4 أرقام)',
       pinPlaceholder: 'مثال: 1234',
-      pinInvalid: 'يرجى إدخال رقم سري مكون من 4 أرقام لتعديل الإعلان لاحقاً (مثال: 1234).',
+      pinInvalid: 'أدخل رقماً سرياً من 4 أرقام أو اتركه فارغاً.',
       adminPassPlaceholder: 'أدخل كلمة سر المشرف',
       publish: 'نشر الإعلان الآن',
       publishing: 'جارٍ النشر بأمان...',
@@ -1219,7 +1221,7 @@
       error: 'حدث خطأ غير متوقع. يرجى المحاولة مرة أخرى.',
       imageError: 'تعذر رفع الصور. يرجى التحقق من الملفات والمحاولة.',
       imageRequired: 'يرجى إكمال رفع الصور لجميع الزوايا الأربع.',
-      invoiceRequired: 'يرجى إرفاق صورة فاتورة التحويل المالي الرسمية.',
+      invoiceRequired: 'يرجى إرفاق المرفق المطلوب.',
       imageLimit: 'يمكنك رفع حتى 10 صور.',
       invalidImage: 'يرجى اختيار ملفات صور صالحة.',
       invalidVideo: 'يرجى اختيار ملف فيديو صالح.',
@@ -1231,11 +1233,11 @@
       showAll: 'استعراض كافة الإعلانات',
       logout: 'خروج من الإدارة',
       footerTitle: 'شبكة إسكا إيبي المميزة',
-      footer: 'المنصة الرائدة للإعلانات المباشرة، المتاجر الموثقة، والتجارة الآمنة السلسة.',
+      footer: 'المنصة مجانية لمدة شهرين — ارفع إعلاناتك واستمتع بالوصول إلى عملاء أبعد.',
       support: 'دعم الإدارة الرسمي:',
       negotiableTag: 'قابل للتفاوض',
       adminInvalid: 'تم رفض الوصول: كلمة سر المشرف غير صحيحة.',
-      adminBanner: '🛡️ لوحة الإشراف المتقدمة نشطة — إدارة الموافقات، الفواتير، والتحكم الفوري.',
+      adminBanner: '🛡️ لوحة الإشراف المتقدمة نشطة — إدارة الموافقات والتحكم الفوري.',
       adminFilterAll: 'جميع الإعلانات (نشطة + قيد المراجعة)',
       adminFilterPending: 'قيد المراجعة فقط',
       adminFilterApproved: 'الإعلانات المقبولة فقط',
@@ -1261,40 +1263,40 @@
       verifiedStoreTag: 'متجر تجاري موثق',
       heroTitle: '🌟 العروض البارزة الحية',
       heroSub: 'اكتشف أبرز المنتجات الرائجة والمتحركة',
-      paymentNotice: 'يرجى التأكد من تحويل الرسوم إلى حساب الدفع الرسمي قبل إرسال الإعلان وإرفاق إيصال التحويل.',
-      paymentNumberLabel: 'رقم الحساب الرسمي:',
-      paymentNameLabel: 'اسم الحساب المعتمد:',
+      paymentNotice: 'المنصة مجانية لمدة شهرين! ارفع إعلاناتك واستمتع بتجربة النشر والوصول إلى عملاء أبعد.',
+      paymentNumberLabel: 'فترة المجانية:',
+      paymentNameLabel: 'العرض:',
       durationLabel: 'خطة مدة الإعلان',
-      weekOption: 'أسبوع مميز — رسوم $3',
-      monthOption: 'شهر احترافي — رسوم $5',
-      feeWeekText: 'الرسوم المستحقة: $3 (أسبوع واحد)',
-      feeMonthText: 'الرسوم المستحقة: $5 (شهر واحد)',
-      invoiceLabel: 'إيصال فاتورة التحويل المالي',
-      invoicePreviewAlt: 'معاينة إيصال الدفع',
-      viewInvoiceBtn: 'عرض إيصال التحويل',
-      noInvoiceTag: 'لا توجد فاتورة مرفقة',
-      postUploadTitle: 'تم إرسال إعلانك بنجاح',
-      postUploadBody: 'تم تسجيل إعلانك بنجاح وهو في قائمة الانتظار للمراجعة',
-      postUpload5Min: 'تنبيه هام: يرجى إتمام تحويل الرسوم خلال 5 دقائق لتجنب الرفض التلقائي.',
-      postUploadWelcome: 'نحن نبث عروضك مباشرة إلى المشترين النشطين. شكراً لاختيارك إسكا إيبي.',
+      weekOption: 'أسبوع — مجاني (عرض شهرين)',
+      monthOption: 'شهر — مجاني (عرض شهرين)',
+      feeWeekText: 'مجاني لمدة شهرين — ارفع إعلاناتك واستمتع بالوصول لعملاء أبعد',
+      feeMonthText: 'مجاني لمدة شهرين — ارفع إعلاناتك واستمتع بالوصول لعملاء أبعد',
+      invoiceLabel: 'مرفق اختياري',
+      invoicePreviewAlt: 'معاينة المرفق',
+      viewInvoiceBtn: 'عرض المرفق',
+      noInvoiceTag: 'مجاني لمدة شهرين',
+      postUploadTitle: 'تم نشر إعلانك بنجاح',
+      postUploadBody: 'تم تسجيل إعلانك ضمن عرض المنصة المجانية لمدة شهرين',
+      postUpload5Min: 'المنصة مجانية لمدة شهرين! ارفع إعلاناتك واستمتع بالوصول إلى عملاء أبعد.',
+      postUploadWelcome: 'نرحب بك واستمتع بنشر عروضك والوصول إلى عملاء أبعد عبر منصة إسكا إيبي.',
       okBtn: 'فهمت ذلك',
       editBtn: 'تعديل سريع (PIN)',
       editModalTitle: 'تعديل محتوى الإعلان (النصوص فقط)',
-      editModalNote: 'ملاحظة أمنية: للحفاظ على الأمان، يمكن تعديل الحقول النصية فقط دون ملفات الوسائط.',
+      editModalNote: 'ملاحظة أمنية: يمكن تعديل الحقول النصية فقط دون ملفات الوسائط.',
       enterEditPin: 'أدخل الرقم السري الأمني المخصص لهذا الإعلان:',
       wrongEditPin: 'الرقم السري الأمني المدخل غير صحيح لهذا الإعلان.',
       saveChangesBtn: 'حفظ التعديلات',
       editSuccess: 'تم تحديث محتوى الإعلان بنجاح.',
-      freePromoToggleOn: 'وضع الترويج المجاني: مفعل لجميع المستخدمين',
-      freePromoToggleOff: 'وضع الترويج المجاني: متوقف',
-      freePromoBanner: '🎉 تنبيه خاص: الموقع مجاني تماماً لمدة شهرين لجميع المستخدمين! استمتع بنشر إعلانات غير محدودة بلا رسوم.',
-      freePromoBadge: 'وصول مجاني بالكامل',
+      freePromoToggleOn: 'وضع المجانية (شهرين): مفعل لجميع المستخدمين',
+      freePromoToggleOff: 'وضع المجانية: متوقف',
+      freePromoBanner: '🎉 المنصة مجانية لمدة شهرين! ارفع إعلاناتك واستمتع بالوصول إلى عملاء أبعد.',
+      freePromoBadge: 'مجاني لمدة شهرين',
       onboardingTitle: '🚀 أهلاً بك في منطقة متاجر إسكا إيبي',
-      onboardingGuide: 'دليل سريع: املأ تفاصيل إعلانك، ارفع صورة واحدة أو 4 زوايا، وأرفق فيديو ديناميكي حتى 50 ثانية.',
+      onboardingGuide: 'المنصة مجانية لمدة شهرين — سجّل متجرك، ارفع إعلاناتك، واستمتع بالوصول إلى عملاء أبعد.',
       onboardingExistingBtn: 'مستخدم سابق — دخول متجري',
       onboardingNewBtn: 'تاجر جديد — تسجيل منطقة متجري',
       storeReservedError: 'تنبيه: اسم المتجر هذا محجوز مسبقاً لتاجر آخر. يرجى إدخال كلمة المرور الصحيحة أو تعديل اسم المتجر قليلاً.',
-      storeZoneHint: 'يتم حجز اسم المتجر ورقم الهاتف لحساب واحد فقط عند أول نشر، ولا يُسمح بربط رقم هاتف واحد بأكثر من متجر.',
+      storeZoneHint: 'سجّل بيانات المتجر (الاسم وكلمة السر وكلمة الاسترداد)، وبقية الحقول اختيارية.',
       qfAll: 'جميع العروض',
       qfNegotiable: 'أسعار قابلة للتفاوض',
       qfVideo: 'عروض بالفيديو',
@@ -1309,19 +1311,19 @@
       reportedDone: 'تم إرسال البلاغ للمراجعة بنجاح.',
       showViewsBtn: 'إحصائيات المشاهدات',
       viewsLabel: 'إجمالي المشاهدات',
-      rejectReasonPrompt: 'اختر سبب الرفض الرسمي:\n1 = إيصال الدفع غير واضح أو مفقود\n2 = انتهت مهلة دفع الرسوم (5 دقائق)\n3 = صور المنتج غير مكتملة\n4 = مخالفة شروط وسياسات النشر في المنصة',
+      rejectReasonPrompt: 'اختر سبب الرفض الرسمي:\n1 = بيانات الإعلان غير مكتملة\n2 = إعلان مكرر\n3 = صور المنتج غير مكتملة\n4 = مخالفة شروط وسياسات النشر في المنصة',
       rejectReasons: {
-        '1': 'إيصال التحويل المالي غير واضح أو غير مرفق.',
-        '2': 'انتهت مهلة الـ 5 دقائق المحددة لتحويل الرسوم.',
+        '1': 'بيانات الإعلان غير مكتملة.',
+        '2': 'الإعلان مكرر.',
         '3': 'صور المنتج المطلوبة غير مكتملة.',
         '4': 'محتوى الإعلان يخالف سياسات وشروط النشر في منصة إسكا إيبي.'
       },
-      notifySellerApproveWa: 'مرحباً! تم قبول إعلانك في منصة إسكا إيبي رسمياً وأصبح متاحاً الآن:',
+      notifySellerApproveWa: 'مرحباً! تم نشر إعلانك في منصة إسكا إيبي وأصبح متاحاً الآن:',
       notifySellerRejectWa: 'مرحباً، نعتذر لعدم إمكانية قبول إعلانك في منصة إسكا إيبي. السبب:',
-      secStoreTitle: '١. هوية المتجر والحماية',
-      secDetailsTitle: '٢. تفاصيل المنتج والسعر',
-      secMediaTitle: '٣. الصور والفيديو التوضيحي',
-      secPlanTitle: '٤. خطة النشر والرسوم'
+      secStoreTitle: '١. تسجيل المتجر (مطلوب)',
+      secDetailsTitle: '٢. تفاصيل الإعلان (اختياري)',
+      secMediaTitle: '٣. الصور والفيديو (اختياري)',
+      secPlanTitle: '٤. المنصة مجانية لمدة شهرين'
     }
   };
 
@@ -2154,8 +2156,8 @@
 
     const isFreeNow = Boolean(state.adminActive || state.freePromoActive);
 
-    if (durationInput) durationInput.required = !isFreeNow;
-    if (invoiceInput) invoiceInput.required = !isFreeNow;
+    if (durationInput) durationInput.required = false;
+    if (invoiceInput) invoiceInput.required = false;
 
     if (planCard) {
       planCard.style.display = isFreeNow ? 'none' : 'block';
@@ -2163,6 +2165,23 @@
     if (durationGroup) durationGroup.classList.toggle('hidden', isFreeNow);
     if (invoiceGroup) invoiceGroup.classList.toggle('hidden', isFreeNow);
     if (paymentBox) paymentBox.classList.toggle('hidden', isFreeNow);
+  }
+
+  function applyOptionalFieldsInForm() {
+    const form = $('#addListingForm');
+    if (!form) return;
+
+    const requiredRegistrationIds = new Set([
+      'storeName',
+      'storeReservationPass',
+      'storeRecoveryWord'
+    ]);
+
+    $$('input, select, textarea', form).forEach(el => {
+      if (!requiredRegistrationIds.has(el.id)) {
+        el.required = false;
+      }
+    });
   }
 
   function syncLanguageSelectOptions() {
@@ -2298,24 +2317,24 @@
     setText('paymentNoticeText', t('paymentNotice'));
     setText('lblPaymentNumber', t('paymentNumberLabel'));
     setText('lblPaymentName', t('paymentNameLabel'));
-    setText('paymentNameValue', getCfg().PAYMENT_NAME);
-    setText('paymentNumberValue', getCfg().PAYMENT_NUMBER);
-    setText('lblDuration', `⏳ ${t('durationLabel')} *`);
+    setText('paymentNameValue', t('freePromoBadge'));
+    setText('paymentNumberValue', t('freePromoBadge'));
+    setText('lblDuration', `⏳ ${t('durationLabel')}`);
     setText('optWeek', t('weekOption'));
     setText('optMonth', t('monthOption'));
-    setText('lblInvoice', `🧾 ${t('invoiceLabel')} *`);
+    setText('lblInvoice', `🧾 ${t('invoiceLabel')}`);
     setText('modalAddTitle', `➕ ${t('add')}`);
     setText('lblImage', `📸 ${t('image')}`);
     setText('lblStoreName', `🏪 ${t('store')} *`);
-    setText('lblTitle', `🏷️ ${t('title')} *`);
-    setText('lblCategory', `📂 ${t('category')} *`);
-    setText('lblLocation', `📍 ${t('location')} *`);
-    setText('lblPrice', `💰 ${t('price')} *`);
+    setText('lblTitle', `🏷️ ${t('title')}`);
+    setText('lblCategory', `📂 ${t('category')}`);
+    setText('lblLocation', `📍 ${t('location')}`);
+    setText('lblPrice', `💰 ${t('price')}`);
     setText('lblCurrency', `💵 ${t('currency')}`);
     setText('lblNegotiable', t('negotiable'));
-    setText('lblPhone', `📞 ${t('phone')} *`);
-    setText('lblDesc', `📝 ${t('description')} *`);
-    setText('lblPin', `🔑 ${t('pin')} *`);
+    setText('lblPhone', `📞 ${t('phone')}`);
+    setText('lblDesc', `📝 ${t('description')}`);
+    setText('lblPin', `🔑 ${t('pin')}`);
     setText('submitBtn', `🚀 ${t('publish')}`);
     setText('footerTitle', t('footerTitle'));
     setText('footerDesc', t('footer'));
@@ -2339,6 +2358,7 @@
     syncLanguageSelectOptions();
     ensureHeaderLoginButton();
     ensureAddFormExtraFields();
+    applyOptionalFieldsInForm();
     syncInputPlaceholdersByLanguage();
     renderFourSidesInputs();
     updateFeePreview();
@@ -2383,11 +2403,11 @@
     if (!state.adminActive) return '';
     const feeInfo = item.is_free_promo
       ? t('freePromoBadge')
-      : `${escapeHtml(item.duration_type || 'week')} — $${escapeHtml(item.fee_amount ?? '')}`;
+      : `${escapeHtml(item.duration_type || 'week')} — ${t('freePromoBadge')}`;
     if (!item.invoice_url) {
       return `
         <div class="admin-invoice-box">
-          <div><strong>🧾 ${escapeHtml(feeInfo)}</strong></div>
+          <div><strong>🎉 ${escapeHtml(feeInfo)}</strong></div>
           <div>${escapeHtml(t('noInvoiceTag'))}</div>
         </div>
       `;
@@ -2395,7 +2415,7 @@
     const safeInv = safeUrl(item.invoice_url);
     return `
       <div class="admin-invoice-box" onclick="event.stopPropagation()">
-        <div><strong>🧾 ${escapeHtml(feeInfo)}</strong></div>
+        <div><strong>🎉 ${escapeHtml(feeInfo)}</strong></div>
         <a href="${safeInv}" target="_blank" rel="noopener noreferrer">${escapeHtml(t('viewInvoiceBtn'))}</a>
         <img src="${safeInv}" alt="${escapeHtml(t('invoicePreviewAlt'))}" loading="lazy" decoding="async">
       </div>
@@ -2544,12 +2564,12 @@
 
     grid.innerHTML = items.map((item, idx) => {
       const images = getImages(item);
-      const title = escapeHtml(item.title || '');
+      const title = escapeHtml(item.title || item.store_name || '');
       const idRaw = String(item.id);
       const id = encodeURIComponent(idRaw);
       const storeEncoded = encodeURIComponent(String(item.store_name || ''));
-      const phone = whatsappUrl(item.phone || item.whatsapp, item.title || '');
-      const cartonHtml = buildCarton4DHtml(images, item.title || '', `cardCarton-${idx}-${item.id}`);
+      const phone = whatsappUrl(item.phone || item.whatsapp, item.title || item.store_name || '');
+      const cartonHtml = buildCarton4DHtml(images, item.title || item.store_name || '', `cardCarton-${idx}-${item.id}`);
       const isSaved = state.savedIds.includes(idRaw);
       const isVerifiedStore = Boolean(storeRegistry[normalizeText(item.store_name)] || item.store_password);
       const timeText = relativeTimeLabel(item.created_at);
@@ -2894,7 +2914,7 @@
       : '';
 
     body.innerHTML = `
-      <h2>${escapeHtml(item.title || '')}</h2>
+      <h2>${escapeHtml(item.title || item.store_name || '')}</h2>
       <div class="modal-4d-stage">
         ${cartonHtml}
       </div>
@@ -2927,7 +2947,7 @@
           🚩 ${escapeHtml(t('reportAd'))}
         </button>
         <a class="btn-whatsapp btn-block"
-           href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}"
+           href="${whatsappUrl(item.phone || item.whatsapp, item.title || item.store_name || '')}"
            target="_blank" rel="noopener noreferrer">
           ${t('contact')}
         </a>
@@ -2977,20 +2997,20 @@
         <p style="font-size:0.85rem; color:var(--text-muted);">${escapeHtml(t('editModalNote'))}</p>
         <form id="pinTextEditForm">
           <div class="form-group">
-            <label>${escapeHtml(t('title'))} *</label>
-            <input type="text" id="editTxtTitle" value="${escapeHtml(item.title || '')}" placeholder="${escapeHtml(t('titlePlaceholder'))}" required>
+            <label>${escapeHtml(t('title'))}</label>
+            <input type="text" id="editTxtTitle" value="${escapeHtml(item.title || '')}" placeholder="${escapeHtml(t('titlePlaceholder'))}">
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('store'))} *</label>
             <input type="text" id="editTxtStore" value="${escapeHtml(item.store_name || '')}" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
           </div>
           <div class="form-group">
-            <label>${escapeHtml(t('category'))} *</label>
-            <input type="text" id="editTxtCategory" value="${escapeHtml(item.category || '')}" required>
+            <label>${escapeHtml(t('category'))}</label>
+            <input type="text" id="editTxtCategory" value="${escapeHtml(item.category || '')}">
           </div>
           <div class="form-group">
-            <label>${escapeHtml(t('location'))} *</label>
-            <input type="text" id="editTxtLocation" value="${escapeHtml(item.location || '')}" placeholder="${escapeHtml(t('locationPlaceholder'))}" required>
+            <label>${escapeHtml(t('location'))}</label>
+            <input type="text" id="editTxtLocation" value="${escapeHtml(item.location || '')}" placeholder="${escapeHtml(t('locationPlaceholder'))}">
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('price'))}</label>
@@ -3007,12 +3027,12 @@
             </label>
           </div>
           <div class="form-group">
-            <label>${escapeHtml(t('phone'))} *</label>
-            <input type="text" id="editTxtPhone" value="${escapeHtml(item.phone || '')}" placeholder="${escapeHtml(t('phonePlaceholder'))}" required>
+            <label>${escapeHtml(t('phone'))}</label>
+            <input type="text" id="editTxtPhone" value="${escapeHtml(item.phone || '')}" placeholder="${escapeHtml(t('phonePlaceholder'))}">
           </div>
           <div class="form-group">
-            <label>${escapeHtml(t('description'))} *</label>
-            <textarea id="editTxtDesc" rows="4" placeholder="${escapeHtml(t('descriptionPlaceholder'))}" required>${escapeHtml(item.description || '')}</textarea>
+            <label>${escapeHtml(t('description'))}</label>
+            <textarea id="editTxtDesc" rows="4" placeholder="${escapeHtml(t('descriptionPlaceholder'))}">${escapeHtml(item.description || '')}</textarea>
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="submit" class="btn-primary btn-block">${escapeHtml(t('saveChangesBtn'))}</button>
@@ -3089,7 +3109,6 @@
     const form = $('#addListingForm');
     if (!form) return;
 
-    // Remove the recovery section if present so visitors don't confuse it with a required section
     $('#storeRecoveryGroup', form)?.remove();
 
     if (form.dataset.cardsOrganized === '1') return;
@@ -3170,6 +3189,7 @@
       pinInput.maxLength = 4;
       pinInput.pattern = '\\d{4}';
       pinInput.inputMode = 'numeric';
+      pinInput.required = false;
     }
 
     if (!$('#storePassGroup')) {
@@ -3188,7 +3208,7 @@
 
           <div id="storeRecoveryWordGroup" style="margin-top:10px;">
             <label for="storeRecoveryWord" id="lblRecoveryWord">🛡️ ${escapeHtml(t('recoveryWord'))} *</label>
-            <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+            <input type="text" id="storeRecoveryWord" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
             <small id="hintRecoveryWord" style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:4px;">
               ${escapeHtml(t('recoveryWordHint'))}
             </small>
@@ -3282,6 +3302,7 @@
       if (vLbl) vLbl.textContent = `🎬 ${t('videoLabel')}`;
     }
 
+    applyOptionalFieldsInForm();
     syncInputPlaceholdersByLanguage();
   }
 
@@ -3379,7 +3400,7 @@
       singleBox.style.display = 'flex';
 
       singleBox.innerHTML = `
-        <label for="singleImageInput">${escapeHtml(t('singleImageLabel'))} *</label>
+        <label for="singleImageInput">${escapeHtml(t('singleImageLabel'))}</label>
         <input type="file" id="singleImageInput" accept="image/*">
         ${state.singleImagePreviewUrl ? `
           <div class="side-thumb-wrap">
@@ -3433,7 +3454,7 @@
       const previewUrl = state.anglePreviewUrls[idx];
       return `
         <div class="side-picker-box">
-          <label for="sideInput${idx}">${escapeHtml(label)} *</label>
+          <label for="sideInput${idx}">${escapeHtml(label)}</label>
           <input type="file" id="sideInput${idx}" data-side-idx="${idx}" accept="image/*">
           ${previewUrl ? `
             <div class="side-thumb-wrap">
@@ -3529,15 +3550,9 @@
   }
 
   function updateFeePreview() {
-    const select = $('#listingDuration');
     const hint = $('#feePreviewText');
-    if (!select || !hint) return;
-    if (state.adminActive || state.freePromoActive) {
-      hint.textContent = t('freePromoBadge');
-      return;
-    }
-    const isMonth = select.value === 'month';
-    hint.textContent = isMonth ? t('feeMonthText') : t('feeWeekText');
+    if (!hint) return;
+    hint.textContent = `${t('freePromoBadge')} — ${t('freePromoBanner').replace(/^🎉\s*/, '')}`;
   }
 
   function renderImagePreviews() {
@@ -3589,34 +3604,10 @@
   function showPostUploadNotice(durationLabel, feeAmount) {
     const modal = $('#postUploadModal');
     const body = $('#postUploadBody');
-    const cfg = getCfg();
-
-    if (state.adminActive || state.freePromoActive) {
-      const freeMsg = `${t('freePromoBanner')}\n${t('postUploadWelcome')}`;
-      if (!modal || !body) {
-        alert(freeMsg);
-        return;
-      }
-      body.innerHTML = `
-        <div class="post-upload-card">
-          <h3>✅ ${escapeHtml(t('postUploadTitle'))}</h3>
-          <div class="post-upload-welcome">${escapeHtml(t('freePromoBanner'))}</div>
-          <div class="post-upload-welcome">${escapeHtml(t('postUploadWelcome'))}</div>
-          <button type="button" class="btn-primary btn-block" onclick="closePostUploadModal()">${escapeHtml(t('okBtn'))}</button>
-        </div>
-      `;
-      modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-      return;
-    }
+    const promoText = t('freePromoBanner');
 
     if (!modal || !body) {
-      alert(
-        `${t('postUploadBody')} (${durationLabel}: $${feeAmount})\n` +
-        `${t('postUpload5Min')}\n` +
-        `${t('postUploadWelcome')}\n` +
-        `${t('paymentNumberLabel')} ${cfg.PAYMENT_NUMBER} | ${t('paymentNameLabel')} ${cfg.PAYMENT_NAME}`
-      );
+      alert(`${t('postUploadTitle')}\n${promoText}\n${t('postUploadWelcome')}`);
       return;
     }
 
@@ -3624,12 +3615,8 @@
       <div class="post-upload-card">
         <h3>✅ ${escapeHtml(t('postUploadTitle'))}</h3>
         <p><strong>${escapeHtml(t('postUploadBody'))}</strong> (${escapeHtml(durationLabel)} — $${escapeHtml(feeAmount)})</p>
-        <div class="post-upload-urgent">⏳ ${escapeHtml(t('postUpload5Min'))}</div>
+        <div class="post-upload-welcome">${escapeHtml(promoText)}</div>
         <div class="post-upload-welcome">${escapeHtml(t('postUploadWelcome'))}</div>
-        <div class="payment-account-card">
-          <div><strong>${escapeHtml(t('paymentNumberLabel'))}</strong> <span dir="ltr">${escapeHtml(cfg.PAYMENT_NUMBER)}</span></div>
-          <div><strong>${escapeHtml(t('paymentNameLabel'))}</strong> <span>${escapeHtml(cfg.PAYMENT_NAME)}</span></div>
-        </div>
         <button type="button" class="btn-primary btn-block" onclick="closePostUploadModal()">${escapeHtml(t('okBtn'))}</button>
       </div>
     `;
@@ -3656,7 +3643,7 @@
     }
 
     const registry = await syncStoresFromCloud();
-    let existingByName = findStoreByName(storeName, registry);
+    const existingByName = findStoreByName(storeName, registry);
     const existingByPhone = findStoreByPhone(phoneVal, registry);
 
     if (existingByPhone && normalizeText(existingByPhone.storeName) !== normalizedStore) {
@@ -4239,27 +4226,27 @@
     $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
       modal.style.display = 'none';
     });
-$('#btnChooseNewClient', modal)?.addEventListener('click', () => {
-  state.clientMode = 'new';
-  state.verifiedStoreName = '';
-  state.verifiedStorePassword = '';
-  ensureHeaderLoginButton();
-  modal.style.display = 'none';
 
-  window.openAddModal();
+    $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
+      state.clientMode = 'new';
+      state.verifiedStoreName = '';
+      state.verifiedStorePassword = '';
+      ensureHeaderLoginButton();
+      modal.style.display = 'none';
 
-  if ($('#storeName')) {
-    $('#storeName').value = '';
-    $('#storeName').focus();
-  }
-  if ($('#storeReservationPass')) {
-    $('#storeReservationPass').value = '';
-  }
-  if ($('#storeRecoveryWord')) {
-    $('#storeRecoveryWord').value = '';
-  }
-});
+      window.openAddModal();
 
+      if ($('#storeName')) {
+        $('#storeName').value = '';
+        $('#storeName').focus();
+      }
+      if ($('#storeReservationPass')) {
+        $('#storeReservationPass').value = '';
+      }
+      if ($('#storeRecoveryWord')) {
+        $('#storeRecoveryWord').value = '';
+      }
+    });
 
     $('#btnChooseExistingClient', modal)?.addEventListener('click', () => {
       const area = $('#siteLoginActionArea', modal);
@@ -4365,38 +4352,15 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
     ensureHeaderLoginButton();
 
     const pinVal = val('pinCode');
-    if (!/^\d{4}$/.test(pinVal)) {
+    if (pinVal && !/^\d{4}$/.test(pinVal)) {
       alert(t('pinInvalid'));
       $('#pinCode')?.focus();
       return;
     }
 
-    let filesToUpload = [];
-    if (state.imageUploadMode === 'single') {
-      if (!state.singleImageFile) {
-        alert(t('singleImageRequired'));
-        $('#singleImageInput')?.click();
-        return;
-      }
-      filesToUpload = [state.singleImageFile];
-    } else {
-      const fourSideFiles = state.angleFiles.filter(Boolean);
-      if (fourSideFiles.length < 4) {
-        alert(t('imageRequired'));
-        const firstEmptyIdx = state.angleFiles.findIndex(f => !f);
-        const targetInput = $(`#sideInput${firstEmptyIdx >= 0 ? firstEmptyIdx : 0}`);
-        targetInput?.click();
-        return;
-      }
-      filesToUpload = fourSideFiles;
-    }
-
-    if (!state.adminActive && !state.freePromoActive && !state.selectedInvoice) {
-      alert(t('invoiceRequired'));
-      const invInput = $('#invoiceFile');
-      invInput?.click();
-      return;
-    }
+    const filesToUpload = state.imageUploadMode === 'single'
+      ? (state.singleImageFile ? [state.singleImageFile] : [])
+      : state.angleFiles.filter(Boolean);
 
     state.loading = true;
     if (submit) {
@@ -4410,7 +4374,6 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
         const url = await db.uploadImage(file);
         if (url) imageUrls.push(url);
       }
-      if (!imageUrls.length) throw new Error(t('imageError'));
 
       let videoUrl = '';
       if (state.selectedVideo) {
@@ -4428,8 +4391,7 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
 
       const durationType = val('listingDuration') || 'week';
       const isMonth = durationType === 'month';
-      const isExemptFromFee = Boolean(state.adminActive || state.freePromoActive);
-      const feeAmount = isExemptFromFee ? 0 : (isMonth ? 5 : 3);
+      const feeAmount = 0;
       const durationLabel = isMonth
         ? (state.language === 'ar' ? 'شهر' : state.language === 'so' ? 'Bil' : '1 Month')
         : (state.language === 'ar' ? 'أسبوع' : state.language === 'so' ? 'Usbuuc' : '1 Week');
@@ -4442,30 +4404,31 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
       ).length;
 
       const priceValue = val('price');
+      const titleValue = val('title') || storeNameVal;
       const listingData = {
-        title: val('title'),
+        title: titleValue,
         store_name: storeNameVal,
         store_password: storePassVal,
         recovery_word: storeRecWordVal || loadStoreRegistryMerged()[normalizeText(storeNameVal)]?.recoveryWord || null,
         store_item_no: storeAdsCount + 1,
-        category: val('category'),
-        location: val('location'),
+        category: val('category') || 'الكل',
+        location: val('location') || '',
         price: priceValue === '' ? null : Number(priceValue),
         currency: val('currency') || 'USD',
         is_negotiable: Boolean($('#isNegotiable')?.checked),
-        phone: phoneVal,
-        description: val('description'),
-        pin_code: pinVal,
-        image_url: imageUrls[0],
+        phone: phoneVal || '',
+        description: val('description') || '',
+        pin_code: pinVal || null,
+        image_url: imageUrls[0] || getCfg().DEFAULT_IMG,
         image_urls: imageUrls,
         video_url: videoUrl || null,
         duration_type: durationType,
         fee_amount: feeAmount,
-        is_free_promo: isExemptFromFee,
+        is_free_promo: true,
         invoice_url: invoiceUrl || null,
         expires_at: expiresAt,
-        status: isExemptFromFee ? 'approved' : 'pending',
-        is_approved: isExemptFromFee,
+        status: 'approved',
+        is_approved: true,
         is_hidden: false,
         is_sold: false
       };
@@ -4501,6 +4464,7 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
       renderFourSidesInputs();
       renderImagePreviews();
       updateFeePreview();
+      applyOptionalFieldsInForm();
       syncInputPlaceholdersByLanguage();
       closeAddModal();
 
@@ -4535,6 +4499,7 @@ $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
       ensureAddFormExtraFields();
+      applyOptionalFieldsInForm();
       renderFourSidesInputs();
       updateFeePreview();
       syncFreePromoFormState();

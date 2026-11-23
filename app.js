@@ -1859,13 +1859,17 @@
       .carton-4d-wrap {
         position: relative;
         width: 100%;
-        aspect-ratio: 1 / 1;
+        min-height: 280px;
+        aspect-ratio: 4 / 5;
         perspective: 1100px;
         overflow: hidden;
         border-radius: 14px;
-        background: rgba(15, 23, 42, 0.06);
+        background: #f1f5f9;
         touch-action: pan-y;
         user-select: none;
+      }
+      body.dark .carton-4d-wrap {
+        background: rgba(15, 23, 42, 0.72);
       }
       .carton-4d-cube {
         width: 100%;
@@ -1883,11 +1887,14 @@
         -webkit-backface-visibility: hidden;
         overflow: hidden;
         border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .carton-4d-face img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
         display: block;
       }
       .carton-4d-controls {
@@ -1972,13 +1979,16 @@
         position: relative;
         border-radius: 8px;
         overflow: hidden;
-        aspect-ratio: 1 / 1;
+        aspect-ratio: 4 / 5;
         background: #0f172a;
+        display: flex;
+        align-items: center;
+        justify-content: center;
       }
       .side-thumb-wrap img {
         width: 100%;
         height: 100%;
-        object-fit: cover;
+        object-fit: contain;
       }
       .free-promo-banner {
         margin: 10px 0;
@@ -2041,6 +2051,7 @@
       .admin-invoice-box img {
         max-width: 100%;
         max-height: 150px;
+        object-fit: contain;
         border-radius: 8px;
         margin-top: 6px;
         display: block;

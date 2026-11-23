@@ -295,6 +295,11 @@
     const locNorm = normalizeText(item.location || '');
     const catNorm = normalizeText(item.category || '');
     const descNorm = normalizeText(item.description || '');
+    const specsNorm = normalizeText(
+      item.category_specs && typeof item.category_specs === 'object'
+        ? Object.values(item.category_specs).join(' ')
+        : ''
+    );
 
     if (titleNorm.startsWith(query)) return 1200;
     if (storeNorm.startsWith(query)) return 1150;
@@ -302,7 +307,7 @@
     if (storeNorm.includes(query)) return 650;
     if (locNorm.includes(query)) return 600;
     if (titleNorm.includes(query)) return 550;
-    if (catNorm.includes(query) || descNorm.includes(query)) return 300;
+    if (catNorm.includes(query) || descNorm.includes(query) || specsNorm.includes(query)) return 300;
     return -1;
   }
 
@@ -706,9 +711,44 @@
       all: 'All Categories',
       electronics: 'Electronics',
       cars: 'Vehicles',
-      livestock: 'Livestock',
       realEstate: 'Real Estate',
+      fashion: 'Fashion & Consumer Goods',
       services: 'Services',
+      catSpecsHeader: 'Category-Specific Details',
+      specPropertyType: 'Property Type',
+      specPropertyTypePh: 'e.g. House, Villa, Apartment, Land',
+      specAreaSqm: 'Area (m²)',
+      specAreaSqmPh: 'e.g. 250',
+      specRoomsCount: 'Number of Rooms',
+      specRoomsCountPh: 'e.g. 4',
+      specVehicleType: 'Vehicle Type',
+      specVehicleTypePh: 'e.g. Sedan, SUV, Truck, Motorcycle',
+      specVehicleModel: 'Make & Model',
+      specVehicleModelPh: 'e.g. Toyota Probox, Land Cruiser',
+      specManufactureYear: 'Manufacture Year',
+      specManufactureYearPh: 'e.g. 2019',
+      specMileage: 'Mileage (km)',
+      specMileagePh: 'e.g. 85000',
+      specFuelType: 'Fuel Type',
+      specFuelTypePh: 'e.g. Petrol, Diesel, Hybrid',
+      specDeviceType: 'Device Type',
+      specDeviceTypePh: 'e.g. Smartphone, Laptop, TV, Accessories',
+      specBrand: 'Brand',
+      specBrandPh: 'e.g. Apple, Samsung, HP, Dell',
+      specStorageMemory: 'Storage / RAM',
+      specStorageMemoryPh: 'e.g. 256GB / 8GB RAM',
+      specFashionType: 'Item Type',
+      specFashionTypePh: 'e.g. Shoes, Shirts, Women Wear, Men Wear',
+      specFashionSize: 'Size',
+      specFashionSizePh: 'e.g. L, XL, 42',
+      specFashionColor: 'Color',
+      specFashionColorPh: 'e.g. Black, White, Navy',
+      specItemCondition: 'Condition',
+      specItemConditionPh: 'e.g. Brand New, Like New, Used',
+      specServiceField: 'Service Field',
+      specServiceFieldPh: 'e.g. Maintenance, Design, Delivery, Tutoring',
+      specPricingModel: 'Pricing Model',
+      specPricingModelPh: 'e.g. Fixed Price, Hourly, Per Project',
       usd: 'US Dollar ($)',
       sos: 'Somali Shilling (SOS)',
       etb: 'Ethiopian Birr (ETB)',
@@ -929,9 +969,44 @@
       all: 'Dhammaan Qaybaha',
       electronics: 'Elektaroonig',
       cars: 'Gaadiid',
-      livestock: 'Xoolo',
       realEstate: 'Guryo iyo Dhul',
+      fashion: 'Dharka & Alaabta Isticmaalka',
       services: 'Adeegyo',
+      catSpecsHeader: 'Faahfaahinta Gaarka ah ee Qaybta',
+      specPropertyType: 'Nooca Guriga / Dhulka',
+      specPropertyTypePh: 'tusaale: Guri, Fillo, Dabaq, Boos',
+      specAreaSqm: 'Bedka (m²)',
+      specAreaSqmPh: 'tusaale: 250',
+      specRoomsCount: 'Tirada Qolalka',
+      specRoomsCountPh: 'tusaale: 4',
+      specVehicleType: 'Nooca Gaadiidka',
+      specVehicleTypePh: 'tusaale: Gaari yar, SUV, Xamuul, Mooto',
+      specVehicleModel: 'Shirkadda & Moodeelka',
+      specVehicleModelPh: 'tusaale: Toyota Probox, Land Cruiser',
+      specManufactureYear: 'Sanadka La Sameeyay',
+      specManufactureYearPh: 'tusaale: 2019',
+      specMileage: 'Masaafada La Jaray (km)',
+      specMileagePh: 'tusaale: 85000',
+      specFuelType: 'Nooca Shidaalka',
+      specFuelTypePh: 'tusaale: Baasiin, Nafto, Hybrid',
+      specDeviceType: 'Nooca Aaladda',
+      specDeviceTypePh: 'tusaale: Telefoon, Kombiyuutar, TV',
+      specBrand: 'Shirkadda / Brand',
+      specBrandPh: 'tusaale: Apple, Samsung, HP, Dell',
+      specStorageMemory: 'Xusuusta / RAM',
+      specStorageMemoryPh: 'tusaale: 256GB / 8GB RAM',
+      specFashionType: 'Nooca Alaabta',
+      specFashionTypePh: 'tusaale: Kabo, Shaati, Dhar Dumar, Dhar Rag',
+      specFashionSize: 'Cabbirka (Size)',
+      specFashionSizePh: 'tusaale: L, XL, 42',
+      specFashionColor: 'Midabka',
+      specFashionColorPh: 'tusaale: Madow, Caddaan, Buluug',
+      specItemCondition: 'Xaaladda Alaabta',
+      specItemConditionPh: 'tusaale: Cusub, Sidii Cusub, La Isticmaalay',
+      specServiceField: 'Qaybta Adeegga',
+      specServiceFieldPh: 'tusaale: Dayactir, Naqshadeyn, Gaarsiin, Waxbarid',
+      specPricingModel: 'Habka Qiimeynta',
+      specPricingModelPh: 'tusaale: Qiime Go\'an, Saacad, Mashruuc',
       usd: 'Doollar ($)',
       sos: 'Shilin Soomaali (SOS)',
       etb: 'Birta Itoobiya (ETB)',
@@ -1151,10 +1226,45 @@
       addSub: 'أدخل تفاصيل المنتج بوضوح ودقة للتواصل المباشر مع المشترين الجادين.',
       all: 'جميع الأقسام',
       electronics: 'إلكترونيات',
-      cars: 'سيارات',
-      livestock: 'مواشي',
+      cars: 'مركبات / سيارات',
       realEstate: 'عقارات',
+      fashion: 'الأزياء والسلع الاستهلاكية',
       services: 'خدمات',
+      catSpecsHeader: 'المواصفات التفصيلية للقسم',
+      specPropertyType: 'نوع العقار',
+      specPropertyTypePh: 'مثال: منزل، فيلا، شقة، أرض',
+      specAreaSqm: 'المساحة بالمتر المربع (م²)',
+      specAreaSqmPh: 'مثال: 250',
+      specRoomsCount: 'عدد الغرف',
+      specRoomsCountPh: 'مثال: 4',
+      specVehicleType: 'نوع المركبة',
+      specVehicleTypePh: 'مثال: سيدان، دفع رباعي، شاحنة، دراجة',
+      specVehicleModel: 'الماركة والموديل',
+      specVehicleModelPh: 'مثال: تويوتا بروبوكس، لاندكروزر',
+      specManufactureYear: 'سنة الصنع',
+      specManufactureYearPh: 'مثال: 2019',
+      specMileage: 'المسافة المقطوعة (كم)',
+      specMileagePh: 'مثال: 85000',
+      specFuelType: 'نوع الوقود',
+      specFuelTypePh: 'مثال: بنزين، ديزل، هايبرد',
+      specDeviceType: 'نوع الجهاز',
+      specDeviceTypePh: 'مثال: هاتف ذكي، حاسوب، تلفاز، ملحقات',
+      specBrand: 'العلامة التجارية',
+      specBrandPh: 'مثال: آبل، سامسونج، HP، ديل',
+      specStorageMemory: 'حجم الذاكرة / التخزين',
+      specStorageMemoryPh: 'مثال: 256 جيجا / 8 رام',
+      specFashionType: 'نوع المنتج',
+      specFashionTypePh: 'مثال: نعال، أقمصة، لباس نساء، لباس رجال',
+      specFashionSize: 'المقاس',
+      specFashionSizePh: 'مثال: L, XL, 42',
+      specFashionColor: 'اللون',
+      specFashionColorPh: 'مثال: أسود، أبيض، كحلي',
+      specItemCondition: 'حالة المنتج',
+      specItemConditionPh: 'مثال: جديد، شبه جديد، مستعمل',
+      specServiceField: 'مجال الخدمة',
+      specServiceFieldPh: 'مثال: صيانة، تصميم، توصيل، تدريس',
+      specPricingModel: 'نموذج التسعير',
+      specPricingModelPh: 'مثال: سعر ثابت، بالساعة، حسب المشروع',
       usd: 'دولار أمريكي ($)',
       sos: 'شلن صومالي (SOS)',
       etb: 'بير إثيوبي (ETB)',
@@ -1331,12 +1441,192 @@
 
   const CATEGORY_IDS = {
     'الكل': 'all',
-    'إلكترونيات': 'electronics',
-    'سيارات': 'cars',
-    'مواشي': 'livestock',
     'عقارات': 'realEstate',
+    'سيارات': 'cars',
+    'إلكترونيات': 'electronics',
+    'الأزياء والسلع الاستهلاكية': 'fashion',
     'خدمات': 'services'
   };
+
+  const CATEGORY_DEFINITIONS = [
+    { value: 'عقارات', id: 'catRealEstate', optId: 'optRealEstate', icon: '🏢', key: 'realEstate' },
+    { value: 'سيارات', id: 'catCars', optId: 'optCars', icon: '🚗', key: 'cars' },
+    { value: 'إلكترونيات', id: 'catElec', optId: 'optElec', icon: '📱', key: 'electronics' },
+    { value: 'الأزياء والسلع الاستهلاكية', id: 'catFashion', optId: 'optFashion', icon: '👗', key: 'fashion' },
+    { value: 'خدمات', id: 'catServices', optId: 'optServices', icon: '🛠️', key: 'services' }
+  ];
+
+  const CATEGORY_SPEC_FIELDS = {
+    'عقارات': [
+      { key: 'property_type', labelKey: 'specPropertyType', phKey: 'specPropertyTypePh', type: 'text' },
+      { key: 'area_sqm', labelKey: 'specAreaSqm', phKey: 'specAreaSqmPh', type: 'number' },
+      { key: 'rooms_count', labelKey: 'specRoomsCount', phKey: 'specRoomsCountPh', type: 'number' }
+    ],
+    'سيارات': [
+      { key: 'vehicle_type', labelKey: 'specVehicleType', phKey: 'specVehicleTypePh', type: 'text' },
+      { key: 'vehicle_model', labelKey: 'specVehicleModel', phKey: 'specVehicleModelPh', type: 'text' },
+      { key: 'manufacture_year', labelKey: 'specManufactureYear', phKey: 'specManufactureYearPh', type: 'number' },
+      { key: 'mileage_km', labelKey: 'specMileage', phKey: 'specMileagePh', type: 'number' },
+      { key: 'fuel_type', labelKey: 'specFuelType', phKey: 'specFuelTypePh', type: 'text' }
+    ],
+    'إلكترونيات': [
+      { key: 'device_type', labelKey: 'specDeviceType', phKey: 'specDeviceTypePh', type: 'text' },
+      { key: 'brand', labelKey: 'specBrand', phKey: 'specBrandPh', type: 'text' },
+      { key: 'storage_memory', labelKey: 'specStorageMemory', phKey: 'specStorageMemoryPh', type: 'text' }
+    ],
+    'الأزياء والسلع الاستهلاكية': [
+      { key: 'fashion_type', labelKey: 'specFashionType', phKey: 'specFashionTypePh', type: 'text' },
+      { key: 'fashion_size', labelKey: 'specFashionSize', phKey: 'specFashionSizePh', type: 'text' },
+      { key: 'fashion_color', labelKey: 'specFashionColor', phKey: 'specFashionColorPh', type: 'text' },
+      { key: 'item_condition', labelKey: 'specItemCondition', phKey: 'specItemConditionPh', type: 'text' }
+    ],
+    'خدمات': [
+      { key: 'service_field', labelKey: 'specServiceField', phKey: 'specServiceFieldPh', type: 'text' },
+      { key: 'pricing_model', labelKey: 'specPricingModel', phKey: 'specPricingModelPh', type: 'text' }
+    ]
+  };
+
+  function resolveCategoryValue(rawCat) {
+    const norm = normalizeText(rawCat);
+    if (!norm || norm === normalizeText('الكل') || norm === 'all') return 'الكل';
+    if (norm === normalizeText('عقارات') || norm.includes('real estate') || norm.includes('guryo')) return 'عقارات';
+    if (norm === normalizeText('سيارات') || norm.includes('vehicle') || norm.includes('car') || norm.includes('gaadiid')) return 'سيارات';
+    if (norm === normalizeText('إلكترونيات') || norm.includes('electronic') || norm.includes('elektaroonig')) return 'إلكترونيات';
+    if (norm === normalizeText('الأزياء والسلع الاستهلاكية') || norm.includes('fashion') || norm.includes('dharka') || norm.includes('ازياء') || norm.includes('ملابس')) {
+      return 'الأزياء والسلع الاستهلاكية';
+    }
+    if (norm === normalizeText('خدمات') || norm.includes('service') || norm.includes('adeeg')) return 'خدمات';
+    return String(rawCat || '').trim();
+  }
+
+  function syncCategorySelectAndPills() {
+    const catSelect = $('#category');
+    if (catSelect) {
+      const currentVal = resolveCategoryValue(catSelect.value);
+      catSelect.innerHTML = CATEGORY_DEFINITIONS.map(cat => `
+        <option value="${escapeHtml(cat.value)}" id="${escapeHtml(cat.optId)}">${cat.icon} ${escapeHtml(t(cat.key))}</option>
+      `).join('');
+      if (CATEGORY_DEFINITIONS.some(c => c.value === currentVal)) {
+        catSelect.value = currentVal;
+      }
+      if (catSelect.dataset.specBound !== '1') {
+        catSelect.dataset.specBound = '1';
+        catSelect.addEventListener('change', () => {
+          renderDynamicCategoryFields(catSelect.value);
+        });
+      }
+    }
+
+    const pillsContainer = $('#categoryPills');
+    if (pillsContainer) {
+      const activeNorm = normalizeText(state.category || 'الكل');
+      const pillsHtml = [
+        `<button type="button" class="pill ${!state.category || activeNorm === normalizeText('الكل') ? 'active' : ''}" data-cat="الكل" id="catAll">🏠 ${escapeHtml(t('all'))}</button>`,
+        ...CATEGORY_DEFINITIONS.map(cat => {
+          const isActive = activeNorm === normalizeText(cat.value);
+          return `<button type="button" class="pill ${isActive ? 'active' : ''}" data-cat="${escapeHtml(cat.value)}" id="${escapeHtml(cat.id)}">${cat.icon} ${escapeHtml(t(cat.key))}</button>`;
+        })
+      ].join('');
+      pillsContainer.innerHTML = pillsHtml;
+
+      $$('[data-cat]', pillsContainer).forEach(button => {
+        button.addEventListener('click', () => {
+          state.category = button.dataset.cat === 'الكل' ? '' : button.dataset.cat;
+          $$('[data-cat]', pillsContainer).forEach(item => item.classList.remove('active'));
+          button.classList.add('active');
+          renderListings();
+        });
+      });
+    }
+  }
+
+  function renderDynamicCategoryFields(categoryValue, existingSpecs = null) {
+    const catSelect = $('#category');
+    const catGroup = catSelect?.closest('.form-group') || catSelect?.parentElement;
+    if (!catGroup) return;
+
+    let box = $('#dynamicCategorySpecsBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'dynamicCategorySpecsBox';
+      box.className = 'isk-dynamic-specs-box';
+      catGroup.insertAdjacentElement('afterend', box);
+    }
+
+    const resolvedCat = resolveCategoryValue(categoryValue || catSelect.value || 'عقارات');
+    const fields = CATEGORY_SPEC_FIELDS[resolvedCat] || [];
+    if (!fields.length) {
+      box.innerHTML = '';
+      box.style.display = 'none';
+      return;
+    }
+
+    const prevValues = existingSpecs && typeof existingSpecs === 'object' ? { ...existingSpecs } : {};
+    $$('[data-cat-spec-key]', box).forEach(inp => {
+      if (inp.value.trim()) {
+        prevValues[inp.dataset.catSpecKey] = inp.value.trim();
+      }
+    });
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <div class="isk-dynamic-specs-title">✨ ${escapeHtml(t('catSpecsHeader'))} — ${escapeHtml(categoryLabel(resolvedCat))}</div>
+      <div class="isk-dynamic-specs-grid">
+        ${fields.map(f => {
+          const val = prevValues[f.key] ?? '';
+          return `
+            <div class="form-group" style="margin-bottom:0;">
+              <label for="catSpec_${escapeHtml(f.key)}">${escapeHtml(t(f.labelKey))}</label>
+              <input
+                type="${escapeHtml(f.type || 'text')}"
+                id="catSpec_${escapeHtml(f.key)}"
+                data-cat-spec-key="${escapeHtml(f.key)}"
+                value="${escapeHtml(val)}"
+                placeholder="${escapeHtml(t(f.phKey))}"
+              >
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+  }
+
+  function collectDynamicCategorySpecs() {
+    const box = $('#dynamicCategorySpecsBox');
+    if (!box) return null;
+    const specs = {};
+    let hasValue = false;
+    $$('[data-cat-spec-key]', box).forEach(inp => {
+      const k = inp.dataset.catSpecKey;
+      const v = String(inp.value || '').trim();
+      if (k && v) {
+        specs[k] = v;
+        hasValue = true;
+      }
+    });
+    return hasValue ? specs : null;
+  }
+
+  function formatCategorySpecsTags(item, maxItems = 3) {
+    const specs = item?.category_specs;
+    if (!specs || typeof specs !== 'object') return '';
+    const resolvedCat = resolveCategoryValue(item.category);
+    const defs = CATEGORY_SPEC_FIELDS[resolvedCat] || [];
+    const labelMap = Object.fromEntries(defs.map(d => [d.key, t(d.labelKey)]));
+
+    const entries = Object.entries(specs).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
+    if (!entries.length) return '';
+
+    const sliced = maxItems > 0 ? entries.slice(0, maxItems) : entries;
+    return `
+      <div class="isk-specs-pills">
+        ${sliced.map(([k, v]) => {
+          const lbl = labelMap[k] || k;
+          return `<span class="isk-spec-chip"><strong>${escapeHtml(lbl)}:</strong> ${escapeHtml(v)}</span>`;
+        }).join('')}
+      </div>
+    `;
+  }
 
   function injectCartonStyles() {
     if (document.getElementById('carton4dStyles')) return;
@@ -1453,6 +1743,55 @@
         background-color: #1e293b !important;
         border-color: #2dd4bf !important;
         box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18) !important;
+      }
+      .isk-dynamic-specs-box {
+        margin: 12px 0 14px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: rgba(15, 118, 110, 0.06);
+        border: 1px dashed rgba(15, 118, 110, 0.35);
+      }
+      body.dark .isk-dynamic-specs-box {
+        background: rgba(45, 212, 191, 0.08);
+        border-color: rgba(45, 212, 191, 0.35);
+      }
+      .isk-dynamic-specs-title {
+        font-size: 0.86rem;
+        font-weight: 800;
+        color: var(--primary, #0f766e);
+        margin-bottom: 10px;
+      }
+      body.dark .isk-dynamic-specs-title {
+        color: #2dd4bf;
+      }
+      .isk-dynamic-specs-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 10px;
+      }
+      @media (max-width: 520px) {
+        .isk-dynamic-specs-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .isk-specs-pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .isk-spec-chip {
+        font-size: 0.76rem;
+        padding: 3px 9px;
+        border-radius: 999px;
+        background: rgba(15, 118, 110, 0.1);
+        color: var(--text-color, #0f172a);
+        border: 1px solid rgba(15, 118, 110, 0.22);
+      }
+      body.dark .isk-spec-chip {
+        background: rgba(45, 212, 191, 0.14);
+        color: #f1f5f9;
+        border-color: rgba(45, 212, 191, 0.28);
       }
       .isk-login-choice-card {
         border: 1px solid var(--border, #cbd5e1);
@@ -1779,7 +2118,8 @@
   }
 
   function categoryLabel(category) {
-    const key = CATEGORY_IDS[category];
+    const resolved = resolveCategoryValue(category);
+    const key = CATEGORY_IDS[resolved];
     return key ? t(key) : escapeHtml(category || '');
   }
 
@@ -2362,17 +2702,6 @@
     setText('logoText', t('logoText'));
     setText('btnAddListing', `➕ ${t('add')}`);
     setText('modalAddSub', t('addSub'));
-    setText('catAll', `🏠 ${t('all')}`);
-    setText('catElec', `📱 ${t('electronics')}`);
-    setText('catCars', `🚗 ${t('cars')}`);
-    setText('catLivestock', `🐑 ${t('livestock')}`);
-    setText('catRealEstate', `🏢 ${t('realEstate')}`);
-    setText('catServices', `🛠️ ${t('services')}`);
-    setText('optElec', `📱 ${t('electronics')}`);
-    setText('optCars', `🚗 ${t('cars')}`);
-    setText('optLivestock', `🐑 ${t('livestock')}`);
-    setText('optRealEstate', `🏢 ${t('realEstate')}`);
-    setText('optServices', `🛠️ ${t('services')}`);
     setText('optUsd', t('usd'));
     setText('optSos', t('sos'));
     setText('optEtb', t('etb'));
@@ -2429,9 +2758,11 @@
       adminWa.href = `https://wa.me/${String(cfg.ADMIN_PHONE).replace(/\D/g, '')}`;
     }
 
+    syncCategorySelectAndPills();
     syncLanguageSelectOptions();
     ensureHeaderLoginButton();
     ensureAddFormExtraFields();
+    renderDynamicCategoryFields($('#category')?.value || 'عقارات');
     syncInputPlaceholdersByLanguage();
     renderFourSidesInputs();
     updateFeePreview();
@@ -2604,8 +2935,8 @@
     }
 
     if (state.category && state.category !== 'الكل') {
-      const targetCat = normalizeText(state.category);
-      items = items.filter(item => normalizeText(item.category) === targetCat);
+      const targetCat = normalizeText(resolveCategoryValue(state.category));
+      items = items.filter(item => normalizeText(resolveCategoryValue(item.category)) === targetCat);
     }
 
     items.sort((a, b) => {
@@ -2651,6 +2982,7 @@
       const storeUrl = storeShareLink(item.store_name || '');
       const viewsRevealed = state.revealedViewIds.includes(idRaw);
       const viewsCount = getListingViewsCount(item);
+      const specsHtml = formatCategorySpecsTags(item, 3);
 
       return `
         <article class="card card-3d-wrapper" data-id="${escapeHtml(item.id)}" data-listing-id="${escapeHtml(item.id)}">
@@ -2671,6 +3003,7 @@
               </span>
               ${timeText ? `<span>🕒 ${escapeHtml(timeText)}</span>` : ''}
             </div>
+            ${specsHtml}
             <div class="price-row">
               <strong class="price">${priceLabel(item)}</strong>
             </div>
@@ -2978,6 +3311,7 @@
     const storeUrl = storeShareLink(item.store_name || '');
     const isSaved = state.savedIds.includes(String(item.id));
     const viewsCount = getListingViewsCount(item);
+    const allSpecsHtml = formatCategorySpecsTags(item, 0);
     const videoHtml = item.video_url
       ? `
         <div style="margin-top: 12px;">
@@ -2996,6 +3330,7 @@
       <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
       <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
       <p><strong>${t('category')}:</strong> ${categoryLabel(item.category)}</p>
+      ${allSpecsHtml ? `<div style="margin: 10px 0;"><strong>${escapeHtml(t('catSpecsHeader'))}:</strong>${allSpecsHtml}</div>` : ''}
       <p><strong>${t('viewsLabel')}:</strong> 👁️ ${viewsCount}</p>
       <p><strong>${t('store')}:</strong> <button type="button" class="store-link-btn" onclick="closeModal(); openStoreFront('${encodeURIComponent(String(item.store_name || ''))}')">${escapeHtml(item.store_name || '')}</button></p>
       <p><strong>${t('description')}:</strong></p>
@@ -3064,6 +3399,11 @@
       document.body.appendChild(editModal);
     }
 
+    const resolvedCat = resolveCategoryValue(item.category);
+    const categoryOptionsHtml = CATEGORY_DEFINITIONS.map(cat => `
+      <option value="${escapeHtml(cat.value)}" ${cat.value === resolvedCat ? 'selected' : ''}>${cat.icon} ${escapeHtml(t(cat.key))}</option>
+    `).join('');
+
     editModal.innerHTML = `
       <div class="custom-overlay-card">
         <h3>✏️ ${escapeHtml(t('editModalTitle'))}</h3>
@@ -3079,7 +3419,7 @@
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('category'))} *</label>
-            <input type="text" id="editTxtCategory" value="${escapeHtml(item.category || '')}" required>
+            <select id="editTxtCategory" required>${categoryOptionsHtml}</select>
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('location'))} *</label>
@@ -3167,15 +3507,7 @@
       });
     }
 
-    const categoryButtons = $$('#categoryPills [data-cat]');
-    categoryButtons.forEach(button => {
-      button.addEventListener('click', () => {
-        state.category = button.dataset.cat === 'الكل' ? '' : button.dataset.cat;
-        categoryButtons.forEach(item => item.classList.remove('active'));
-        button.classList.add('active');
-        renderListings();
-      });
-    });
+    syncCategorySelectAndPills();
   }
 
   function organizeAddFormIntoCards() {
@@ -3254,6 +3586,8 @@
     if (!form) return;
 
     organizeAddFormIntoCards();
+    syncCategorySelectAndPills();
+    renderDynamicCategoryFields($('#category')?.value || 'عقارات');
 
     $$('[data-sec-title-key]', form).forEach(h => {
       h.textContent = t(h.dataset.secTitleKey);
@@ -4475,6 +4809,7 @@
       ).length;
 
       const priceValue = val('price');
+      const categorySpecs = collectDynamicCategorySpecs();
       const listingData = {
         title: val('title'),
         store_name: storeNameVal,
@@ -4482,6 +4817,7 @@
         recovery_word: storeRecWordVal || loadStoreRegistryMerged()[normalizeText(storeNameVal)]?.recoveryWord || null,
         store_item_no: storeAdsCount + 1,
         category: val('category'),
+        category_specs: categorySpecs,
         location: val('location'),
         price: priceValue === '' ? null : Number(priceValue),
         currency: val('currency') || 'USD',
@@ -4501,6 +4837,8 @@
       await db.createListing(listingData);
 
       if (form) form.reset();
+      syncCategorySelectAndPills();
+      renderDynamicCategoryFields($('#category')?.value || 'عقارات');
       if (state.singleImagePreviewUrl) {
         try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
         state.singleImagePreviewUrl = '';
@@ -4563,6 +4901,7 @@
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
       ensureAddFormExtraFields();
+      renderDynamicCategoryFields($('#category')?.value || 'عقارات');
       renderFourSidesInputs();
       updateFeePreview();
       syncFreePromoFormState();

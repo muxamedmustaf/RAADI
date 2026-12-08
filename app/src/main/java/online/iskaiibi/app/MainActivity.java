@@ -9,6 +9,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebResourceRequest;
 
 public class MainActivity extends Activity {
     private WebView webView;
@@ -27,7 +28,51 @@ public class MainActivity extends Activity {
         settings.setAllowFileAccess(true);
         settings.setLoadsImagesAutomatically(true);
 
-        webView.setWebViewClient(new WebViewClient());
+        webView.setWebViewClient(new WebViewClient() {
+
+            private boolean openExternal(String url) {
+                Uri uri = Uri.parse(url);
+                String scheme = uri.getScheme();
+                String host = uri.getHost();
+
+                boolean isWhatsApp =
+                    "whatsapp".equalsIgnoreCase(scheme) ||
+                    (host != null &&
+                    (host.equalsIgnoreCase("wa.me") ||
+                     host.equalsIgnoreCase("whatsapp.com") ||
+                     host.endsWith(".whatsapp.com")));
+
+                if (!isWhatsApp) {
+                    return false;
+                }
+
+                try {
+                    Intent intent =
+                        new Intent(Intent.ACTION_VIEW, uri);
+                    startActivity(intent);
+                    return true;
+                } catch (Exception e) {
+                    return false;
+                }
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view,
+                    WebResourceRequest request) {
+
+                return openExternal(
+                    request.getUrl().toString()
+                );
+            }
+
+            @Override
+            public boolean shouldOverrideUrlLoading(
+                    WebView view, String url) {
+
+                return openExternal(url);
+            }
+        });
 
         webView.setWebChromeClient(new WebChromeClient() {
             @Override

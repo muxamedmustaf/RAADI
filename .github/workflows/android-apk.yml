@@ -1,14 +1,10 @@
-
-name: Build Iska Iibi Android APK
+name: Build Iska Iibi Signed APK
 
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - android-app
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -32,17 +28,30 @@ jobs:
           log-accepted-android-sdk-licenses: false
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
 
+      - name: Restore signing key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > iskaiibi-release.jks
+          test -s iskaiibi-release.jks
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle --no-daemon assembleDebug
+      - name: Build signed release APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease
 
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
         with:
-          name: Iska-Iibi-Android-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 14
+          tag_name: v1.1
+          name: Iska Iibi 1.1
+          target_commitish: android-app
+          make_latest: true
+          files: app/build/outputs/apk/release/app-release.apk

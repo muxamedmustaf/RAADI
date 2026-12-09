@@ -16,6 +16,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
 
+    private static final String WEBVIEW_STATE = "webview_state";
+    private static final String WEBSITE_URL = "https://iskaiibi.online";
+
     private boolean openWhatsApp(String url) {
         Uri uri = Uri.parse(url);
         String scheme = uri.getScheme();
@@ -139,10 +142,30 @@ public class MainActivity extends Activity {
             }
         });
 
-        if (savedInstanceState == null) {
-            webView.loadUrl("https://iskaiibi.online");
+        // Restore previous page after screen rotation
+        if (savedInstanceState != null) {
+
+            android.webkit.WebBackForwardList restored =
+                    webView.restoreState(savedInstanceState);
+
+            // If restoration fails, open the website normally
+            if (restored == null) {
+                webView.loadUrl(WEBSITE_URL);
+            }
+
         } else {
-            webView.restoreState(savedInstanceState);
+            webView.loadUrl(WEBSITE_URL);
+        }
+    }
+
+    // Save WebView state before activity recreation
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+
+        super.onSaveInstanceState(outState);
+
+        if (webView != null) {
+            webView.saveState(outState);
         }
     }
 
@@ -185,6 +208,7 @@ public class MainActivity extends Activity {
 
         if (webView != null) {
             webView.destroy();
+            webView = null;
         }
 
         super.onDestroy();

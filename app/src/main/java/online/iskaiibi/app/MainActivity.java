@@ -12,8 +12,71 @@ import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
 
 public class MainActivity extends Activity {
+
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
+
+    private boolean openWhatsApp(String url) {
+        Uri uri = Uri.parse(url);
+        String scheme = uri.getScheme();
+        String host = uri.getHost();
+
+        boolean isWhatsApp =
+                "whatsapp".equalsIgnoreCase(scheme) ||
+                (host != null &&
+                (host.equalsIgnoreCase("wa.me") ||
+                 host.equalsIgnoreCase("whatsapp.com") ||
+                 host.endsWith(".whatsapp.com")));
+
+        if (!isWhatsApp) {
+            return false;
+        }
+
+        try {
+            Uri targetUri = uri;
+
+            if ("whatsapp".equalsIgnoreCase(scheme)) {
+                String phone = uri.getQueryParameter("phone");
+                String message = uri.getQueryParameter("text");
+
+                if (phone != null && !phone.isEmpty()) {
+                    Uri.Builder builder = new Uri.Builder()
+                            .scheme("https")
+                            .authority("wa.me")
+                            .appendPath(phone);
+
+                    if (message != null) {
+                        builder.appendQueryParameter("text", message);
+                    }
+
+                    targetUri = builder.build();
+                } else {
+                    targetUri = Uri.parse(
+                            "https://www.whatsapp.com/"
+                    );
+                }
+            }
+
+            Intent intent = new Intent(
+                    Intent.ACTION_VIEW,
+                    targetUri
+            );
+
+            startActivity(intent);
+
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(
+                        Intent.ACTION_VIEW,
+                        Uri.parse("https://www.whatsapp.com/")
+                );
+                startActivity(fallback);
+            } catch (Exception ignored) {
+            }
+        }
+
+        return true;
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,51 +93,27 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
 
-            private boolean openExternal(String url) {
-                Uri uri = Uri.parse(url);
-                String scheme = uri.getScheme();
-                String host = uri.getHost();
-
-                boolean isWhatsApp =
-                    "whatsapp".equalsIgnoreCase(scheme) ||
-                    (host != null &&
-                    (host.equalsIgnoreCase("wa.me") ||
-                     host.equalsIgnoreCase("whatsapp.com") ||
-                     host.endsWith(".whatsapp.com")));
-
-                if (!isWhatsApp) {
-                    return false;
-                }
-
-                try {
-                    Intent intent =
-                        new Intent(Intent.ACTION_VIEW, uri);
-                    startActivity(intent);
-                    return true;
-                } catch (Exception e) {
-                    return false;
-                }
-            }
-
             @Override
             public boolean shouldOverrideUrlLoading(
                     WebView view,
                     WebResourceRequest request) {
 
-                return openExternal(
-                    request.getUrl().toString()
+                return openWhatsApp(
+                        request.getUrl().toString()
                 );
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(
-                    WebView view, String url) {
+                    WebView view,
+                    String url) {
 
-                return openExternal(url);
+                return openWhatsApp(url);
             }
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
+
             @Override
             public boolean onShowFileChooser(
                     WebView view,
@@ -91,6 +130,7 @@ public class MainActivity extends Activity {
                     Intent intent = params.createIntent();
                     startActivityForResult(intent, 100);
                     return true;
+
                 } catch (Exception e) {
                     fileCallback = null;
                     callback.onReceiveValue(null);
@@ -108,13 +148,18 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onActivityResult(
-            int requestCode, int resultCode, Intent data) {
+            int requestCode,
+            int resultCode,
+            Intent data) {
+
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 100 && fileCallback != null) {
+
             Uri[] results =
-                WebChromeClient.FileChooserParams.parseResult(
-                    resultCode, data);
+                    WebChromeClient.FileChooserParams.parseResult(
+                            resultCode, data
+                    );
 
             fileCallback.onReceiveValue(results);
             fileCallback = null;
@@ -132,6 +177,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+
         if (fileCallback != null) {
             fileCallback.onReceiveValue(null);
             fileCallback = null;

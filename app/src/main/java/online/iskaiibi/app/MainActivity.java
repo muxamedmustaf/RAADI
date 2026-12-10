@@ -2,6 +2,7 @@ package online.iskaiibi.app;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.webkit.ValueCallback;
@@ -16,7 +17,6 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
 
-    private static final String WEBVIEW_STATE = "webview_state";
     private static final String WEBSITE_URL = "https://iskaiibi.online";
 
     private boolean openWhatsApp(String url) {
@@ -54,17 +54,11 @@ public class MainActivity extends Activity {
 
                     targetUri = builder.build();
                 } else {
-                    targetUri = Uri.parse(
-                            "https://www.whatsapp.com/"
-                    );
+                    targetUri = Uri.parse("https://www.whatsapp.com/");
                 }
             }
 
-            Intent intent = new Intent(
-                    Intent.ACTION_VIEW,
-                    targetUri
-            );
-
+            Intent intent = new Intent(Intent.ACTION_VIEW, targetUri);
             startActivity(intent);
 
         } catch (Exception e) {
@@ -101,9 +95,7 @@ public class MainActivity extends Activity {
                     WebView view,
                     WebResourceRequest request) {
 
-                return openWhatsApp(
-                        request.getUrl().toString()
-                );
+                return openWhatsApp(request.getUrl().toString());
             }
 
             @Override
@@ -142,26 +134,33 @@ public class MainActivity extends Activity {
             }
         });
 
-        // Restore previous page after screen rotation
         if (savedInstanceState != null) {
-
             android.webkit.WebBackForwardList restored =
                     webView.restoreState(savedInstanceState);
 
-            // If restoration fails, open the website normally
             if (restored == null) {
                 webView.loadUrl(WEBSITE_URL);
             }
-
         } else {
             webView.loadUrl(WEBSITE_URL);
         }
     }
 
-    // Save WebView state before activity recreation
+    // تحديث قياسات WebView عند تغيير اتجاه الشاشة
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+
+        if (webView != null) {
+            webView.post(() -> {
+                webView.requestLayout();
+                webView.invalidate();
+            });
+        }
+    }
+
     @Override
     protected void onSaveInstanceState(Bundle outState) {
-
         super.onSaveInstanceState(outState);
 
         if (webView != null) {
@@ -178,7 +177,6 @@ public class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == 100 && fileCallback != null) {
-
             Uri[] results =
                     WebChromeClient.FileChooserParams.parseResult(
                             resultCode, data
@@ -200,7 +198,6 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
-
         if (fileCallback != null) {
             fileCallback.onReceiveValue(null);
             fileCallback = null;

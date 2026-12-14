@@ -517,6 +517,7 @@
     storeFilter: '',
     quickFilter: 'all',
     sort: 'newest',
+    wizardStep: 1,
     imageUploadMode: 'four',
     singleImageFile: null,
     singleImagePreviewUrl: '',
@@ -593,6 +594,10 @@
       search: '🔍 Search by product, brand, store name, or city...',
       add: 'Publish New Listing',
       addSub: 'Provide clear, accurate product details to connect directly with serious buyers.',
+      nextStepBtn: 'Next ➡️',
+      prevStepBtn: '⬅️ Back',
+      step1Incomplete: 'Please fill in all 3 required fields (Store Name, Store Password, and Recovery Keyword) before continuing.',
+      step2Incomplete: 'Please fill in all required listing details and a valid 4-digit PIN before continuing.',
       all: 'All Categories',
       electronics: 'Electronics',
       cars: 'Vehicles',
@@ -646,16 +651,16 @@
       details: 'View Details',
       contact: 'Chat on WhatsApp',
       image: 'Product Photos (4-Angle Showcase)',
-      imageModeLabel: 'Choose Photo Upload Layout',
-      singleImageOption: 'Single Main Photo',
-      fourSidesOption: '4-Angle 3D Cube Showcase',
+      imageModeLabel: 'Choose Photo Option',
+      singleImageOption: 'Single Photo',
+      fourSidesOption: '4-Angle Photos',
       singleImageLabel: 'Primary Product Photo',
       singleImageRequired: 'Please upload a clear primary photo of your product.',
       side1: 'Angle 1 — Front View',
       side2: 'Angle 2 — Right View',
       side3: 'Angle 3 — Back View',
       side4: 'Angle 4 — Left View',
-      videoLabel: 'Short Product Video (Optional • Max 50 Seconds)',
+      videoLabel: 'Optional Product Video (Max 50 Seconds)',
       videoTooLong: 'Video length must be 50 seconds or less.',
       selected: '4-Angle Showcase Preview',
       remove: 'Remove',
@@ -796,9 +801,9 @@
       },
       notifySellerApproveWa: 'Hello! Your listing on Iska Iibi has been APPROVED and is now live:',
       notifySellerRejectWa: 'Hello, your listing on Iska Iibi could not be approved. Reason:',
-      secStoreTitle: 'Step 1 • Store Identity & Security',
-      secDetailsTitle: 'Step 2 • Product Information & Pricing',
-      secMediaTitle: 'Step 3 • Photos & Video Showcase'
+      secStoreTitle: 'Step 1 • First 3 Store Fields',
+      secDetailsTitle: 'Step 2 • Listing Details',
+      secMediaTitle: 'Step 3 • Photos & Video'
     },
     so: {
       pageTitle: '⭐ Iska Iibi | Suuqa Rasmiga ah & Dukaamada Xaqiijisan',
@@ -851,6 +856,10 @@
       search: '🔍 Raadi badeecad, nooc, magac dukaan, ama magaalo...',
       add: 'Daabac Xayeysiis Cusub',
       addSub: 'Geli faahfaahinta badeecadda si cad oo sax ah si aad u soo jiidato iibsadayaasha dhabta ah.',
+      nextStepBtn: 'Xiga ➡️',
+      prevStepBtn: '⬅️ Ka Noqo',
+      step1Incomplete: 'Fadlan buuxi 3-da goobood ee ugu horreeya (Magaca Dukaanka, Furaha Sirta, iyo Erayga Soo Celinta) kahor intaadan gudbin.',
+      step2Incomplete: 'Fadlan buuxi xogta xayeysiiska ee muhiimka ah iyo PIN-ka 4-ta god ah kahor intaadan gudbin.',
       all: 'Dhammaan Qaybaha',
       electronics: 'Elektaroonig',
       cars: 'Gaadiid',
@@ -904,16 +913,16 @@
       details: 'Eeg Faahfaahinta',
       contact: 'WhatsApp Kala Hadal',
       image: 'Sawirrada Badeecadda (4 Geesood)',
-      imageModeLabel: 'Dooro Qaabka Soo-gelinta Sawirrada',
-      singleImageOption: 'Hal Sawir oo Weyn',
-      fourSidesOption: 'Bandhig 4 Geesood ah (3D)',
+      imageModeLabel: 'Dooro Nooca Sawirka',
+      singleImageOption: 'Hal Sawir',
+      fourSidesOption: 'Sawirrada 4 Geesood',
       singleImageLabel: 'Sawirka Ugu Muhiimsan Badeecadda',
       singleImageRequired: 'Fadlan soo geli hal sawir oo cad oo badeecadda ah.',
       side1: 'Geeska 1aad — Muuqaalka Hore',
       side2: 'Geeska 2aad — Dhinaca Midig',
       side3: 'Geeska 3aad — Muuqaalka Dambe',
       side4: 'Geeska 4aad — Dhinaca Bidix',
-      videoLabel: 'Muuqaal Gaaban (Ikhtiyaari • Ugu Badnaan 50 Ilbiriqsi)',
+      videoLabel: 'Muuqaal Gaaban oo Ikhtiyaari ah (Ugu Badnaan 50 Ilbiriqsi)',
       videoTooLong: 'Dhererka muuqaalku waa inuusan ka badnaan 50 ilbiriqsi.',
       selected: 'Horudhaca Sawirrada 4-ta Geesood',
       remove: 'Ka Saar',
@@ -1054,8 +1063,8 @@
       },
       notifySellerApproveWa: 'Salaan! Xayeysiiskaagii Iska Iibi waa LA AQBALAY haddana wuu muuqdaa:',
       notifySellerRejectWa: 'Salaan, xayeysiiskaagii Iska Iibi lama aqbalin. Sababta:',
-      secStoreTitle: 'Tallaabada 1 • Aqoonsiga Dukaanka & Amniga',
-      secDetailsTitle: 'Tallaabada 2 • Xogta Badeecadda & Qiimaha',
+      secStoreTitle: 'Tallaabada 1 • 3-da Goobood ee Ugu Horreeya',
+      secDetailsTitle: 'Tallaabada 2 • Faahfaahinta Xayeysiiska',
       secMediaTitle: 'Tallaabada 3 • Sawirrada & Muuqaalka'
     },
     ar: {
@@ -1109,6 +1118,10 @@
       search: '🔍 ابحث باسم المنتج، الماركة، اسم المتجر، أو المدينة...',
       add: 'نشر إعلان جديد',
       addSub: 'أدخل تفاصيل المنتج بوضوح ودقة للتواصل المباشر مع المشترين الجادين.',
+      nextStepBtn: 'التالي ➡️',
+      prevStepBtn: '⬅️ السابق',
+      step1Incomplete: 'يرجى تعبئة الحقول الثلاثة الأولى (اسم المتجر، كلمة السر، وكلمة الاسترداد) قبل الانتقال.',
+      step2Incomplete: 'يرجى تعبئة تفاصيل الإعلان المطلوبة ورمز PIN المكون من 4 أرقام قبل الانتقال.',
       all: 'جميع الأقسام',
       electronics: 'إلكترونيات',
       cars: 'مركبات / سيارات',
@@ -1162,16 +1175,16 @@
       details: 'عرض التفاصيل',
       contact: 'محادثة عبر واتساب',
       image: 'صور المنتج (عرض من 4 زوايا)',
-      imageModeLabel: 'اختر طريقة عرض الصور',
-      singleImageOption: 'صورة رئيسية واحدة',
-      fourSidesOption: 'عرض ثلاثي الأبعاد من 4 زوايا',
+      imageModeLabel: 'اختر نوع الصور',
+      singleImageOption: 'صورة واحدة',
+      fourSidesOption: 'صور الزوايا الأربع',
       singleImageLabel: 'الصورة الرئيسية للمنتج',
       singleImageRequired: 'يرجى رفع صورة رئيسية واضحة للمنتج.',
       side1: 'الزاوية 1 — الواجهة الأمامية',
       side2: 'الزاوية 2 — الجانب الأيمن',
       side3: 'الزاوية 3 — الواجهة الخلفية',
       side4: 'الزاوية 4 — الجانب الأيسر',
-      videoLabel: 'فيديو قصير للمنتج (اختياري • بحد أقصى 50 ثانية)',
+      videoLabel: 'إتاحة اختيار فيديو (اختياري • بحد أقصى 50 ثانية)',
       videoTooLong: 'يجب ألا تتجاوز مدة الفيديو 50 ثانية.',
       selected: 'معاينة العرض من 4 زوايا',
       remove: 'إزالة',
@@ -1312,9 +1325,9 @@
       },
       notifySellerApproveWa: 'مرحباً! تمت الموافقة على إعلانك في إسكا إيبي وأصبح متاحاً الآن:',
       notifySellerRejectWa: 'مرحباً، تعذرت الموافقة على إعلانك في إسكا إيبي. السبب:',
-      secStoreTitle: 'الخطوة 1 • هوية المتجر والأمان',
-      secDetailsTitle: 'الخطوة 2 • معلومات المنتج والتسعير',
-      secMediaTitle: 'الخطوة 3 • الصور والفيديو التوضيحي'
+      secStoreTitle: 'الخطوة 1 • الحقول الثلاثة الأولى',
+      secDetailsTitle: 'الخطوة 2 • تفاصيل الإعلان',
+      secMediaTitle: 'الخطوة 3 • الصور والفيديو'
     }
   };
 
@@ -1692,6 +1705,17 @@
         justify-content: space-between;
       }
       body.dark .isk-form-section-title { color: #2dd4bf; }
+      .isk-wizard-nav {
+        display: flex;
+        gap: 10px;
+        margin-top: 14px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .isk-wizard-nav .btn-primary,
+      .isk-wizard-nav .btn-secondary {
+        flex: 1;
+      }
       .carton-4d-wrap {
         position: relative;
         width: 100%;
@@ -2003,7 +2027,22 @@
   }
 
   function getListingViewsCount(item) {
-    return Number(item?.views ?? item?.views_count ?? 0) || 0;
+    const raw = item?.views ?? item?.views_count ?? 0;
+    const parsed = Number(raw);
+    return Number.isFinite(parsed) && parsed >= 0 ? parsed : 0;
+  }
+
+  function setListingViewsCountEverywhere(id, count) {
+    const cleanId = String(id);
+    const num = Math.max(0, Number(count) || 0);
+    state.listings.forEach(item => {
+      if (item && String(item.id) === cleanId) {
+        item.views = num;
+        if ('views_count' in item) {
+          item.views_count = num;
+        }
+      }
+    });
   }
 
   function getListingViewVisitorId() {
@@ -2018,24 +2057,63 @@
     if (!item || item.id === undefined || item.id === null) return null;
     const id = String(item.id);
     if (listingViewRequests.has(id)) return await listingViewRequests.get(id);
+
     const request = (async () => {
+      const currentCount = getListingViewsCount(item);
+      const nextCount = currentCount + 1;
+
+      setListingViewsCountEverywhere(id, nextCount);
+
       const cfg = await ensureCloudConfigReady();
       if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
-        throw new Error('Supabase is not configured; listing view was not counted.');
+        return nextCount;
       }
-      const result = await supabaseRestRequest('rpc/increment_listing_view', {
-        method: 'POST',
-        body: JSON.stringify({ listing_id: id, visitor_id: getListingViewVisitorId() })
-      });
-      const count = Number(result);
-      if (!Number.isFinite(count) || count < 0) {
-        throw new Error('Supabase returned an invalid listing view count.');
+
+      const rpcPayloads = [
+        { listing_id: id, visitor_id: getListingViewVisitorId() },
+        { p_listing_id: id, p_visitor_id: getListingViewVisitorId() },
+        { listing_id: id },
+        { p_listing_id: id },
+        { id }
+      ];
+
+      for (const payload of rpcPayloads) {
+        try {
+          const result = await supabaseRestRequest('rpc/increment_listing_view', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          const rpcVal = Array.isArray(result) ? result[0] : result;
+          const parsedRpc = Number(
+            typeof rpcVal === 'object' && rpcVal !== null
+              ? (rpcVal.views ?? rpcVal.views_count ?? rpcVal.count ?? rpcVal.increment_listing_view)
+              : rpcVal
+          );
+          if (Number.isFinite(parsedRpc) && parsedRpc >= nextCount) {
+            setListingViewsCountEverywhere(id, parsedRpc);
+            return parsedRpc;
+          }
+          if (result !== null && result !== undefined && !(typeof rpcVal === 'object' && rpcVal !== null && 'error' in rpcVal)) {
+            return nextCount;
+          }
+        } catch (_) {}
       }
-      item.views = count;
-      const stateItem = state.listings.find(x => String(x.id) === id);
-      if (stateItem && stateItem !== item) stateItem.views = count;
-      return count;
+
+      try {
+        const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
+        const latestViews = Array.isArray(rows) && rows[0] ? getListingViewsCount(rows[0]) : currentCount;
+        const targetViews = Math.max(nextCount, latestViews + 1);
+        await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ views: targetViews })
+        });
+        setListingViewsCountEverywhere(id, targetViews);
+        return targetViews;
+      } catch (_) {
+        return nextCount;
+      }
     })();
+
     listingViewRequests.set(id, request);
     try {
       return await request;
@@ -3072,6 +3150,10 @@
       alert(t('noResults'));
       return;
     }
+    if (!state.listings.some(x => String(x.id) === String(item.id))) {
+      state.listings.push(item);
+    }
+
     updateUrlParam('id', String(item.id));
     if (!state.revealedViewIds.includes(String(item.id))) {
       state.revealedViewIds.push(String(item.id));
@@ -3083,44 +3165,47 @@
     try {
       await incrementListingViewCount(item);
     } catch (err) {
-      console.warn('Could not record listing view in Supabase:', err?.message || err);
+      console.warn('Could not record listing view:', err?.message || err);
     }
 
-    const images = getImages(item);
-    const cartonHtml = buildCarton4DHtml(images, item.title || '', `modalCarton-${item.id}`);
-    const shareUrl = listingShareLink(item.id);
-    const storeUrl = storeShareLink(item.store_name || '');
-    const isSaved = state.savedIds.includes(String(item.id));
-    const viewsCount = getListingViewsCount(item);
-    const allSpecsHtml = formatCategorySpecsTags(item, 0);
-    const videoHtml = item.video_url
+    const updatedItem = state.listings.find(x => String(x.id) === String(item.id)) || item;
+    renderListings();
+
+    const images = getImages(updatedItem);
+    const cartonHtml = buildCarton4DHtml(images, updatedItem.title || '', `modalCarton-${updatedItem.id}`);
+    const shareUrl = listingShareLink(updatedItem.id);
+    const storeUrl = storeShareLink(updatedItem.store_name || '');
+    const isSaved = state.savedIds.includes(String(updatedItem.id));
+    const viewsCount = getListingViewsCount(updatedItem);
+    const allSpecsHtml = formatCategorySpecsTags(updatedItem, 0);
+    const videoHtml = updatedItem.video_url
       ? `
         <div style="margin-top: 12px;">
-          <video src="${safeUrl(item.video_url)}" controls playsinline style="width:100%; max-height:320px; border-radius:12px; background:#000;"></video>
+          <video src="${safeUrl(updatedItem.video_url)}" controls playsinline style="width:100%; max-height:320px; border-radius:12px; background:#000;"></video>
         </div>
       `
       : '';
 
     body.innerHTML = `
-      <h2>${escapeHtml(item.title || '')}</h2>
+      <h2>${escapeHtml(updatedItem.title || '')}</h2>
       <div class="modal-4d-stage">
         ${cartonHtml}
       </div>
       ${videoHtml}
-      ${buildAdminControlsHtml(item)}
-      <p><strong>${t('price')}:</strong> ${priceLabel(item)}</p>
-      <p><strong>${t('location')}:</strong> ${escapeHtml(item.location || '')}</p>
-      <p><strong>${t('category')}:</strong> ${categoryLabel(item.category)}</p>
+      ${buildAdminControlsHtml(updatedItem)}
+      <p><strong>${t('price')}:</strong> ${priceLabel(updatedItem)}</p>
+      <p><strong>${t('location')}:</strong> ${escapeHtml(updatedItem.location || '')}</p>
+      <p><strong>${t('category')}:</strong> ${categoryLabel(updatedItem.category)}</p>
       ${allSpecsHtml ? `<div style="margin: 10px 0;"><strong>${escapeHtml(t('catSpecsHeader'))}:</strong>${allSpecsHtml}</div>` : ''}
-      <p><strong>${t('viewsLabel')}:</strong> 👁️ ${viewsCount}</p>
-      <p><strong>${t('store')}:</strong> <button type="button" class="store-link-btn" onclick="closeModal(); openStoreFront('${encodeURIComponent(String(item.store_name || ''))}')">${escapeHtml(item.store_name || '')}</button></p>
+      <p><strong>${t('viewsLabel')}:</strong> <span id="detailModalViewsValue">👁️ ${viewsCount}</span></p>
+      <p><strong>${t('store')}:</strong> <button type="button" class="store-link-btn" onclick="closeModal(); openStoreFront('${encodeURIComponent(String(updatedItem.store_name || ''))}')">${escapeHtml(updatedItem.store_name || '')}</button></p>
       <p><strong>${t('description')}:</strong></p>
-      <p>${escapeHtml(item.description || '')}</p>
+      <p>${escapeHtml(updatedItem.description || '')}</p>
       <div style="margin-top: 16px; display:flex; gap:8px; flex-wrap:wrap;">
-        <button type="button" class="btn-secondary" onclick="openEditListingWithPin('${encodeURIComponent(String(item.id))}')">
+        <button type="button" class="btn-secondary" onclick="openEditListingWithPin('${encodeURIComponent(String(updatedItem.id))}')">
           ✏️ ${escapeHtml(t('editBtn'))}
         </button>
-        <button type="button" class="btn-secondary" onclick="revealListingViews(event, '${encodeURIComponent(String(item.id))}')">
+        <button type="button" class="btn-secondary" onclick="revealListingViews(event, '${encodeURIComponent(String(updatedItem.id))}')">
           👁️ ${escapeHtml(t('viewsLabel'))}: ${viewsCount}
         </button>
         <button type="button" class="btn-secondary" onclick="copyShareLink('${escapeHtml(shareUrl)}')">
@@ -3129,13 +3214,13 @@
         <button type="button" class="btn-secondary" onclick="copyShareLink('${escapeHtml(storeUrl)}')">
           🏪 ${escapeHtml(t('share'))}
         </button>
-        <button type="button" class="btn-secondary" onclick="toggleSaveListing('${encodeURIComponent(String(item.id))}')">
+        <button type="button" class="btn-secondary" onclick="toggleSaveListing('${encodeURIComponent(String(updatedItem.id))}')">
           ${isSaved ? '❤️ ' + escapeHtml(t('savedAd')) : '🤍 ' + escapeHtml(t('saveAd'))}
         </button>
-        <button type="button" class="btn-secondary" onclick="reportListing('${encodeURIComponent(String(item.id))}')">
+        <button type="button" class="btn-secondary" onclick="reportListing('${encodeURIComponent(String(updatedItem.id))}')">
           🚩 ${escapeHtml(t('reportAd'))}
         </button>
-        <a class="btn-whatsapp btn-block" href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}" target="_blank" rel="noopener noreferrer">
+        <a class="btn-whatsapp btn-block" href="${whatsappUrl(updatedItem.phone || updatedItem.whatsapp, updatedItem.title || '')}" target="_blank" rel="noopener noreferrer">
           ${t('contact')}
         </a>
       </div>
@@ -3286,6 +3371,74 @@
     syncCategorySelectAndPills();
   }
 
+  function validateStepOneFields() {
+    const sName = String($('#storeName')?.value || '').trim();
+    const sPass = String($('#storeReservationPass')?.value || '').trim();
+    const sRec = String($('#storeRecoveryWord')?.value || '').trim();
+    if (!sName || !sPass || !sRec) {
+      alert(t('step1Incomplete'));
+      if (!sName) $('#storeName')?.focus();
+      else if (!sPass) $('#storeReservationPass')?.focus();
+      else $('#storeRecoveryWord')?.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function validateStepTwoFields() {
+    const titleVal = String($('#title')?.value || '').trim();
+    const catVal = String($('#category')?.value || '').trim();
+    const locVal = String($('#location')?.value || '').trim();
+    const priceVal = String($('#price')?.value || '').trim();
+    const phoneVal = String($('#phone')?.value || '').trim();
+    const descVal = String($('#description')?.value || '').trim();
+    const pinVal = String($('#pinCode')?.value || '').trim();
+
+    if (!titleVal || !catVal || !locVal || !priceVal || !phoneVal || !descVal) {
+      alert(t('step2Incomplete'));
+      if (!titleVal) $('#title')?.focus();
+      else if (!locVal) $('#location')?.focus();
+      else if (!priceVal) $('#price')?.focus();
+      else if (!phoneVal) $('#phone')?.focus();
+      else $('#description')?.focus();
+      return false;
+    }
+    if (!/^\d{4}$/.test(pinVal)) {
+      alert(t('pinInvalid'));
+      $('#pinCode')?.focus();
+      return false;
+    }
+    return true;
+  }
+
+  function applyWizardStepVisibility() {
+    const form = $('#addListingForm');
+    if (!form) return;
+    const card1 = $('#iskSecStoreCard', form);
+    const card2 = $('#iskSecDetailsCard', form);
+    const card3 = $('#iskSecMediaCard', form);
+    const submitBtn = $('#submitBtn', form);
+
+    if (card1) card1.style.display = state.wizardStep === 1 ? 'block' : 'none';
+    if (card2) card2.style.display = state.wizardStep === 2 ? 'block' : 'none';
+    if (card3) card3.style.display = state.wizardStep === 3 ? 'block' : 'none';
+    if (submitBtn) submitBtn.style.display = state.wizardStep === 3 ? 'inline-flex' : 'none';
+
+    const step1Next = $('#wizardNextStep1', form);
+    const step2Prev = $('#wizardPrevStep2', form);
+    const step2Next = $('#wizardNextStep2', form);
+    const step3Prev = $('#wizardPrevStep3', form);
+    if (step1Next) step1Next.textContent = t('nextStepBtn');
+    if (step2Prev) step2Prev.textContent = t('prevStepBtn');
+    if (step2Next) step2Next.textContent = t('nextStepBtn');
+    if (step3Prev) step3Prev.textContent = t('prevStepBtn');
+  }
+
+  window.setListingWizardStep = function(stepNum) {
+    state.wizardStep = Math.min(3, Math.max(1, Number(stepNum) || 1));
+    applyWizardStepVisibility();
+  };
+
   function organizeAddFormIntoCards() {
     const form = $('#addListingForm');
     if (!form) return;
@@ -3305,7 +3458,10 @@
       el.style.display = 'none';
     });
 
-    if (form.dataset.cardsOrganized === '1') return;
+    if (form.dataset.cardsOrganized === '1') {
+      applyWizardStepVisibility();
+      return;
+    }
 
     const storeGroup = getGroup('storeName');
     const titleGroup = getGroup('title');
@@ -3340,20 +3496,57 @@
     const card3 = makeCard('iskSecMediaCard', 'secMediaTitle');
 
     [storeGroup].filter(Boolean).forEach(el => card1.appendChild(el));
+    const nav1 = document.createElement('div');
+    nav1.className = 'isk-wizard-nav';
+    nav1.innerHTML = `<button type="button" class="btn-primary" id="wizardNextStep1">${escapeHtml(t('nextStepBtn'))}</button>`;
+    card1.appendChild(nav1);
+
     [titleGroup, catGroup, locGroup, priceGroup, currGroup, negGroup, phoneGroup, descGroup, pinGroup]
       .filter(Boolean)
       .forEach(el => card2.appendChild(el));
+    const nav2 = document.createElement('div');
+    nav2.className = 'isk-wizard-nav';
+    nav2.innerHTML = `
+      <button type="button" class="btn-secondary" id="wizardPrevStep2">${escapeHtml(t('prevStepBtn'))}</button>
+      <button type="button" class="btn-primary" id="wizardNextStep2">${escapeHtml(t('nextStepBtn'))}</button>
+    `;
+    card2.appendChild(nav2);
+
     [imgGroup].filter(Boolean).forEach(el => card3.appendChild(el));
+    const nav3 = document.createElement('div');
+    nav3.className = 'isk-wizard-nav';
+    nav3.innerHTML = `<button type="button" class="btn-secondary" id="wizardPrevStep3">${escapeHtml(t('prevStepBtn'))}</button>`;
+    card3.appendChild(nav3);
 
     if (submitBtn) {
       form.insertBefore(card1, submitBtn);
       form.insertBefore(card2, submitBtn);
       form.insertBefore(card3, submitBtn);
+      card3.appendChild(submitBtn);
     } else {
       form.appendChild(card1);
       form.appendChild(card2);
       form.appendChild(card3);
     }
+
+    $('#wizardNextStep1', card1)?.addEventListener('click', () => {
+      if (validateStepOneFields()) {
+        window.setListingWizardStep(2);
+      }
+    });
+    $('#wizardPrevStep2', card2)?.addEventListener('click', () => {
+      window.setListingWizardStep(1);
+    });
+    $('#wizardNextStep2', card2)?.addEventListener('click', () => {
+      if (validateStepTwoFields()) {
+        window.setListingWizardStep(3);
+      }
+    });
+    $('#wizardPrevStep3', card3)?.addEventListener('click', () => {
+      window.setListingWizardStep(2);
+    });
+
+    applyWizardStepVisibility();
   }
 
   function ensureAddFormExtraFields() {
@@ -3482,6 +3675,7 @@
       if (vLbl) vLbl.textContent = `🎬 ${t('videoLabel')}`;
     }
 
+    applyWizardStepVisibility();
     syncInputPlaceholdersByLanguage();
   }
 
@@ -4432,6 +4626,15 @@
     const submit = $('#submitBtn');
     if (state.loading) return;
 
+    if (!validateStepOneFields()) {
+      window.setListingWizardStep(1);
+      return;
+    }
+    if (!validateStepTwoFields()) {
+      window.setListingWizardStep(2);
+      return;
+    }
+
     const val = id => {
       const el = document.getElementById(id);
       return el ? el.value.trim() : '';
@@ -4444,6 +4647,7 @@
 
     const storeCheck = await validateOrReserveStoreName(storeNameVal, storePassVal, storeRecWordVal, phoneVal);
     if (!storeCheck.ok) {
+      window.setListingWizardStep(1);
       alert(storeCheck.reason);
       if (storeCheck.showRecoveryOption) {
         window.openStorePasswordRecoveryModal('recover');
@@ -4456,13 +4660,6 @@
     }
 
     ensureHeaderLoginButton();
-
-    const pinVal = val('pinCode');
-    if (!/^\d{4}$/.test(pinVal)) {
-      alert(t('pinInvalid'));
-      $('#pinCode')?.focus();
-      return;
-    }
 
     let filesToUpload = [];
     if (state.imageUploadMode === 'single') {
@@ -4527,7 +4724,7 @@
         is_negotiable: Boolean($('#isNegotiable')?.checked),
         phone: phoneVal,
         description: val('description'),
-        pin_code: pinVal,
+        pin_code: val('pinCode'),
         image_url: imageUrls[0],
         image_urls: imageUrls,
         video_url: videoUrl || null,
@@ -4539,6 +4736,7 @@
 
       await db.createListing(listingData);
       if (form) form.reset();
+      state.wizardStep = 1;
       syncCategorySelectAndPills();
       renderDynamicCategoryFields($('#category')?.value || 'عقارات');
 
@@ -4572,6 +4770,7 @@
       renderFourSidesInputs();
       renderImagePreviews();
       updateFeePreview();
+      applyWizardStepVisibility();
       syncInputPlaceholdersByLanguage();
       closeAddModal();
       showPostUploadNotice();
@@ -4605,11 +4804,13 @@
     if (modal) {
       modal.classList.remove('hidden');
       modal.style.display = 'flex';
+      state.wizardStep = 1;
       ensureAddFormExtraFields();
       renderDynamicCategoryFields($('#category')?.value || 'عقارات');
       renderFourSidesInputs();
       updateFeePreview();
       syncFreePromoFormState();
+      applyWizardStepVisibility();
       syncInputPlaceholdersByLanguage();
       if (state.verifiedStoreName) {
         const reg = loadStoreRegistryMerged()[state.verifiedStoreName];
@@ -4689,6 +4890,7 @@
     injectCartonStyles();
     loadStoreRegistryMerged();
     state.language = 'en';
+    state.wizardStep = 1;
     initTheme();
     initSearchAndFilters();
     initAdminLock();

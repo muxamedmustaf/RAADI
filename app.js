@@ -1504,8 +1504,31 @@
     return hasValue ? specs : null;
   }
 
+  function extractParsedSpecsFromItem(item) {
+    if (item?.category_specs && typeof item.category_specs === 'object') {
+      return item.category_specs;
+    }
+    const desc = String(item?.description || '');
+    const match = desc.match(/\[SPECS:([^\]]+)\]/);
+    if (!match) return null;
+    const parsed = {};
+    match[1].split('|').forEach(pair => {
+      const idx = pair.indexOf('=');
+      if (idx > 0) {
+        const k = pair.slice(0, idx).trim();
+        const v = pair.slice(idx + 1).trim();
+        if (k && v) parsed[k] = v;
+      }
+    });
+    return Object.keys(parsed).length ? parsed : null;
+  }
+
+  function cleanDescriptionText(rawDesc) {
+    return String(rawDesc || '').replace(/\s*\[SPECS:[^\]]+\]\s*/g, '').trim();
+  }
+
   function formatCategorySpecsTags(item, maxItems = 3) {
-    const specs = item?.category_specs;
+    const specs = extractParsedSpecsFromItem(item);
     if (!specs || typeof specs !== 'object') return '';
     const resolvedCat = resolveCategoryValue(item.category);
     const defs = CATEGORY_SPEC_FIELDS[resolvedCat] || [];
@@ -1937,6 +1960,42 @@
       .admin-btn-hide { background: #d97706; color: #fff; }
       .admin-btn-sold { background: #2563eb; color: #fff; }
       .admin-btn-delete { background: #dc2626; color: #fff; }
+      .isk-header-control {
+        border-radius: 10px !important;
+        padding: 0 12px !important;
+        font-size: 0.84rem !important;
+        font-weight: 700 !important;
+        line-height: 1 !important;
+        box-sizing: border-box !important;
+      }
+      .isk-bell-badge {
+        margin-inline-start: 5px;
+        background: #dc2626;
+        color: #fff;
+        font-size: 0.7rem;
+        font-weight: 800;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .isk-error-guide {
+        margin-top: 8px;
+        padding: 9px 12px;
+        border-radius: 10px;
+        background: rgba(220, 38, 38, 0.09);
+        border: 1px solid rgba(220, 38, 38, 0.35);
+        color: #b91c1c;
+        font-size: 0.82rem;
+        font-weight: 700;
+      }
+      body.dark .isk-error-guide {
+        background: rgba(248, 113, 113, 0.14);
+        color: #fca5a5;
+      }
     `;
     document.head.appendChild(style);
   }
@@ -2045,81 +2104,166 @@
     });
   }
 
+  
+  function setCookieValue(name, value, days = 30) {
+    try {
+      const maxAge = Math.max(1, Math.floor(days * 86400));
+      const secureFlag = location.protocol === 'https:' ? '; Secure' : '';
+      document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(String(value))}; Max-Age=${maxAge}; Path=/; SameSite=Lax${secureFlag}`;
+    } catch (_) {}
+  }
+
+  function getCookieValue(name) {
+    try {
+      const target = `${encodeURIComponent(name)}=`;
+      const parts = String(document.cookie || '').split(';');
+      for (const rawPart of parts) {
+        const part = rawPart.trim();
+        if (part.startsWith(target)) {
+          return decodeURIComponent(part.slice(target.length));
+        }
+      }
+    } catch (_) {}
+    return '';
+  }
+
+  function recordListingViewInCookie(listingId) {
+    const cleanId = String(listingId || '').trim();
+    if (!cleanId) return [];
+    let history = [];
+    try {
+      const raw = getCookieValue('isk_viewed_listings');
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) history = parsed;
+    } catch (_) {
+      history = [];
+    }
+    const nowIso = new Date().toISOString();
+    const existing = history.find(x => x && String(x.id) === cleanId);
+    if (existing) {
+      existing.count = (Number(existing.count) || 0) + 1;
+      existing.lastViewedAt = nowIso;
+    } else {
+      history.unshift({ id: cleanId, count: 1, lastViewedAt: nowIso });
+    }
+    const trimmed = history.slice(0, 60);
+    setCookieValue('isk_viewed_listings', JSON.stringify(trimmed), 30);
+    return trimmed;
+  }
+
+  function pushUserNotification(title, body, type = 'info') {
+    if (!Array.isArray(state.notifications)) state.notifications = [];
+    const entry = {
+      id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+      title: String(title || ''),
+      body: String(body || ''),
+      type,
+      createdAt: new Date().toISOString(),
+      read: false
+    };
+    state.notifications.unshift(entry);
+    state.notifications = state.notifications.slice(0, 30);
+    setCookieValue('isk_notifications_log', JSON.stringify(state.notifications.slice(0, 15)), 14);
+    updateNotificationBellBadge();
+  }
+
   function getListingViewVisitorId() {
     if (sessionVisitorId) return sessionVisitorId;
+    const cookieId = getCookieValue('isk_visitor_id');
+    if (cookieId) {
+      sessionVisitorId = cookieId;
+      return sessionVisitorId;
+    }
     sessionVisitorId = (window.crypto && typeof window.crypto.randomUUID === 'function')
       ? window.crypto.randomUUID()
       : `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    setCookieValue('isk_visitor_id', sessionVisitorId, 365);
     return sessionVisitorId;
   }
 
   async function incrementListingViewCount(item) {
     if (!item || item.id === undefined || item.id === null) return null;
     const id = String(item.id);
-    if (listingViewRequests.has(id)) return await listingViewRequests.get(id);
+    const visitorId = getListingViewVisitorId();
+    recordListingViewInCookie(id);
 
-    const request = (async () => {
-      const currentCount = getListingViewsCount(item);
-      const nextCount = currentCount + 1;
+    const cfg = await ensureCloudConfigReady();
+    let baselineCount = getListingViewsCount(item);
 
-      setListingViewsCountEverywhere(id, nextCount);
-
-      const cfg = await ensureCloudConfigReady();
-      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
-        return nextCount;
-      }
-
-      const rpcPayloads = [
-        { listing_id: id, visitor_id: getListingViewVisitorId() },
-        { p_listing_id: id, p_visitor_id: getListingViewVisitorId() },
-        { listing_id: id },
-        { p_listing_id: id },
-        { id }
-      ];
-
-      for (const payload of rpcPayloads) {
-        try {
-          const result = await supabaseRestRequest('rpc/increment_listing_view', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-          });
-          const rpcVal = Array.isArray(result) ? result[0] : result;
-          const parsedRpc = Number(
-            typeof rpcVal === 'object' && rpcVal !== null
-              ? (rpcVal.views ?? rpcVal.views_count ?? rpcVal.count ?? rpcVal.increment_listing_view)
-              : rpcVal
-          );
-          if (Number.isFinite(parsedRpc) && parsedRpc >= nextCount) {
-            setListingViewsCountEverywhere(id, parsedRpc);
-            return parsedRpc;
-          }
-          if (result !== null && result !== undefined && !(typeof rpcVal === 'object' && rpcVal !== null && 'error' in rpcVal)) {
-            return nextCount;
-          }
-        } catch (_) {}
-      }
-
+    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
       try {
-        const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
-        const latestViews = Array.isArray(rows) && rows[0] ? getListingViewsCount(rows[0]) : currentCount;
-        const targetViews = Math.max(nextCount, latestViews + 1);
+        const freshRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
+        if (Array.isArray(freshRows) && freshRows[0]) {
+          baselineCount = getListingViewsCount(freshRows[0]);
+        }
+      } catch (_) {}
+    }
+
+    const expectedNext = baselineCount + 1;
+    setListingViewsCountEverywhere(id, expectedNext);
+
+    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+      return expectedNext;
+    }
+
+    let persistedInSupabase = false;
+    const rpcPayloads = [
+      { listing_id: id, p_listing_id: id, visitor_id: visitorId, p_visitor_id: visitorId },
+      { listing_id: id, visitor_id: visitorId },
+      { p_listing_id: id, p_visitor_id: visitorId },
+      { listing_id: id },
+      { p_listing_id: id },
+      { id }
+    ];
+
+    for (const payload of rpcPayloads) {
+      try {
+        const result = await supabaseRestRequest('rpc/increment_listing_view', {
+          method: 'POST',
+          body: JSON.stringify(payload)
+        });
+        const rpcVal = Array.isArray(result) ? result[0] : result;
+        const parsedRpc = Number(
+          typeof rpcVal === 'object' && rpcVal !== null
+            ? (rpcVal.views ?? rpcVal.views_count ?? rpcVal.count ?? rpcVal.increment_listing_view)
+            : rpcVal
+        );
+        if (Number.isFinite(parsedRpc) && parsedRpc >= expectedNext) {
+          setListingViewsCountEverywhere(id, parsedRpc);
+          persistedInSupabase = true;
+          break;
+        }
+        if (result !== null && result !== undefined && !(typeof rpcVal === 'object' && rpcVal !== null && 'error' in rpcVal)) {
+          persistedInSupabase = true;
+          break;
+        }
+      } catch (_) {}
+    }
+
+    if (!persistedInSupabase) {
+      try {
         await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
           method: 'PATCH',
-          body: JSON.stringify({ views: targetViews })
+          body: JSON.stringify({ views: expectedNext })
         });
-        setListingViewsCountEverywhere(id, targetViews);
-        return targetViews;
-      } catch (_) {
-        return nextCount;
+        persistedInSupabase = true;
+      } catch (err) {
+        console.warn('Supabase view update failed:', err?.message || err);
       }
-    })();
-
-    listingViewRequests.set(id, request);
-    try {
-      return await request;
-    } finally {
-      listingViewRequests.delete(id);
     }
+
+    try {
+      const confirmedRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
+      if (Array.isArray(confirmedRows) && confirmedRows[0]) {
+        const dbViews = getListingViewsCount(confirmedRows[0]);
+        if (dbViews >= expectedNext) {
+          setListingViewsCountEverywhere(id, dbViews);
+          return dbViews;
+        }
+      }
+    } catch (_) {}
+
+    return expectedNext;
   }
 
   window.revealListingViews = async function(event, encodedId) {
@@ -2149,9 +2293,48 @@
     return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
   }
 
+  function buildRichSharePayload(url) {
+    let parsedId = '';
+    try {
+      const u = new URL(url, location.origin);
+      parsedId = u.searchParams.get('id') || '';
+    } catch (_) {}
+    const item = parsedId ? state.listings.find(x => String(x.id) === String(parsedId)) : null;
+    if (!item) {
+      return { title: document.title, text: document.title, shareText: url, url };
+    }
+    const pText = item.price !== null && item.price !== undefined && item.price !== ''
+      ? `${Number(item.price).toLocaleString()} ${item.currency || 'USD'}${item.is_negotiable ? ' • ' + t('negotiableTag') : ''}`
+      : t('negotiableTag');
+    const cleanDesc = cleanDescriptionText(item.description || '').slice(0, 140);
+    const shareTitle = `${item.title || ''} — ${pText}`.trim();
+    const lines = [
+      `🛍️ ${item.title || ''}`,
+      `💰 ${pText}`,
+      item.location ? `📍 ${item.location}` : '',
+      item.store_name ? `🏪 ${item.store_name}` : '',
+      cleanDesc ? `📝 ${cleanDesc}` : '',
+      `🔗 ${url}`
+    ].filter(Boolean);
+    return {
+      title: shareTitle,
+      text: lines.slice(0, -1).join(' | '),
+      shareText: lines.join('\n'),
+      url
+    };
+  }
+
   function listingShareLink(id) {
     const url = new URL(location.origin + location.pathname);
     url.searchParams.set('id', String(id));
+    const item = state.listings.find(x => String(x.id) === String(id));
+    if (item) {
+      if (item.title) url.searchParams.set('title', String(item.title).slice(0, 80));
+      if (item.price !== null && item.price !== undefined && item.price !== '') {
+        url.searchParams.set('price', `${item.price} ${item.currency || 'USD'}`);
+      }
+      if (item.location) url.searchParams.set('loc', String(item.location).slice(0, 50));
+    }
     return url.href;
   }
 
@@ -2161,17 +2344,25 @@
     return url.href;
   }
 
+  window.shareToFacebook = function(url) {
+    const targetUrl = String(url || location.href);
+    const fbUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(targetUrl)}`;
+    window.open(fbUrl, '_blank', 'noopener,noreferrer');
+  };
+
   window.copyShareLink = function(url) {
+    const payload = buildRichSharePayload(url);
     if (navigator.share) {
-      navigator.share({ title: document.title, url }).catch(() => {});
+      navigator.share({ title: payload.title, text: payload.text, url: payload.url }).catch(() => {});
       return;
     }
+    const textToCopy = payload.shareText || payload.url;
     if (navigator.clipboard) {
-      navigator.clipboard.writeText(url)
+      navigator.clipboard.writeText(textToCopy)
         .then(() => alert(t('linkCopied')))
-        .catch(() => prompt(t('copyLinkPrompt'), url));
+        .catch(() => prompt(t('copyLinkPrompt'), textToCopy));
     } else {
-      prompt(t('copyLinkPrompt'), url);
+      prompt(t('copyLinkPrompt'), textToCopy);
     }
   };
 
@@ -2506,16 +2697,98 @@
     langSelect.value = state.language;
   }
 
+  function updateNotificationBellBadge() {
+    const badge = $('#iskBellBadge');
+    const unread = (state.notifications || []).filter(n => n && !n.read).length;
+    if (badge) {
+      badge.textContent = String(unread);
+      badge.style.display = unread > 0 ? 'inline-flex' : 'none';
+    }
+  }
+
+  window.openNotificationsModal = function() {
+    let modal = $('#iskNotificationsModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'iskNotificationsModal';
+      modal.className = 'custom-overlay-modal';
+      document.body.appendChild(modal);
+    }
+    const list = Array.isArray(state.notifications) ? state.notifications : [];
+    list.forEach(n => { if (n) n.read = true; });
+    updateNotificationBellBadge();
+
+    const bellTitle = state.language === 'ar' ? '🔔 الإشعارات والتنبيهات' : state.language === 'so' ? '🔔 Ogeysiisyada & Digniimaha' : '🔔 Notifications & Alerts';
+    const emptyText = state.language === 'ar' ? 'لا توجد إشعارات جديدة حالياً.' : state.language === 'so' ? 'Ma jiraan ogeysiisyo cusub hadda.' : 'No notifications yet.';
+    const clearText = state.language === 'ar' ? 'مسح الكل' : state.language === 'so' ? 'Nadiifi Dhammaan' : 'Clear All';
+
+    modal.innerHTML = `
+      <div class="custom-overlay-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="margin:0;">${escapeHtml(bellTitle)}</h3>
+          <div style="display:flex; gap:6px;">
+            ${list.length ? `<button type="button" class="btn-secondary" id="btnClearNotifications">${escapeHtml(clearText)}</button>` : ''}
+            <button type="button" class="btn-secondary" id="closeNotificationsModalBtn">✕</button>
+          </div>
+        </div>
+        <div style="margin-top:12px; display:flex; flex-direction:column; gap:8px;">
+          ${list.length ? list.map(n => `
+            <div style="padding:10px 12px; border-radius:10px; border:1px solid var(--border, #cbd5e1); background:${n.type === 'error' ? 'rgba(220,38,38,0.08)' : 'rgba(15,118,110,0.07)'};">
+              <div style="font-weight:800; font-size:0.9rem;">${escapeHtml(n.title)}</div>
+              ${n.body ? `<div style="font-size:0.82rem; color:var(--text-muted); margin-top:4px;">${escapeHtml(n.body)}</div>` : ''}
+            </div>
+          `).join('') : `<p style="color:var(--text-muted); font-size:0.88rem;">${escapeHtml(emptyText)}</p>`}
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+    $('#closeNotificationsModalBtn', modal)?.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+    $('#btnClearNotifications', modal)?.addEventListener('click', () => {
+      state.notifications = [];
+      setCookieValue('isk_notifications_log', '[]', 14);
+      updateNotificationBellBadge();
+      window.openNotificationsModal();
+    });
+  };
+
   function ensureHeaderLoginButton() {
     const langSelect = $('#langSelect');
     const adminBtn = $('#adminToggleBtn');
+    const hostContainer = adminBtn?.parentElement || langSelect?.parentElement;
+
+    if (hostContainer) {
+      hostContainer.style.display = 'flex';
+      hostContainer.style.alignItems = 'center';
+      hostContainer.style.flexWrap = 'wrap';
+      hostContainer.style.gap = '8px';
+    }
+
+    let bellBtn = $('#iskNotificationBellBtn');
+    if (!bellBtn) {
+      bellBtn = document.createElement('button');
+      bellBtn.type = 'button';
+      bellBtn.id = 'iskNotificationBellBtn';
+      bellBtn.className = 'btn-secondary isk-header-control';
+      bellBtn.setAttribute('aria-label', 'Notifications');
+      bellBtn.innerHTML = `<span>🔔</span><span id="iskBellBadge" class="isk-bell-badge" style="display:none;">0</span>`;
+      bellBtn.addEventListener('click', () => window.openNotificationsModal());
+      if (adminBtn && adminBtn.parentElement) {
+        adminBtn.insertAdjacentElement('beforebegin', bellBtn);
+      } else if (langSelect && langSelect.parentElement) {
+        langSelect.insertAdjacentElement('afterend', bellBtn);
+      } else {
+        document.body.prepend(bellBtn);
+      }
+    }
+
     let loginBtn = $('#clientLoginHeaderBtn');
     if (!loginBtn) {
       loginBtn = document.createElement('button');
       loginBtn.type = 'button';
       loginBtn.id = 'clientLoginHeaderBtn';
-      loginBtn.className = 'btn-secondary';
-      loginBtn.style.marginInlineStart = '6px';
+      loginBtn.className = 'btn-secondary isk-header-control';
       loginBtn.addEventListener('click', () => {
         window.openSiteLoginModal();
       });
@@ -2527,8 +2800,22 @@
         document.body.prepend(loginBtn);
       }
     }
+
+    [langSelect, bellBtn, loginBtn, adminBtn].filter(Boolean).forEach(ctrl => {
+      ctrl.classList.add('isk-header-control');
+      ctrl.style.margin = '0';
+      ctrl.style.minHeight = '38px';
+      ctrl.style.height = '38px';
+      ctrl.style.display = 'inline-flex';
+      ctrl.style.alignItems = 'center';
+      ctrl.style.justifyContent = 'center';
+      ctrl.style.whiteSpace = 'nowrap';
+      ctrl.style.flexShrink = '0';
+    });
+
     const activeStoreLabel = state.verifiedStoreName ? ` (${state.verifiedStoreName})` : '';
     loginBtn.textContent = `${t('loginBtn')}${activeStoreLabel}`;
+    updateNotificationBellBadge();
   }
 
   function syncInputPlaceholdersByLanguage() {
@@ -3086,7 +3373,14 @@
         });
         const data = await res.json();
         if (!data?.valid) {
-          alert(t('adminInvalid'));
+          const guide = state.language === 'ar'
+            ? `${t('adminInvalid')} — تأكد من إدخال كلمة سر المشرف الصحيحة دون مسافات إضافية.`
+            : state.language === 'so'
+            ? `${t('adminInvalid')} — Hubi inaad galisay furaha saxda ah ee maamulka.`
+            : `${t('adminInvalid')} — Please verify the master admin password and try again.`;
+          pushUserNotification(t('adminInvalid'), guide, 'error');
+          alert(guide);
+          pinInput?.focus();
           return;
         }
         state.adminActive = true;
@@ -3169,6 +3463,10 @@
     }
 
     const updatedItem = state.listings.find(x => String(x.id) === String(item.id)) || item;
+    const modalViewSpan = document.getElementById('detailModalViewsValue');
+    if (modalViewSpan) {
+      modalViewSpan.textContent = `👁️ ${getListingViewsCount(updatedItem)}`;
+    }
     renderListings();
 
     const images = getImages(updatedItem);
@@ -3200,7 +3498,7 @@
       <p><strong>${t('viewsLabel')}:</strong> <span id="detailModalViewsValue">👁️ ${viewsCount}</span></p>
       <p><strong>${t('store')}:</strong> <button type="button" class="store-link-btn" onclick="closeModal(); openStoreFront('${encodeURIComponent(String(updatedItem.store_name || ''))}')">${escapeHtml(updatedItem.store_name || '')}</button></p>
       <p><strong>${t('description')}:</strong></p>
-      <p>${escapeHtml(updatedItem.description || '')}</p>
+      <p>${escapeHtml(cleanDescriptionText(updatedItem.description || ''))}</p>
       <div style="margin-top: 16px; display:flex; gap:8px; flex-wrap:wrap;">
         <button type="button" class="btn-secondary" onclick="openEditListingWithPin('${encodeURIComponent(String(updatedItem.id))}')">
           ✏️ ${escapeHtml(t('editBtn'))}
@@ -3309,7 +3607,7 @@
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('description'))} *</label>
-            <textarea id="editTxtDesc" rows="4" placeholder="${escapeHtml(t('descriptionPlaceholder'))}" required>${escapeHtml(item.description || '')}</textarea>
+            <textarea id="editTxtDesc" rows="4" placeholder="${escapeHtml(t('descriptionPlaceholder'))}" required>${escapeHtml(cleanDescriptionText(item.description || ''))}</textarea>
           </div>
           <div style="display:flex; gap:8px; margin-top:12px;">
             <button type="submit" class="btn-primary btn-block">${escapeHtml(t('saveChangesBtn'))}</button>
@@ -3375,7 +3673,10 @@
     const sName = String($('#storeName')?.value || '').trim();
     const sPass = String($('#storeReservationPass')?.value || '').trim();
     const sRec = String($('#storeRecoveryWord')?.value || '').trim();
-    if (!sName || !sPass || !sRec) {
+    const norm = normalizeText(sName);
+    const reg = loadStoreRegistryMerged();
+    const isExistingStore = Boolean(norm && reg[norm] && reg[norm].recoveryWord);
+    if (!sName || !sPass || (!isExistingStore && !sRec)) {
       alert(t('step1Incomplete'));
       if (!sName) $('#storeName')?.focus();
       else if (!sPass) $('#storeReservationPass')?.focus();
@@ -4603,8 +4904,37 @@
         const norm = normalizeText(sName);
         await syncStoresFromCloud();
         const reg = findStoreByName(sName);
-        if (!reg || String(reg.password) !== String(sPass)) {
-          alert(t('storeReservedError'));
+        if (!sName || !sPass) {
+          const missMsg = state.language === 'ar'
+            ? 'يرجى إدخال اسم المتجر وكلمة السر معاً لإتمام الدخول.'
+            : state.language === 'so'
+            ? 'Fadlan geli magaca dukaanka iyo furaha sirta ah.'
+            : 'Please enter both the store name and password to sign in.';
+          alert(missMsg);
+          if (!sName) $('#loginExistingStoreInput', area)?.focus();
+          else $('#loginExistingPassInput', area)?.focus();
+          return;
+        }
+        if (!reg) {
+          const notFoundMsg = state.language === 'ar'
+            ? 'اسم المتجر غير مسجل بعد: تأكد من كتابة الاسم بدقة أو اختر "تسجيل متجر جديد".'
+            : state.language === 'so'
+            ? 'Magaca dukaanka weli lama diiwaangelin: hubi qoraalka ama dooro "Diiwaangelin Dukaan Cusub".'
+            : 'Store name not found: check spelling or choose "New Store Registration".';
+          pushUserNotification(t('store'), notFoundMsg, 'error');
+          alert(notFoundMsg);
+          $('#loginExistingStoreInput', area)?.focus();
+          return;
+        }
+        if (String(reg.password) !== String(sPass)) {
+          const wrongPassMsg = state.language === 'ar'
+            ? 'كلمة سر المتجر غير مطابقة: تحقق من الأحرف والأرقام أو استخدم خيار "استرداد كلمة السر".'
+            : state.language === 'so'
+            ? 'Furaha sirta ah ee dukaanku waa khalad: hubi furaha ama isticmaal "Soo Celi Furaha".'
+            : 'Incorrect store password: check your password or use "Recover Password".';
+          pushUserNotification(reg.storeName || sName, wrongPassMsg, 'error');
+          alert(wrongPassMsg);
+          $('#loginExistingPassInput', area)?.focus();
           return;
         }
         state.clientMode = 'existing';
@@ -4612,6 +4942,7 @@
         state.verifiedStorePassword = String(sPass);
         if ($('#storeName')) $('#storeName').value = reg.storeName || sName;
         if ($('#storeReservationPass')) $('#storeReservationPass').value = String(sPass);
+        if ($('#storeRecoveryWord') && reg.recoveryWord) $('#storeRecoveryWord').value = reg.recoveryWord;
         if ($('#phone') && reg.phone && !$('#phone').value) $('#phone').value = reg.phone;
         ensureHeaderLoginButton();
         modal.style.display = 'none';
@@ -4709,6 +5040,10 @@
       ).length;
       const priceValue = val('price');
       const categorySpecs = collectDynamicCategorySpecs();
+      const baseDescription = val('description');
+      const encodedSpecsSuffix = categorySpecs
+        ? `\n[SPECS:${Object.entries(categorySpecs).map(([k, v]) => `${k}=${String(v).replace(/[\]|=]/g, ' ')}`).join('|')}]`
+        : '';
 
       const listingData = {
         title: val('title'),
@@ -4717,17 +5052,18 @@
         recovery_word: storeRecWordVal || loadStoreRegistryMerged()[normalizeText(storeNameVal)]?.recoveryWord || null,
         store_item_no: storeAdsCount + 1,
         category: val('category'),
-        category_specs: categorySpecs,
         location: val('location'),
         price: priceValue === '' ? null : Number(priceValue),
         currency: val('currency') || 'USD',
         is_negotiable: Boolean($('#isNegotiable')?.checked),
         phone: phoneVal,
-        description: val('description'),
+        description: `${baseDescription}${encodedSpecsSuffix}`,
         pin_code: val('pinCode'),
         image_url: imageUrls[0],
         image_urls: imageUrls,
         video_url: videoUrl || null,
+        is_free_promo: Boolean(state.freePromoActive),
+        views: 0,
         status: 'approved',
         is_approved: true,
         is_hidden: false,
@@ -4820,6 +5156,9 @@
         if (state.verifiedStorePassword && $('#storeReservationPass') && !$('#storeReservationPass').value) {
           $('#storeReservationPass').value = state.verifiedStorePassword;
         }
+        if (reg && reg.recoveryWord && $('#storeRecoveryWord') && !$('#storeRecoveryWord').value) {
+          $('#storeRecoveryWord').value = reg.recoveryWord;
+        }
       }
     } else {
       location.href = 'add-listing.html';
@@ -4889,6 +5228,14 @@
   document.addEventListener('DOMContentLoaded', async () => {
     injectCartonStyles();
     loadStoreRegistryMerged();
+    getListingViewVisitorId();
+    try {
+      const savedNotifs = getCookieValue('isk_notifications_log');
+      if (savedNotifs) {
+        const parsedNotifs = JSON.parse(savedNotifs);
+        if (Array.isArray(parsedNotifs)) state.notifications = parsedNotifs;
+      }
+    } catch (_) {}
     state.language = 'en';
     state.wizardStep = 1;
     initTheme();

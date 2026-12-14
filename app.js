@@ -21,7 +21,8 @@
   const ONBOARDING_DONE_KEY = 'iskaiibi_onboarding_done_v1';
   const SAVED_ADS_KEY = 'iskaiibi_saved_ads_v1';
   const REPORTED_ADS_KEY = 'iskaiibi_reported_ads_v1';
-  const LOCAL_VIEWS_KEY = 'iskaiibi_local_views_v1';
+  const LISTING_VIEW_VISITOR_KEY = 'iskaiibi_view_visitor_v1';
+  const listingViewRequests = new Map();
 
   function getCfg() {
     const base =
@@ -651,7 +652,6 @@
     onboardingCompleted: true,
     savedIds: loadJsonStorage(SAVED_ADS_KEY, []),
     reportedIds: loadJsonStorage(REPORTED_ADS_KEY, []),
-    localViews: loadJsonStorage(LOCAL_VIEWS_KEY, {}),
     revealedViewIds: [],
     previewBlobUrls: []
   };
@@ -2192,17 +2192,64 @@
   }
 
   function getListingViewsCount(item) {
-    const idKey = String(item?.id ?? '');
-    const serverViews = Number(item?.views ?? item?.views_count ?? 0) || 0;
-    const localExtra = Number(state.localViews?.[idKey] ?? 0) || 0;
-    return serverViews + localExtra;
+    return Number(item?.views ?? item?.views_count ?? 0) || 0;
   }
 
-  function incrementListingViewCount(item) {
-    if (!item || item.id === undefined || item.id === null) return;
-    const idKey = String(item.id);
-    state.localViews[idKey] = (Number(state.localViews[idKey] ?? 0) || 0) + 1;
-    saveJsonStorage(LOCAL_VIEWS_KEY, state.localViews);
+  function getListingViewVisitorId() {
+    try {
+      const existing = localStorage.getItem(LISTING_VIEW_VISITOR_KEY);
+      if (existing && existing.length >= 8 && existing.length <= 120) return existing;
+    } catch (_) {}
+
+    const generated = (window.crypto && typeof window.crypto.randomUUID === 'function')
+      ? window.crypto.randomUUID()
+      : `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+
+    try {
+      localStorage.setItem(LISTING_VIEW_VISITOR_KEY, generated);
+    } catch (_) {}
+
+    return generated;
+  }
+
+  async function incrementListingViewCount(item) {
+    if (!item || item.id === undefined || item.id === null) return null;
+
+    const id = String(item.id);
+    if (listingViewRequests.has(id)) return await listingViewRequests.get(id);
+
+    const request = (async () => {
+      const cfg = await ensureCloudConfigReady();
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+        throw new Error('Supabase is not configured; listing view was not counted.');
+      }
+
+      const result = await supabaseRestRequest('rpc/increment_listing_view', {
+        method: 'POST',
+        body: JSON.stringify({
+          listing_id: id,
+          visitor_id: getListingViewVisitorId()
+        })
+      });
+
+      const count = Number(result);
+      if (!Number.isFinite(count) || count < 0) {
+        throw new Error('Supabase returned an invalid listing view count.');
+      }
+
+      item.views = count;
+      const stateItem = state.listings.find(x => String(x.id) === id);
+      if (stateItem && stateItem !== item) stateItem.views = count;
+
+      return count;
+    })();
+
+    listingViewRequests.set(id, request);
+    try {
+      return await request;
+    } finally {
+      listingViewRequests.delete(id);
+    }
   }
 
   window.revealListingViews = async function(event, encodedId) {
@@ -2211,15 +2258,9 @@
     if (!state.revealedViewIds.includes(id)) {
       state.revealedViewIds.push(id);
     }
+
+    // Showing the counter must never create another view.
     const item = state.listings.find(x => String(x.id) === id);
-    if (item) {
-      incrementListingViewCount(item);
-      try {
-        if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
-          await window.supabaseClient.rpc('increment_listing_view', { listing_id: id });
-        }
-      } catch (_) {}
-    }
     const count = item ? getListingViewsCount(item) : 0;
     const targetSpan = document.getElementById(`viewsCountText-${id}`);
     if (targetSpan) {
@@ -3301,7 +3342,6 @@
     }
 
     updateUrlParam('id', String(item.id));
-    incrementListingViewCount(item);
     if (!state.revealedViewIds.includes(String(item.id))) {
       state.revealedViewIds.push(String(item.id));
     }
@@ -3311,10 +3351,10 @@
     if (!modal || !body) return;
 
     try {
-      if (window.supabaseClient && typeof window.supabaseClient.rpc === 'function') {
-        await window.supabaseClient.rpc('increment_listing_view', { listing_id: id });
-      }
-    } catch (_) {}
+      await incrementListingViewCount(item);
+    } catch (err) {
+      console.warn('Could not record listing view in Supabase:', err?.message || err);
+    }
 
     const images = getImages(item);
     const cartonHtml = buildCarton4DHtml(images, item.title || '', `modalCarton-${item.id}`);

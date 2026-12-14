@@ -14,23 +14,16 @@
     DEFAULT_IMG: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=1200&q=90'
   };
 
-  const STORE_REGISTRY_KEY = 'iskaiibi_store_registry_v1';
-  const STORE_REGISTRY_BACKUP_KEY = 'iskaiibi_store_registry_cloud_v1';
-  const LOCAL_LISTINGS_KEY = 'iskaiibi_listings_fallback_v1';
-  const FREE_PROMO_KEY = 'iskaiibi_free_promo_2m_v1';
-  const ONBOARDING_DONE_KEY = 'iskaiibi_onboarding_done_v1';
-  const SAVED_ADS_KEY = 'iskaiibi_saved_ads_v1';
-  const REPORTED_ADS_KEY = 'iskaiibi_reported_ads_v1';
-  const LISTING_VIEW_VISITOR_KEY = 'iskaiibi_view_visitor_v1';
   const listingViewRequests = new Map();
+  let sessionStoreCache = Object.create(null);
+  let sessionVisitorId = '';
 
   function getCfg() {
-    const base =
-      typeof window !== 'undefined' && typeof window.CONFIG !== 'undefined' && window.CONFIG
-        ? window.CONFIG
-        : typeof CONFIG !== 'undefined' && CONFIG
-          ? CONFIG
-          : {};
+    const base = typeof window !== 'undefined' && typeof window.CONFIG !== 'undefined' && window.CONFIG
+      ? window.CONFIG
+      : typeof CONFIG !== 'undefined' && CONFIG
+      ? CONFIG
+      : {};
     const merged = { ...FALLBACK_CONFIG, ...base };
     if (typeof window !== 'undefined') {
       window.CONFIG = merged;
@@ -105,89 +98,28 @@
     return `${String(cfg.SUPABASE_URL).replace(/\/+$/, '')}/storage/v1/object/public/${bucket}/${safeName}`;
   }
 
-  function readLocalFallbackListings() {
-    try {
-      const raw = localStorage.getItem(LOCAL_LISTINGS_KEY);
-      const parsed = raw ? JSON.parse(raw) : [];
-      return Array.isArray(parsed) ? parsed : [];
-    } catch (_) {
-      return [];
-    }
-  }
-
-  function writeLocalFallbackListings(list) {
-    try {
-      localStorage.setItem(LOCAL_LISTINGS_KEY, JSON.stringify(list));
-    } catch (_) {}
-  }
-
   function ensureInterFileBridge() {
     const defaultDbBridge = {
       async getListings() {
-        const cfg = await ensureCloudConfigReady();
-        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-          return await supabaseRestRequest('listings?select=*&order=created_at.desc');
-        }
-        return readLocalFallbackListings();
+        return await supabaseRestRequest('listings?select=*&order=created_at.desc');
       },
       async getAllListingsAdmin() {
         return await this.getListings();
       },
       async getListingById(id) {
-        const cfg = await ensureCloudConfigReady();
-        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-          const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=*`);
-          return Array.isArray(rows) ? rows[0] || null : null;
-        }
-        return readLocalFallbackListings().find(x => String(x.id) === String(id)) || null;
+        const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=*`);
+        return Array.isArray(rows) ? rows[0] || null : null;
       },
       async createListing(payload) {
-        const cfg = await ensureCloudConfigReady();
-        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-          const rows = await supabaseRestRequest('listings', {
-            method: 'POST',
-            body: JSON.stringify(payload)
-          });
-          return Array.isArray(rows) ? rows[0] : rows;
-        }
-        const list = readLocalFallbackListings();
-        const created = {
-          id: `local_${Date.now()}`,
-          created_at: new Date().toISOString(),
-          ...payload
-        };
-        list.unshift(created);
-        writeLocalFallbackListings(list);
-        return created;
+        const rows = await supabaseRestRequest('listings', { method: 'POST', body: JSON.stringify(payload) });
+        return Array.isArray(rows) ? rows[0] : rows;
       },
       async updateListing(id, payload) {
-        const cfg = await ensureCloudConfigReady();
-        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-          const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
-            method: 'PATCH',
-            body: JSON.stringify(payload)
-          });
-          return Array.isArray(rows) ? rows[0] : rows;
-        }
-        const list = readLocalFallbackListings();
-        const idx = list.findIndex(x => String(x.id) === String(id));
-        if (idx >= 0) {
-          list[idx] = { ...list[idx], ...payload };
-          writeLocalFallbackListings(list);
-          return list[idx];
-        }
-        return null;
+        const rows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', body: JSON.stringify(payload) });
+        return Array.isArray(rows) ? rows[0] : rows;
       },
       async deleteListing(id) {
-        const cfg = await ensureCloudConfigReady();
-        if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-          return await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
-            method: 'DELETE'
-          });
-        }
-        const list = readLocalFallbackListings().filter(x => String(x.id) !== String(id));
-        writeLocalFallbackListings(list);
-        return { error: null };
+        return await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
       },
       async uploadImage(file) {
         return await supabaseStorageUpload(file);
@@ -232,10 +164,7 @@
           const cfg = getCfg();
           const expected = cfg.ADMIN_PASSWORD || 'admin123';
           const valid = Boolean(bodyObj && bodyObj.password && String(bodyObj.password) === String(expected));
-          return new Response(JSON.stringify({ valid }), {
-            status: 200,
-            headers: { 'Content-Type': 'application/json' }
-          });
+          return new Response(JSON.stringify({ valid }), { status: 200, headers: { 'Content-Type': 'application/json' } });
         }
         return await nativeFetch(input, init);
       };
@@ -312,44 +241,32 @@
     return -1;
   }
 
-  function loadJsonStorage(key, fallback) {
-    try {
-      const raw = localStorage.getItem(key);
-      if (!raw) return fallback;
-      const parsed = JSON.parse(raw);
-      return parsed ?? fallback;
-    } catch (_) {
-      return fallback;
-    }
-  }
-
-  function saveJsonStorage(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-    } catch (_) {}
-  }
-
   function loadStoreRegistryMerged() {
-    const primary = loadJsonStorage(STORE_REGISTRY_KEY, {});
-    const backup = loadJsonStorage(STORE_REGISTRY_BACKUP_KEY, {});
-    const merged = { ...backup, ...primary };
-    saveJsonStorage(STORE_REGISTRY_KEY, merged);
-    saveJsonStorage(STORE_REGISTRY_BACKUP_KEY, merged);
-    return merged;
+    const merged = { ...sessionStoreCache };
+    (state.listings || []).forEach(item => {
+      if (!item || !item.store_name) return;
+      const norm = normalizeText(item.store_name);
+      if (!norm) return;
+      merged[norm] = {
+        storeName: merged[norm]?.storeName || item.store_name,
+        password: String(merged[norm]?.password || item.store_password || ''),
+        phone: String(merged[norm]?.phone || item.phone || ''),
+        recoveryWord: String(merged[norm]?.recoveryWord || item.recovery_word || '')
+      };
+    });
+    sessionStoreCache = merged;
+    return { ...merged };
   }
 
   function saveStoreRegistryMerged(registry) {
     const current = loadStoreRegistryMerged();
-    const next = { ...current, ...registry };
-    saveJsonStorage(STORE_REGISTRY_KEY, next);
-    saveJsonStorage(STORE_REGISTRY_BACKUP_KEY, next);
-    return next;
+    sessionStoreCache = { ...current, ...(registry || {}) };
+    return { ...sessionStoreCache };
   }
 
   function getAllStoreEntriesList(registry = null) {
     const reg = registry || loadStoreRegistryMerged();
     const byStoreNorm = new Map();
-
     Object.entries(reg || {}).forEach(([normKey, entry]) => {
       if (!entry) return;
       const key = normalizeText(entry.storeName || normKey);
@@ -361,7 +278,6 @@
         recoveryWord: String(entry.recoveryWord || '')
       });
     });
-
     (state.listings || []).forEach(item => {
       if (!item || !item.store_name) return;
       const key = normalizeText(item.store_name);
@@ -375,18 +291,11 @@
           recoveryWord: String(item.recovery_word || '')
         });
       } else {
-        if (!current.password && item.store_password) {
-          current.password = String(item.store_password);
-        }
-        if (!current.phone && item.phone) {
-          current.phone = String(item.phone);
-        }
-        if (!current.recoveryWord && item.recovery_word) {
-          current.recoveryWord = String(item.recovery_word);
-        }
+        if (!current.password && item.store_password) current.password = String(item.store_password);
+        if (!current.phone && item.phone) current.phone = String(item.phone);
+        if (!current.recoveryWord && item.recovery_word) current.recoveryWord = String(item.recovery_word);
       }
     });
-
     return [...byStoreNorm.values()];
   }
 
@@ -408,21 +317,17 @@
 
   function applyFreePromoUiState(isActive) {
     state.freePromoActive = Boolean(isActive);
-    try { localStorage.setItem(FREE_PROMO_KEY, state.freePromoActive ? '1' : '0'); } catch (_) {}
     syncFreePromoFormState();
     renderFreePromoBanner();
     updateAdminFreePromoButtonLabel();
   }
 
   async function syncFreePromoFromCloud() {
-    const localActive = localStorage.getItem(FREE_PROMO_KEY) === '1';
     const cfg = await ensureCloudConfigReady();
-
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
-      applyFreePromoUiState(localActive);
+      applyFreePromoUiState(state.freePromoActive);
       return;
     }
-
     try {
       const rows = await supabaseRestRequest('app_settings?key=eq.free_promo_active&select=value');
       if (Array.isArray(rows) && rows.length > 0) {
@@ -432,7 +337,6 @@
         return;
       }
     } catch (_) {}
-
     try {
       const recentPromoRows = await supabaseRestRequest('listings?select=is_free_promo,created_at&order=created_at.desc&limit=5');
       if (Array.isArray(recentPromoRows) && recentPromoRows.some(r => r && r.is_free_promo === true)) {
@@ -440,19 +344,16 @@
         return;
       }
     } catch (_) {}
-
-    applyFreePromoUiState(localActive);
+    applyFreePromoUiState(state.freePromoActive);
   }
 
   async function saveFreePromoToCloud(isActive) {
     const nextBool = Boolean(isActive);
     applyFreePromoUiState(nextBool);
-
     const cfg = await ensureCloudConfigReady();
     if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
       return { ok: true, cloudSynced: false };
     }
-
     try {
       await supabaseRestRequest('app_settings?on_conflict=key', {
         method: 'POST',
@@ -463,11 +364,10 @@
           updated_at: new Date().toISOString()
         })
       });
-
       const verifyRows = await supabaseRestRequest('app_settings?key=eq.free_promo_active&select=value');
-      const confirmed = Array.isArray(verifyRows) && verifyRows.length > 0 &&
-        (['true', '1', 'yes', 'on'].includes(String(verifyRows[0].value ?? '').trim().toLowerCase())) === nextBool;
-
+      const confirmed = Array.isArray(verifyRows)
+        && verifyRows.length > 0
+        && (['true', '1', 'yes', 'on'].includes(String(verifyRows[0].value ?? '').trim().toLowerCase())) === nextBool;
       return { ok: true, cloudSynced: confirmed };
     } catch (err) {
       console.warn('Could not sync free promo to cloud:', err?.message);
@@ -478,7 +378,6 @@
   async function syncStoresFromCloud() {
     const cfg = await ensureCloudConfigReady();
     const mergedMap = { ...loadStoreRegistryMerged() };
-
     (state.listings || []).forEach(item => {
       if (item && item.store_name && item.store_password) {
         const norm = normalizeText(item.store_name);
@@ -492,7 +391,6 @@
         }
       }
     });
-
     if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
       try {
         const rows = await supabaseRestRequest('stores?select=*');
@@ -510,7 +408,6 @@
         }
       } catch (_) {}
     }
-
     return saveStoreRegistryMerged(mergedMap);
   }
 
@@ -539,17 +436,12 @@
   }
 
   async function updateStorePasswordEverywhere(entry, newPassword) {
-    const updatedEntry = {
-      ...entry,
-      password: String(newPassword)
-    };
+    const updatedEntry = { ...entry, password: String(newPassword) };
     await saveStoreToCloud(updatedEntry);
-
     const norm = normalizeText(entry.storeName);
     const matchingListings = (state.listings || []).filter(
       x => normalizeText(x.store_name) === norm
     );
-
     for (const ad of matchingListings) {
       ad.store_password = String(newPassword);
       try {
@@ -558,7 +450,6 @@
         }
       } catch (_) {}
     }
-
     if (state.verifiedStoreName === norm) {
       state.verifiedStorePassword = String(newPassword);
     }
@@ -569,17 +460,12 @@
 
   async function updateStoreRecoveryWordEverywhere(entry, newRecoveryWord) {
     const cleanWord = String(newRecoveryWord).trim();
-    const updatedEntry = {
-      ...entry,
-      recoveryWord: cleanWord
-    };
+    const updatedEntry = { ...entry, recoveryWord: cleanWord };
     await saveStoreToCloud(updatedEntry);
-
     const norm = normalizeText(entry.storeName);
     const matchingListings = (state.listings || []).filter(
       x => normalizeText(x.store_name) === norm
     );
-
     for (const ad of matchingListings) {
       ad.recovery_word = cleanWord;
       try {
@@ -588,7 +474,6 @@
         }
       } catch (_) {}
     }
-
     if ($('#storeRecoveryWord') && normalizeText($('#storeName')?.value) === norm) {
       $('#storeRecoveryWord').value = cleanWord;
     }
@@ -645,13 +530,13 @@
     loading: false,
     adminActive: false,
     adminFilterMode: 'all',
-    freePromoActive: localStorage.getItem(FREE_PROMO_KEY) === '1',
+    freePromoActive: false,
     verifiedStoreName: '',
     verifiedStorePassword: '',
     clientMode: '',
     onboardingCompleted: true,
-    savedIds: loadJsonStorage(SAVED_ADS_KEY, []),
-    reportedIds: loadJsonStorage(REPORTED_ADS_KEY, []),
+    savedIds: [],
+    reportedIds: [],
     revealedViewIds: [],
     previewBlobUrls: []
   };
@@ -1164,7 +1049,7 @@
       rejectReasons: {
         '1': 'Rasiidka xawilaadda lacagta waa maqan yahay ama ma cadda.',
         '2': 'Muddadii 5-ta daqiiqo ahayd ee bixinta khidmada way dhammaatay.',
-        '3': 'Sawirrada looga baahan yahay badeecadda ma dhammaystirna.',
+        '3': 'Sawirrada looga baahanayay badeecadda ma dhammaystirna.',
         '4': 'Nuxurka xayeysiisku wuxuu ka hor imaanayaa shuruudaha suuqa Iska Iibi.'
       },
       notifySellerApproveWa: 'Salaan! Xayeysiiskaagii Iska Iibi waa LA AQBALAY haddana wuu muuqdaa:',
@@ -1528,7 +1413,6 @@
         })
       ].join('');
       pillsContainer.innerHTML = pillsHtml;
-
       $$('[data-cat]', pillsContainer).forEach(button => {
         button.addEventListener('click', () => {
           state.category = button.dataset.cat === 'الكل' ? '' : button.dataset.cat;
@@ -1613,10 +1497,8 @@
     const resolvedCat = resolveCategoryValue(item.category);
     const defs = CATEGORY_SPEC_FIELDS[resolvedCat] || [];
     const labelMap = Object.fromEntries(defs.map(d => [d.key, t(d.labelKey)]));
-
     const entries = Object.entries(specs).filter(([, v]) => v !== null && v !== undefined && String(v).trim() !== '');
     if (!entries.length) return '';
-
     const sliced = maxItems > 0 ? entries.slice(0, maxItems) : entries;
     return `
       <div class="isk-specs-pills">
@@ -1671,7 +1553,6 @@
         padding: 8px !important;
         box-shadow: 0 18px 40px rgba(15, 23, 42, 0.28) !important;
       }
-      /* Clearer headings and soft muted input fields */
       h1, h2, h3, h4, .card-title, .modal-header h2, .modal-header h3, .custom-overlay-card h3 {
         color: var(--text-color, #0f172a);
         font-weight: 800;
@@ -1689,16 +1570,8 @@
         color: var(--text-color, #1e293b);
         margin-bottom: 6px;
       }
-      body.dark .form-group label {
-        color: #e2e8f0;
-      }
-      input[type="text"],
-      input[type="number"],
-      input[type="password"],
-      input[type="tel"],
-      input[type="search"],
-      select,
-      textarea {
+      body.dark .form-group label { color: #e2e8f0; }
+      input[type="text"], input[type="number"], input[type="password"], input[type="tel"], input[type="search"], select, textarea {
         background-color: #f1f5f9 !important;
         color: #0f172a !important;
         border: 1.5px solid #cbd5e1 !important;
@@ -1709,37 +1582,20 @@
         width: 100%;
         box-sizing: border-box;
       }
-      input::placeholder,
-      textarea::placeholder {
-        color: #64748b !important;
-        opacity: 0.9 !important;
-      }
-      input:focus,
-      select:focus,
-      textarea:focus {
+      input::placeholder, textarea::placeholder { color: #64748b !important; opacity: 0.9 !important; }
+      input:focus, select:focus, textarea:focus {
         background-color: #ffffff !important;
         border-color: var(--primary, #0f766e) !important;
         box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14) !important;
         outline: none !important;
       }
-      body.dark input[type="text"],
-      body.dark input[type="number"],
-      body.dark input[type="password"],
-      body.dark input[type="tel"],
-      body.dark input[type="search"],
-      body.dark select,
-      body.dark textarea {
+      body.dark input[type="text"], body.dark input[type="number"], body.dark input[type="password"], body.dark input[type="tel"], body.dark input[type="search"], body.dark select, body.dark textarea {
         background-color: rgba(30, 41, 59, 0.72) !important;
         color: #f1f5f9 !important;
         border-color: rgba(148, 163, 184, 0.35) !important;
       }
-      body.dark input::placeholder,
-      body.dark textarea::placeholder {
-        color: #94a3b8 !important;
-      }
-      body.dark input:focus,
-      body.dark select:focus,
-      body.dark textarea:focus {
+      body.dark input::placeholder, body.dark textarea::placeholder { color: #94a3b8 !important; }
+      body.dark input:focus, body.dark select:focus, body.dark textarea:focus {
         background-color: #1e293b !important;
         border-color: #2dd4bf !important;
         box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.18) !important;
@@ -1761,25 +1617,16 @@
         color: var(--primary, #0f766e);
         margin-bottom: 10px;
       }
-      body.dark .isk-dynamic-specs-title {
-        color: #2dd4bf;
-      }
+      body.dark .isk-dynamic-specs-title { color: #2dd4bf; }
       .isk-dynamic-specs-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 10px;
       }
       @media (max-width: 520px) {
-        .isk-dynamic-specs-grid {
-          grid-template-columns: 1fr;
-        }
+        .isk-dynamic-specs-grid { grid-template-columns: 1fr; }
       }
-      .isk-specs-pills {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 6px;
-        margin: 8px 0;
-      }
+      .isk-specs-pills { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
       .isk-spec-chip {
         font-size: 0.76rem;
         padding: 3px 9px;
@@ -1803,19 +1650,12 @@
         gap: 6px;
         transition: border-color 0.2s ease, transform 0.2s ease;
       }
-      body.dark .isk-login-choice-card {
-        background: rgba(30, 41, 59, 0.65);
-      }
+      body.dark .isk-login-choice-card { background: rgba(30, 41, 59, 0.65); }
       .isk-login-choice-card:hover {
         border-color: var(--primary, #0f766e);
         transform: translateY(-2px);
       }
-      .isk-tab-switch {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 12px;
-        flex-wrap: wrap;
-      }
+      .isk-tab-switch { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
       .isk-otp-box {
         margin-top: 10px;
         padding: 12px;
@@ -1838,9 +1678,7 @@
         margin-bottom: 16px;
         box-shadow: 0 4px 14px rgba(15, 23, 42, 0.04);
       }
-      body.dark .isk-form-section-card {
-        background: rgba(15, 23, 42, 0.55);
-      }
+      body.dark .isk-form-section-card { background: rgba(15, 23, 42, 0.55); }
       .isk-form-section-title {
         font-size: 1.04rem;
         font-weight: 800;
@@ -1853,9 +1691,7 @@
         align-items: center;
         justify-content: space-between;
       }
-      body.dark .isk-form-section-title {
-        color: #2dd4bf;
-      }
+      body.dark .isk-form-section-title { color: #2dd4bf; }
       .carton-4d-wrap {
         position: relative;
         width: 100%;
@@ -1868,9 +1704,7 @@
         touch-action: pan-y;
         user-select: none;
       }
-      body.dark .carton-4d-wrap {
-        background: rgba(15, 23, 42, 0.72);
-      }
+      body.dark .carton-4d-wrap { background: rgba(15, 23, 42, 0.72); }
       .carton-4d-cube {
         width: 100%;
         height: 100%;
@@ -1891,12 +1725,7 @@
         align-items: center;
         justify-content: center;
       }
-      .carton-4d-face img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        display: block;
-      }
+      .carton-4d-face img { width: 100%; height: 100%; object-fit: contain; display: block; }
       .carton-4d-controls {
         position: absolute;
         left: 8px;
@@ -1909,8 +1738,7 @@
         gap: 6px;
         pointer-events: none;
       }
-      .carton-4d-btn,
-      .carton-4d-dots { pointer-events: auto; }
+      .carton-4d-btn, .carton-4d-dots { pointer-events: auto; }
       .carton-4d-btn {
         background: rgba(15, 23, 42, 0.72);
         color: #fff;
@@ -1936,10 +1764,7 @@
         background: rgba(255, 255, 255, 0.45);
         cursor: pointer;
       }
-      .carton-4d-dot.active {
-        background: #fff;
-        transform: scale(1.25);
-      }
+      .carton-4d-dot.active { background: #fff; transform: scale(1.25); }
       .carton-4d-quarter {
         position: absolute;
         top: 8px;
@@ -1967,14 +1792,8 @@
         flex-direction: column;
         gap: 6px;
       }
-      body.dark .side-picker-box {
-        background: rgba(30, 41, 59, 0.65);
-      }
-      .side-picker-box label {
-        font-size: 0.82rem;
-        font-weight: 700;
-        margin: 0;
-      }
+      body.dark .side-picker-box { background: rgba(30, 41, 59, 0.65); }
+      .side-picker-box label { font-size: 0.82rem; font-weight: 700; margin: 0; }
       .side-thumb-wrap {
         position: relative;
         border-radius: 8px;
@@ -1985,11 +1804,7 @@
         align-items: center;
         justify-content: center;
       }
-      .side-thumb-wrap img {
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-      }
+      .side-thumb-wrap img { width: 100%; height: 100%; object-fit: contain; }
       .free-promo-banner {
         margin: 10px 0;
         padding: 12px 14px;
@@ -2011,11 +1826,7 @@
         flex-wrap: wrap;
         margin: 10px 0 18px;
       }
-      .quick-filter-pills {
-        display: flex;
-        gap: 6px;
-        flex-wrap: wrap;
-      }
+      .quick-filter-pills { display: flex; gap: 6px; flex-wrap: wrap; }
       .qf-pill {
         border: 1px solid var(--border, #cbd5e1);
         background: var(--card-bg, #fff);
@@ -2117,7 +1928,7 @@
       '>': '&gt;',
       '"': '&quot;',
       "'": '&#39;'
-    })[char]);
+    }[char]));
   }
 
   function safeUrl(value) {
@@ -2196,54 +2007,35 @@
   }
 
   function getListingViewVisitorId() {
-    try {
-      const existing = localStorage.getItem(LISTING_VIEW_VISITOR_KEY);
-      if (existing && existing.length >= 8 && existing.length <= 120) return existing;
-    } catch (_) {}
-
-    const generated = (window.crypto && typeof window.crypto.randomUUID === 'function')
+    if (sessionVisitorId) return sessionVisitorId;
+    sessionVisitorId = (window.crypto && typeof window.crypto.randomUUID === 'function')
       ? window.crypto.randomUUID()
       : `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
-
-    try {
-      localStorage.setItem(LISTING_VIEW_VISITOR_KEY, generated);
-    } catch (_) {}
-
-    return generated;
+    return sessionVisitorId;
   }
 
   async function incrementListingViewCount(item) {
     if (!item || item.id === undefined || item.id === null) return null;
-
     const id = String(item.id);
     if (listingViewRequests.has(id)) return await listingViewRequests.get(id);
-
     const request = (async () => {
       const cfg = await ensureCloudConfigReady();
       if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
         throw new Error('Supabase is not configured; listing view was not counted.');
       }
-
       const result = await supabaseRestRequest('rpc/increment_listing_view', {
         method: 'POST',
-        body: JSON.stringify({
-          listing_id: id,
-          visitor_id: getListingViewVisitorId()
-        })
+        body: JSON.stringify({ listing_id: id, visitor_id: getListingViewVisitorId() })
       });
-
       const count = Number(result);
       if (!Number.isFinite(count) || count < 0) {
         throw new Error('Supabase returned an invalid listing view count.');
       }
-
       item.views = count;
       const stateItem = state.listings.find(x => String(x.id) === id);
       if (stateItem && stateItem !== item) stateItem.views = count;
-
       return count;
     })();
-
     listingViewRequests.set(id, request);
     try {
       return await request;
@@ -2258,8 +2050,6 @@
     if (!state.revealedViewIds.includes(id)) {
       state.revealedViewIds.push(id);
     }
-
-    // Showing the counter must never create another view.
     const item = state.listings.find(x => String(x.id) === id);
     const count = item ? getListingViewsCount(item) : 0;
     const targetSpan = document.getElementById(`viewsCountText-${id}`);
@@ -2315,7 +2105,6 @@
     } else {
       state.savedIds.push(id);
     }
-    saveJsonStorage(SAVED_ADS_KEY, state.savedIds);
     renderListings();
   };
 
@@ -2324,7 +2113,6 @@
     if (!confirm(t('reportedConfirm'))) return;
     if (!state.reportedIds.includes(id)) {
       state.reportedIds.push(id);
-      saveJsonStorage(REPORTED_ADS_KEY, state.reportedIds);
     }
     alert(t('reportedDone'));
     if (state.adminActive) renderListings();
@@ -2348,19 +2136,16 @@
     closeAllListingMenus(menuId);
     const target = document.getElementById(menuId);
     if (!target) return;
-
     const isHiddenNow = target.classList.contains('hidden') || target.style.display === 'none';
     if (!isHiddenNow) {
       target.classList.add('hidden');
       target.style.display = 'none';
       return;
     }
-
     target.classList.remove('hidden');
     target.style.display = 'flex';
     target.style.flexDirection = 'column';
     target.style.gap = '4px';
-
     const btn = event?.currentTarget;
     if (btn && typeof btn.getBoundingClientRect === 'function') {
       const rect = btn.getBoundingClientRect();
@@ -2368,25 +2153,23 @@
       target.style.zIndex = '9999';
       target.style.bottom = 'auto';
       target.style.insetInlineEnd = 'auto';
-
       const menuWidth = Math.min(210, window.innerWidth - 16);
       target.style.width = `${menuWidth}px`;
       const menuHeight = target.offsetHeight || 220;
-
       let left = document.documentElement.dir === 'rtl' ? rect.left : rect.right - menuWidth;
       left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, left));
-
       let top = rect.top - menuHeight - 6;
       if (top < 8) {
         top = Math.min(window.innerHeight - menuHeight - 8, rect.bottom + 6);
       }
-
       target.style.left = `${Math.round(left)}px`;
       target.style.top = `${Math.round(top)}px`;
     }
   };
 
-  document.addEventListener('click', () => { closeAllListingMenus(''); });
+  document.addEventListener('click', () => {
+    closeAllListingMenus('');
+  });
 
   window.openStoreFront = function(encodedStore) {
     const storeName = decodeURIComponent(String(encodedStore || '')).trim();
@@ -2400,7 +2183,6 @@
     const list = images.length ? images : [getCfg().DEFAULT_IMG];
     const faces = Array.from({ length: 4 }, (_, idx) => safeUrl(list[idx % list.length]));
     const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
-
     return `
       <div class="carton-4d-wrap" id="${escapeHtml(containerId)}" data-carton-step="0">
         <span class="carton-4d-quarter" data-carton-label>1/4 • ${escapeHtml(names[0])}</span>
@@ -2426,7 +2208,6 @@
     $$('.carton-4d-wrap', root).forEach(wrap => {
       if (wrap.dataset.cartonBound === '1') return;
       wrap.dataset.cartonBound = '1';
-
       const cube = $('[data-carton-cube]', wrap);
       const faces = $$('.carton-4d-face', wrap);
       const label = $('[data-carton-label]', wrap);
@@ -2434,7 +2215,6 @@
       const prevBtn = $('[data-carton-prev]', wrap);
       const nextBtn = $('[data-carton-next]', wrap);
       const names = ANGLE_NAMES[state.language] || ANGLE_NAMES.en;
-
       let step = Number(wrap.dataset.cartonStep || 0);
 
       function layoutFaces() {
@@ -2456,23 +2236,10 @@
 
       layoutFaces();
       applyStep(step);
-
-      prevBtn?.addEventListener('click', ev => {
-        ev.stopPropagation();
-        layoutFaces();
-        applyStep(step - 1);
-      });
-      nextBtn?.addEventListener('click', ev => {
-        ev.stopPropagation();
-        layoutFaces();
-        applyStep(step + 1);
-      });
+      prevBtn?.addEventListener('click', ev => { ev.stopPropagation(); layoutFaces(); applyStep(step - 1); });
+      nextBtn?.addEventListener('click', ev => { ev.stopPropagation(); layoutFaces(); applyStep(step + 1); });
       dots.forEach((dot, idx) => {
-        dot.addEventListener('click', ev => {
-          ev.stopPropagation();
-          layoutFaces();
-          applyStep(idx);
-        });
+        dot.addEventListener('click', ev => { ev.stopPropagation(); layoutFaces(); applyStep(idx); });
       });
 
       let startX = null;
@@ -2495,7 +2262,6 @@
     const grid = $('#listingsGrid');
     const qfBar = $('#quickFilterBar');
     if (!stage || !grid) return;
-
     const hasSearchQuery = Boolean(normalizeText(state.search));
     if (hasSearchQuery) {
       grid.insertAdjacentElement('afterend', stage);
@@ -2508,7 +2274,6 @@
   function renderFloatingHeroShowcase(approvedItems) {
     const grid = $('#listingsGrid');
     if (!grid) return;
-
     let stage = $('#heroFloatStage');
     if (!stage) {
       stage = document.createElement('section');
@@ -2516,13 +2281,11 @@
       stage.className = 'hero-float-stage';
       grid.insertAdjacentElement('beforebegin', stage);
     }
-
     const featured = (approvedItems || []).slice(0, 4);
     if (!featured.length) {
       stage.classList.add('hidden');
       return;
     }
-
     stage.classList.remove('hidden');
     stage.innerHTML = `
       <div class="hero-float-header">
@@ -2583,19 +2346,16 @@
       bar.className = 'quick-filter-bar';
       grid.insertAdjacentElement('beforebegin', bar);
     }
-
     const pills = [
       { id: 'all', label: t('qfAll') },
       { id: 'negotiable', label: `🤝 ${t('qfNegotiable')}` },
       { id: 'video', label: `🎬 ${t('qfVideo')}` },
       { id: 'saved', label: `❤️ ${t('qfSaved')} (${state.savedIds.length})` }
     ];
-
     if (state.adminActive) {
       pills.push({ id: 'expired', label: `⏰ ${t('qfExpired')}` });
       pills.push({ id: 'reported', label: `🚩 ${t('qfReported')} (${state.reportedIds.length})` });
     }
-
     bar.innerHTML = `
       <div class="quick-filter-pills">
         ${pills.map(p => `
@@ -2609,14 +2369,12 @@
         ${state.storeFilter ? ` • 🏪 ${escapeHtml(state.storeFilter)} <button type="button" class="store-link-btn" onclick="exitStoreFilter()">(${escapeHtml(t('showAll'))})</button>` : ''}
       </div>
     `;
-
     $$('[data-qf]', bar).forEach(btn => {
       btn.addEventListener('click', () => {
         state.quickFilter = btn.dataset.qf || 'all';
         renderListings();
       });
     });
-
     positionHeroShowcaseRelativeToResults();
   }
 
@@ -2627,10 +2385,8 @@
     const paymentBox = $('#paymentNoticeText')?.closest('.payment-box') || $('#paymentNoticeText')?.parentElement;
     const durationInput = $('#listingDuration');
     const invoiceInput = $('#invoiceFile');
-
     if (durationInput) durationInput.required = false;
     if (invoiceInput) invoiceInput.required = false;
-
     if (planCard) {
       planCard.style.display = 'none';
       planCard.remove();
@@ -2676,7 +2432,6 @@
     const langSelect = $('#langSelect');
     const adminBtn = $('#adminToggleBtn');
     let loginBtn = $('#clientLoginHeaderBtn');
-
     if (!loginBtn) {
       loginBtn = document.createElement('button');
       loginBtn.type = 'button';
@@ -2686,7 +2441,6 @@
       loginBtn.addEventListener('click', () => {
         window.openSiteLoginModal();
       });
-
       if (adminBtn && adminBtn.parentElement) {
         adminBtn.insertAdjacentElement('beforebegin', loginBtn);
       } else if (langSelect && langSelect.parentElement) {
@@ -2695,10 +2449,7 @@
         document.body.prepend(loginBtn);
       }
     }
-
-    const activeStoreLabel = state.verifiedStoreName
-      ? ` (${state.verifiedStoreName})`
-      : '';
+    const activeStoreLabel = state.verifiedStoreName ? ` (${state.verifiedStoreName})` : '';
     loginBtn.textContent = `${t('loginBtn')}${activeStoreLabel}`;
   }
 
@@ -2731,7 +2482,6 @@
       editTxtPhone: 'phonePlaceholder',
       editTxtDesc: 'descriptionPlaceholder'
     };
-
     Object.entries(map).forEach(([id, key]) => {
       const el = document.getElementById(id);
       if (el) {
@@ -2744,7 +2494,6 @@
     const html = document.documentElement;
     html.lang = state.language;
     html.dir = state.language === 'ar' ? 'rtl' : 'ltr';
-
     const setText = (id, value) => {
       const el = document.getElementById(id);
       if (el) el.textContent = value;
@@ -2826,7 +2575,6 @@
   window.changeLanguage = function(language) {
     if (!LANG[language]) return;
     state.language = language;
-    try { localStorage.setItem('iskaiibi_language', language); } catch (_) {}
     translateStaticPage();
     renderListings();
     renderImagePreviews();
@@ -2835,12 +2583,9 @@
   async function loadAndDisplayListings(searchTerm = '', category = '') {
     const grid = $('#listingsGrid');
     if (!grid) return;
-
     state.search = searchTerm;
     if (category !== undefined) state.category = category;
-
     grid.innerHTML = `<div class="loading-message">${t('loading')}</div>`;
-
     try {
       if (state.adminActive && typeof db.getAllListingsAdmin === 'function') {
         state.listings = await db.getAllListingsAdmin();
@@ -2884,7 +2629,6 @@
     const isApproved = Boolean(item.is_approved);
     const isHidden = Boolean(item.is_hidden);
     const isSold = Boolean(item.is_sold);
-
     return `
       <div class="admin-control-bar" onclick="event.stopPropagation()">
         ${!isApproved ? `
@@ -2936,14 +2680,11 @@
   function renderListings() {
     const grid = $('#listingsGrid');
     if (!grid) return;
-
     renderFreePromoBanner();
-
     const approvedOnly = state.listings.filter(item => item.is_approved !== false && !item.is_hidden);
     renderFloatingHeroShowcase(state.adminActive ? state.listings : approvedOnly);
 
     let items = [...state.listings];
-
     if (!state.adminActive) {
       items = items.filter(item => item.is_approved !== false && !item.is_hidden);
     } else if (state.adminFilterMode === 'pending') {
@@ -3012,12 +2753,12 @@
         <div class="empty-state">
           <p>${state.listings.length ? t('noResults') : t('empty')}</p>
           <button class="btn-primary" onclick="openAddModal()">${t('add')}</button>
-        </div>`;
+        </div>
+      `;
       return;
     }
 
     const storeRegistry = loadStoreRegistryMerged();
-
     grid.innerHTML = items.map((item, idx) => {
       const images = getImages(item);
       const title = escapeHtml(item.title || '');
@@ -3093,7 +2834,8 @@
               </div>
             </div>
           </div>
-        </article>`;
+        </article>
+      `;
     }).join('');
 
     bindCarton4D(grid);
@@ -3118,11 +2860,9 @@
     const id = decodeURIComponent(String(encodedId));
     const item = state.listings.find(x => String(x.id) === id);
     if (!item) return;
-
     const choice = prompt(t('rejectReasonPrompt'), '1');
     if (choice === null) return;
     const reasonText = t('rejectReasons')[String(choice).trim()] || String(choice).trim();
-
     try {
       await db.updateListing(id, { is_approved: false, is_hidden: true, status: 'rejected' });
       await loadAndDisplayListings(state.search, state.category);
@@ -3140,10 +2880,7 @@
     const item = state.listings.find(x => String(x.id) === id);
     const nextHidden = !Boolean(item?.is_hidden);
     try {
-      await db.updateListing(id, {
-        is_hidden: nextHidden,
-        status: nextHidden ? 'hidden' : (item?.is_sold ? 'sold' : 'approved')
-      });
+      await db.updateListing(id, { is_hidden: nextHidden, status: nextHidden ? 'hidden' : (item?.is_sold ? 'sold' : 'approved') });
       await loadAndDisplayListings(state.search, state.category);
     } catch (err) {
       alert(`${t('error')} (${err?.message || ''})`);
@@ -3155,10 +2892,7 @@
     const item = state.listings.find(x => String(x.id) === id);
     const nextSold = !Boolean(item?.is_sold);
     try {
-      await db.updateListing(id, {
-        is_sold: nextSold,
-        status: nextSold ? 'sold' : 'approved'
-      });
+      await db.updateListing(id, { is_sold: nextSold, status: nextSold ? 'sold' : 'approved' });
       await loadAndDisplayListings(state.search, state.category);
     } catch (err) {
       alert(`${t('error')} (${err?.message || ''})`);
@@ -3204,10 +2938,10 @@
         if (result && result.cloudSynced === false && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           alert(
             state.language === 'ar'
-              ? 'تم التفعيل على جهازك، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase (تحقق من وجود الجدول وسياسات RLS للقراءة والكتابة).'
+              ? 'تم التفعيل في الجلسة الحالية، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase (تحقق من وجود الجدول وسياسات RLS للقراءة والكتابة).'
               : state.language === 'so'
-                ? 'Waa lagu shaqeysiiyay qalabkaaga, balse lama xaqiijin isku-xirka app_settings ee Supabase.'
-                : 'Free mode updated locally, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
+              ? 'Waa lagu shaqeysiiyay kulankaaga hadda, balse lama xaqiijin isku-xirka app_settings ee Supabase.'
+              : 'Free mode updated in current session, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
           );
         }
       });
@@ -3266,7 +3000,6 @@
       ev.preventDefault();
       const password = pinInput?.value || '';
       if (!password) return;
-
       try {
         const res = await fetch('/api/verify-admin', {
           method: 'POST',
@@ -3278,11 +3011,9 @@
           alert(t('adminInvalid'));
           return;
         }
-
         state.adminActive = true;
         window.closeAdminPinModal();
         if (pinInput) pinInput.value = '';
-
         const banner = $('#adminBanner');
         if (banner) {
           banner.classList.remove('hidden');
@@ -3332,20 +3063,19 @@
   window.openListingDetails = async function(encodedId) {
     const id = decodeURIComponent(String(encodedId));
     let item = state.listings.find(x => String(x.id) === id);
-
     if (!item && typeof db?.getListingById === 'function') {
-      try { item = await db.getListingById(id); } catch (_) {}
+      try {
+        item = await db.getListingById(id);
+      } catch (_) {}
     }
     if (!item) {
       alert(t('noResults'));
       return;
     }
-
     updateUrlParam('id', String(item.id));
     if (!state.revealedViewIds.includes(String(item.id))) {
       state.revealedViewIds.push(String(item.id));
     }
-
     const modal = $('#detailModal');
     const body = $('#modalBody');
     if (!modal || !body) return;
@@ -3405,13 +3135,11 @@
         <button type="button" class="btn-secondary" onclick="reportListing('${encodeURIComponent(String(item.id))}')">
           🚩 ${escapeHtml(t('reportAd'))}
         </button>
-        <a class="btn-whatsapp btn-block"
-           href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}"
-           target="_blank" rel="noopener noreferrer">
+        <a class="btn-whatsapp btn-block" href="${whatsappUrl(item.phone || item.whatsapp, item.title || '')}" target="_blank" rel="noopener noreferrer">
           ${t('contact')}
         </a>
-      </div>`;
-
+      </div>
+    `;
     bindCarton4D(body);
     modal.classList.remove('hidden');
     modal.style.display = 'flex';
@@ -3423,19 +3151,19 @@
     const id = decodeURIComponent(String(encodedId));
     let item = state.listings.find(x => String(x.id) === id);
     if (!item && typeof db?.getListingById === 'function') {
-      try { item = await db.getListingById(id); } catch (_) {}
+      try {
+        item = await db.getListingById(id);
+      } catch (_) {}
     }
     if (!item) return;
 
     const enteredPin = prompt(t('enterEditPin'));
     if (enteredPin === null) return;
-
     const cleanPin = String(enteredPin).trim();
     if (!/^\d{4}$/.test(cleanPin)) {
       alert(t('pinInvalid'));
       return;
     }
-
     const storedPin = String(item.pin_code || item.pin || '').trim();
     if (!storedPin || cleanPin !== storedPin) {
       alert(t('wrongEditPin'));
@@ -3482,7 +3210,7 @@
           </div>
           <div class="form-group">
             <label>${escapeHtml(t('currency'))}</label>
-            <input type="text" id="editTxtCurrency" value="${escapeHtml(item.currency || 'USD')}">
+            <input type="text" id="editTxtCurrency" value="${item.currency || 'USD'}">
           </div>
           <div class="form-group">
             <label>
@@ -3505,10 +3233,12 @@
         </form>
       </div>
     `;
-
     editModal.style.display = 'flex';
     syncInputPlaceholdersByLanguage();
-    $('#closePinEditBtn', editModal)?.addEventListener('click', () => { editModal.style.display = 'none'; });
+
+    $('#closePinEditBtn', editModal)?.addEventListener('click', () => {
+      editModal.style.display = 'none';
+    });
 
     $('#pinTextEditForm', editModal)?.addEventListener('submit', async ev => {
       ev.preventDefault();
@@ -3524,7 +3254,6 @@
         phone: $('#editTxtPhone', editModal).value.trim(),
         description: $('#editTxtDesc', editModal).value.trim()
       };
-
       try {
         await db.updateListing(id, textOnlyPayload);
         editModal.style.display = 'none';
@@ -3539,32 +3268,27 @@
   function initSearchAndFilters() {
     const search = $('#searchInput');
     const sort = $('#sortFilter');
-
     const triggerSearch = event => {
       state.search = event?.target?.value ?? (search ? search.value : '');
       renderListings();
     };
-
     if (search) {
       search.addEventListener('input', triggerSearch);
       search.addEventListener('keyup', triggerSearch);
       search.addEventListener('search', triggerSearch);
     }
-
     if (sort) {
       sort.addEventListener('change', event => {
         state.sort = event.target.value || 'newest';
         renderListings();
       });
     }
-
     syncCategorySelectAndPills();
   }
 
   function organizeAddFormIntoCards() {
     const form = $('#addListingForm');
     if (!form) return;
-
     $('#storeRecoveryGroup', form)?.remove();
     $('#iskSecPlanCard', form)?.remove();
 
@@ -3595,8 +3319,8 @@
     const pinGroup = getGroup('pinCode');
     const imgGroup = getGroup('imageFile');
     const submitBtn = $('#submitBtn');
-
     if (!storeGroup || !titleGroup) return;
+
     form.dataset.cardsOrganized = '1';
 
     const makeCard = (id, titleKey) => {
@@ -3635,7 +3359,6 @@
   function ensureAddFormExtraFields() {
     const form = $('#addListingForm');
     if (!form) return;
-
     organizeAddFormIntoCards();
     syncCategorySelectAndPills();
     renderDynamicCategoryFields($('#category')?.value || 'عقارات');
@@ -3664,7 +3387,6 @@
           <small id="hintStoreZone" style="display:block; color:var(--text-muted); font-size:0.78rem; margin-top:4px;">
             ${escapeHtml(t('storeZoneHint'))}
           </small>
-
           <div id="storeRecoveryWordGroup" style="margin-top:10px;">
             <label for="storeRecoveryWord" id="lblRecoveryWord">🛡️ ${escapeHtml(t('recoveryWord'))} *</label>
             <input type="text" id="storeRecoveryWord" placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
@@ -3720,7 +3442,6 @@
         </div>
       `;
       imageAnchor.insertAdjacentElement('beforebegin', modeBox);
-
       $$('[data-img-mode]', modeBox).forEach(btn => {
         btn.addEventListener('click', () => {
           state.imageUploadMode = btn.dataset.imgMode === 'single' ? 'single' : 'four';
@@ -3769,15 +3490,15 @@
     const videoPreview = $('#videoPreview');
     if (!videoInput || videoInput.dataset.videoBound === '1') return;
     videoInput.dataset.videoBound = '1';
-
     videoInput.addEventListener('change', () => {
       const file = videoInput.files?.[0];
       if (state.videoPreviewUrl) {
-        try { URL.revokeObjectURL(state.videoPreviewUrl); } catch (_) {}
+        try {
+          URL.revokeObjectURL(state.videoPreviewUrl);
+        } catch (_) {}
         state.videoPreviewUrl = '';
       }
       state.selectedVideo = null;
-
       if (!file) {
         if (videoPreview) {
           videoPreview.innerHTML = '';
@@ -3785,18 +3506,15 @@
         }
         return;
       }
-
       if (!file.type.startsWith('video/')) {
         alert(t('invalidVideo'));
         videoInput.value = '';
         return;
       }
-
       const tempUrl = URL.createObjectURL(file);
       const probe = document.createElement('video');
       probe.preload = 'metadata';
       probe.src = tempUrl;
-
       probe.onloadedmetadata = () => {
         if (probe.duration > 50.5) {
           URL.revokeObjectURL(tempUrl);
@@ -3818,7 +3536,6 @@
           `;
         }
       };
-
       probe.onerror = () => {
         URL.revokeObjectURL(tempUrl);
         videoInput.value = '';
@@ -3830,7 +3547,6 @@
   function renderFourSidesInputs() {
     const mainInput = $('#imageFile');
     if (!mainInput) return;
-
     mainInput.classList.add('hidden');
     mainInput.required = false;
 
@@ -3856,7 +3572,6 @@
       grid.style.display = 'none';
       singleBox.classList.remove('hidden');
       singleBox.style.display = 'flex';
-
       singleBox.innerHTML = `
         <label for="singleImageInput">${escapeHtml(t('singleImageLabel'))} *</label>
         <input type="file" id="singleImageInput" accept="image/*">
@@ -3869,7 +3584,6 @@
           </button>
         ` : ''}
       `;
-
       $('#singleImageInput', singleBox)?.addEventListener('change', ev => {
         const file = ev.target.files?.[0];
         if (!file) return;
@@ -3879,7 +3593,9 @@
           return;
         }
         if (state.singleImagePreviewUrl) {
-          try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
+          try {
+            URL.revokeObjectURL(state.singleImagePreviewUrl);
+          } catch (_) {}
         }
         state.singleImageFile = file;
         state.singleImagePreviewUrl = URL.createObjectURL(file);
@@ -3887,10 +3603,11 @@
         renderFourSidesInputs();
         renderImagePreviews();
       });
-
       $('#clearSingleImageBtn', singleBox)?.addEventListener('click', () => {
         if (state.singleImagePreviewUrl) {
-          try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
+          try {
+            URL.revokeObjectURL(state.singleImagePreviewUrl);
+          } catch (_) {}
         }
         state.singleImageFile = null;
         state.singleImagePreviewUrl = '';
@@ -3907,7 +3624,6 @@
     grid.style.display = 'grid';
 
     const sideLabels = [t('side1'), t('side2'), t('side3'), t('side4')];
-
     grid.innerHTML = sideLabels.map((label, idx) => {
       const previewUrl = state.anglePreviewUrls[idx];
       return `
@@ -3931,17 +3647,16 @@
         const idx = Number(input.dataset.sideIdx);
         const file = input.files?.[0];
         if (!file) return;
-
         if (!file.type.startsWith('image/')) {
           alert(t('invalidImage'));
           input.value = '';
           return;
         }
-
         if (state.anglePreviewUrls[idx]) {
-          try { URL.revokeObjectURL(state.anglePreviewUrls[idx]); } catch (_) {}
+          try {
+            URL.revokeObjectURL(state.anglePreviewUrls[idx]);
+          } catch (_) {}
         }
-
         state.angleFiles[idx] = file;
         state.anglePreviewUrls[idx] = URL.createObjectURL(file);
         state.selectedImages = state.angleFiles.filter(Boolean);
@@ -3954,7 +3669,9 @@
       btn.addEventListener('click', () => {
         const idx = Number(btn.dataset.clearSide);
         if (state.anglePreviewUrls[idx]) {
-          try { URL.revokeObjectURL(state.anglePreviewUrls[idx]); } catch (_) {}
+          try {
+            URL.revokeObjectURL(state.anglePreviewUrls[idx]);
+          } catch (_) {}
         }
         state.angleFiles[idx] = null;
         state.anglePreviewUrls[idx] = '';
@@ -3967,22 +3684,27 @@
 
   function revokePreviewUrls() {
     state.previewBlobUrls.forEach(url => {
-      try { URL.revokeObjectURL(url); } catch (_) {}
+      try {
+        URL.revokeObjectURL(url);
+      } catch (_) {}
     });
     state.previewBlobUrls = [];
   }
 
-  function initMultipleImagePicker() { renderFourSidesInputs(); }
+  function initMultipleImagePicker() {
+    renderFourSidesInputs();
+  }
 
   function initInvoicePicker() {
     const invoiceInput = $('#invoiceFile');
     const invoicePreview = $('#invoicePreview');
     if (!invoiceInput) return;
-
     invoiceInput.addEventListener('change', () => {
       const file = invoiceInput.files?.[0];
       if (state.invoicePreviewUrl) {
-        try { URL.revokeObjectURL(state.invoicePreviewUrl); } catch (_) {}
+        try {
+          URL.revokeObjectURL(state.invoicePreviewUrl);
+        } catch (_) {}
         state.invoicePreviewUrl = '';
       }
       if (!file) {
@@ -4016,9 +3738,7 @@
   function renderImagePreviews() {
     const preview = $('#imagePreview');
     if (!preview) return;
-
     revokePreviewUrls();
-
     if (state.imageUploadMode === 'single') {
       if (!state.singleImageFile) {
         preview.innerHTML = '';
@@ -4036,38 +3756,32 @@
       `;
       return;
     }
-
     const activeFiles = state.angleFiles.filter(Boolean);
     if (!activeFiles.length) {
       preview.innerHTML = '';
       preview.classList.add('hidden');
       return;
     }
-
     const blobUrls = activeFiles.map(file => {
       const url = URL.createObjectURL(file);
       state.previewBlobUrls.push(url);
       return url;
     });
-
     preview.classList.remove('hidden');
     preview.innerHTML = `
       <p class="preview-heading">${t('selected')} (${activeFiles.length}/4)</p>
       ${buildCarton4DHtml(blobUrls, t('image'), 'uploadCartonPreview')}
     `;
-
     bindCarton4D(preview);
   }
 
   function showPostUploadNotice() {
     const modal = $('#postUploadModal');
     const body = $('#postUploadBody');
-
     if (!modal || !body) {
       alert(`${t('postUploadTitle')}\n${t('postUploadWelcome')}`);
       return;
     }
-
     body.innerHTML = `
       <div class="post-upload-card">
         <h3>✅ ${escapeHtml(t('postUploadTitle'))}</h3>
@@ -4096,33 +3810,20 @@
     if (!String(storePass || '').trim()) {
       return { ok: false, reason: t('storeReservedError') };
     }
-
     const registry = await syncStoresFromCloud();
     let existingByName = findStoreByName(storeName, registry);
     const existingByPhone = findStoreByPhone(phoneVal, registry);
 
     if (existingByPhone && normalizeText(existingByPhone.storeName) !== normalizedStore) {
-      return {
-        ok: false,
-        reason: t('phoneAlreadyReservedError'),
-        showRecoveryOption: true
-      };
+      return { ok: false, reason: t('phoneAlreadyReservedError'), showRecoveryOption: true };
     }
 
     if (existingByName) {
       if (existingByName.phone && phoneVal && !phonesMatch(existingByName.phone, phoneVal)) {
-        return {
-          ok: false,
-          reason: t('phoneAlreadyReservedError'),
-          showRecoveryOption: true
-        };
+        return { ok: false, reason: t('phoneAlreadyReservedError'), showRecoveryOption: true };
       }
       if (existingByName.password && String(storePass) !== String(existingByName.password)) {
-        return {
-          ok: false,
-          reason: t('storeAlreadyReservedError'),
-          showRecoveryOption: true
-        };
+        return { ok: false, reason: t('storeAlreadyReservedError'), showRecoveryOption: true };
       }
       const nextEntry = {
         storeName: existingByName.storeName || storeName,
@@ -4140,7 +3841,6 @@
     if (!recWord) {
       return { ok: false, reason: t('recoveryWordRequired'), focusRecovery: true };
     }
-
     const newEntry = {
       storeName: storeName,
       password: String(storePass),
@@ -4169,7 +3869,6 @@
       return;
     }
     await syncStoresFromCloud();
-
     let modal = $('#adminStoreAssistModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -4179,7 +3878,6 @@
     }
 
     let foundEntry = null;
-
     const renderAssist = () => {
       modal.innerHTML = `
         <div class="custom-overlay-card">
@@ -4190,7 +3888,6 @@
           <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
             ${escapeHtml(t('adminAssistSub'))}
           </p>
-
           <div class="form-group">
             <label>${escapeHtml(t('phone'))} / ${escapeHtml(t('store'))}</label>
             <input type="text" id="adminAssistQueryInput" value="${escapeHtml(prefillQuery || (foundEntry ? foundEntry.phone : ''))}" placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
@@ -4198,9 +3895,7 @@
           <button type="button" class="btn-primary btn-block" id="btnAdminLookupStore">
             ${escapeHtml(t('adminLookupBtn'))}
           </button>
-
           <div id="adminAssistStatusBox" style="margin-top:10px; font-weight:700;"></div>
-
           ${foundEntry ? `
             <div class="isk-admin-assist-box">
               <div><strong>${escapeHtml(t('adminFoundAccountPrefix'))}</strong></div>
@@ -4208,7 +3903,6 @@
               <div>📞 <span dir="ltr">${escapeHtml(foundEntry.phone || '—')}</span></div>
               <div>🛡️ ${escapeHtml(t('recoveryWord'))}: <strong>${escapeHtml(foundEntry.recoveryWord || '—')}</strong></div>
               <div>🔑 ${escapeHtml(t('storePass'))}: <span dir="ltr"><strong>${escapeHtml(foundEntry.password || '—')}</strong></span></div>
-
               <div class="form-group" style="margin-top:12px;">
                 <label>${escapeHtml(t('adminResetPassLabel'))}</label>
                 <input type="text" id="adminResetPassInput" placeholder="${escapeHtml(t('adminResetPassPlaceholder'))}">
@@ -4220,7 +3914,6 @@
           ` : ''}
         </div>
       `;
-
       modal.style.display = 'flex';
       syncInputPlaceholdersByLanguage();
 
@@ -4232,11 +3925,9 @@
         const q = ($('#adminAssistQueryInput', modal)?.value || '').trim();
         const statusBox = $('#adminAssistStatusBox', modal);
         const reg = await syncStoresFromCloud();
-
         const byPhone = findStoreByPhone(q, reg);
         const byName = findStoreByName(q, reg);
         foundEntry = byPhone || byName || null;
-
         if (!foundEntry) {
           if (statusBox) {
             statusBox.style.color = '#dc2626';
@@ -4279,9 +3970,7 @@
       document.body.appendChild(modal);
     }
 
-    let activeTab = initialMode === 'change'
-      ? 'change'
-      : (initialMode === 'recoveryWord' ? 'recoveryWord' : 'recover');
+    let activeTab = initialMode === 'change' ? 'change' : (initialMode === 'recoveryWord' ? 'recoveryWord' : 'recover');
     let generatedOtp = '';
     let verifiedAccountForChange = null;
     let verifiedAccountForRecWord = null;
@@ -4305,7 +3994,6 @@
           <p style="font-size:0.85rem; color:var(--text-muted);">
             ${escapeHtml(getHeaderSub())}
           </p>
-
           <div class="isk-tab-switch">
             <button type="button" class="qf-pill ${activeTab === 'recover' ? 'active' : ''}" id="tabRecoverMode">
               ${escapeHtml(t('recoverTabBtn'))}
@@ -4317,13 +4005,11 @@
               ${escapeHtml(t('changeRecWordTabBtn'))}
             </button>
           </div>
-
           <form id="storeRecoveryForm">
             <div class="form-group">
               <label>${escapeHtml(t('phone'))} *</label>
               <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
             </div>
-
             ${activeTab === 'recoveryWord' ? `
               <div class="form-group">
                 <label>${escapeHtml(t('storePass'))} / ${escapeHtml(t('recoveryWord'))}</label>
@@ -4335,9 +4021,7 @@
                 <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
               </div>
             `}
-
             <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
-
             ${activeTab === 'recover' ? `
               <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
                 <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
@@ -4350,7 +4034,6 @@
                 </button>
                 <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
               </div>
-
               <div id="otpVerificationStepBox" class="isk-otp-box hidden">
                 <div id="otpSentBanner" style="font-size:0.84rem; font-weight:700; color:#059669; margin-bottom:8px;"></div>
                 <div class="form-group">
@@ -4372,7 +4055,6 @@
                 </button>
                 <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
               </div>
-
               <div class="isk-otp-box" style="margin-top:12px;">
                 <div class="form-group">
                   <label>${escapeHtml(t('newRecWordLabel'))} *</label>
@@ -4384,7 +4066,6 @@
               </div>
             `}
           </form>
-
           <div class="isk-admin-assist-box">
             <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
               ${escapeHtml(t('adminAssistHint'))}
@@ -4395,7 +4076,6 @@
           </div>
         </div>
       `;
-
       modal.style.display = 'flex';
       syncInputPlaceholdersByLanguage();
 
@@ -4454,7 +4134,6 @@
         const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
         const resultBox = $('#recoverResultBox', modal);
         const registry = await syncStoresFromCloud();
-
         const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
         if (!matchedEntry) {
           if (resultBox) {
@@ -4463,7 +4142,6 @@
           }
           return;
         }
-
         if (resultBox) {
           resultBox.style.color = '#059669';
           resultBox.innerHTML = `
@@ -4473,7 +4151,6 @@
             </div>
           `;
         }
-
         if ($('#storeName')) $('#storeName').value = matchedEntry.storeName || '';
         if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
       });
@@ -4483,19 +4160,15 @@
         const secretOrWordRaw = ($('#recoverWordInput', modal)?.value || '').trim();
         const wordNorm = normalizeText(secretOrWordRaw);
         const registry = await syncStoresFromCloud();
-
         const byPhone = findStoreByPhone(rawPhone, registry);
         if (!byPhone) return null;
-
         const phoneDigits = normalizePhoneDigits(rawPhone);
         const storePhoneDigits = normalizePhoneDigits(byPhone.phone);
         if (!storePhoneDigits || !phonesMatch(storePhoneDigits, phoneDigits)) {
           return null;
         }
-
         const matchesPass = Boolean(byPhone.password && secretOrWordRaw && String(byPhone.password) === secretOrWordRaw);
         const matchesRec = Boolean(byPhone.recoveryWord && wordNorm && normalizeText(byPhone.recoveryWord) === wordNorm);
-
         if (!matchesPass && !matchesRec) {
           return null;
         }
@@ -4528,7 +4201,6 @@
       $('#btnApplyNewRecWord', modal)?.addEventListener('click', async () => {
         const newWord = ($('#newRecWordInput', modal)?.value || '').trim();
         const resultBox = $('#recoverResultBox', modal);
-
         const matched = verifiedAccountForRecWord || (await resolveStoreForRecWord());
         if (!matched) {
           if (resultBox) {
@@ -4537,7 +4209,6 @@
           }
           return;
         }
-
         if (newWord.length < 2) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
@@ -4545,7 +4216,6 @@
           }
           return;
         }
-
         await updateStoreRecoveryWordEverywhere(matched, newWord);
         verifiedAccountForRecWord = { ...matched, recoveryWord: newWord };
         alert(t('recWordChangedSuccess'));
@@ -4560,7 +4230,6 @@
         const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
         const resultBox = $('#recoverResultBox', modal);
         const registry = await syncStoresFromCloud();
-
         const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
         if (!matchedEntry) {
           verifiedAccountForChange = null;
@@ -4572,7 +4241,6 @@
           }
           return;
         }
-
         const ownerPhoneDigits = normalizePhoneDigits(matchedEntry.phone);
         if (!ownerPhoneDigits || !phonesMatch(ownerPhoneDigits, phoneInput)) {
           verifiedAccountForChange = null;
@@ -4584,10 +4252,8 @@
           }
           return;
         }
-
         verifiedAccountForChange = matchedEntry;
         generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-
         const otpBox = $('#otpVerificationStepBox', modal);
         const otpBanner = $('#otpSentBanner', modal);
         if (otpBox) otpBox.classList.remove('hidden');
@@ -4597,7 +4263,6 @@
           `;
         }
         if (resultBox) resultBox.textContent = '';
-
         const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
         try {
           window.open(`https://wa.me/${ownerPhoneDigits}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');
@@ -4608,7 +4273,6 @@
         const enteredOtp = ($('#otpCodeInput', modal)?.value || '').trim();
         const newPass = ($('#newStorePassInput', modal)?.value || '').trim();
         const resultBox = $('#recoverResultBox', modal);
-
         if (!generatedOtp || enteredOtp !== generatedOtp) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
@@ -4616,7 +4280,6 @@
           }
           return;
         }
-
         if (newPass.length < 4) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
@@ -4624,9 +4287,7 @@
           }
           return;
         }
-
         if (!verifiedAccountForChange) return;
-
         await updateStorePasswordEverywhere(verifiedAccountForChange, newPass);
         alert(t('passwordChangedSuccess'));
         ensureHeaderLoginButton();
@@ -4655,7 +4316,6 @@
         <p style="font-size:0.86rem; color:var(--text-muted); margin-top:6px;">
           ${escapeHtml(t('loginModalSub'))}
         </p>
-
         <div id="siteLoginActionArea" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
           <div class="isk-login-choice-card">
             <strong>${escapeHtml(t('existingClientBtn'))}</strong>
@@ -4664,7 +4324,6 @@
               ${escapeHtml(t('existingClientBtn'))}
             </button>
           </div>
-
           <div class="isk-login-choice-card">
             <strong>${escapeHtml(t('newClientBtn'))}</strong>
             <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('newClientSub'))}</span>
@@ -4675,21 +4334,19 @@
         </div>
       </div>
     `;
-
     modal.style.display = 'flex';
 
     $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
       modal.style.display = 'none';
     });
+
     $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
       state.clientMode = 'new';
       state.verifiedStoreName = '';
       state.verifiedStorePassword = '';
       ensureHeaderLoginButton();
       modal.style.display = 'none';
-
       window.openAddModal();
-
       if ($('#storeName')) {
         $('#storeName').value = '';
         $('#storeName').focus();
@@ -4729,7 +4386,6 @@
           </button>
         </div>
       `;
-
       syncInputPlaceholdersByLanguage();
 
       $('#btnLoginRecoverPass', area)?.addEventListener('click', () => {
@@ -4753,20 +4409,16 @@
         const norm = normalizeText(sName);
         await syncStoresFromCloud();
         const reg = findStoreByName(sName);
-
         if (!reg || String(reg.password) !== String(sPass)) {
           alert(t('storeReservedError'));
           return;
         }
-
         state.clientMode = 'existing';
         state.verifiedStoreName = norm;
         state.verifiedStorePassword = String(sPass);
-
         if ($('#storeName')) $('#storeName').value = reg.storeName || sName;
         if ($('#storeReservationPass')) $('#storeReservationPass').value = String(sPass);
         if ($('#phone') && reg.phone && !$('#phone').value) $('#phone').value = reg.phone;
-
         ensureHeaderLoginButton();
         modal.style.display = 'none';
         alert(`${t('existingClientSuccess')} (${reg.storeName || sName})`);
@@ -4858,9 +4510,9 @@
       const storeAdsCount = state.listings.filter(
         x => normalizeText(x.store_name) === normalizeText(storeNameVal)
       ).length;
-
       const priceValue = val('price');
       const categorySpecs = collectDynamicCategorySpecs();
+
       const listingData = {
         title: val('title'),
         store_name: storeNameVal,
@@ -4886,10 +4538,10 @@
       };
 
       await db.createListing(listingData);
-
       if (form) form.reset();
       syncCategorySelectAndPills();
       renderDynamicCategoryFields($('#category')?.value || 'عقارات');
+
       if (state.singleImagePreviewUrl) {
         try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
         state.singleImagePreviewUrl = '';
@@ -4904,6 +4556,7 @@
       state.anglePreviewUrls = ['', '', '', ''];
       state.selectedImages = [];
       state.selectedInvoice = null;
+
       if (state.invoicePreviewUrl) {
         try { URL.revokeObjectURL(state.invoicePreviewUrl); } catch (_) {}
         state.invoicePreviewUrl = '';
@@ -4913,6 +4566,7 @@
         state.videoPreviewUrl = '';
       }
       state.selectedVideo = null;
+
       $('#invoicePreview')?.classList.add('hidden');
       $('#videoPreview')?.classList.add('hidden');
       renderFourSidesInputs();
@@ -4920,14 +4574,14 @@
       updateFeePreview();
       syncInputPlaceholdersByLanguage();
       closeAddModal();
-
       showPostUploadNotice();
 
       if (document.body.dataset.page === 'add-listing') {
-        setTimeout(() => { location.href = 'index.html'; }, 3500);
+        setTimeout(() => {
+          location.href = 'index.html';
+        }, 3500);
         return;
       }
-
       await loadAndDisplayListings(state.search, state.category);
     } catch (error) {
       console.error('Listing submission failed:', error);
@@ -4957,7 +4611,6 @@
       updateFeePreview();
       syncFreePromoFormState();
       syncInputPlaceholdersByLanguage();
-
       if (state.verifiedStoreName) {
         const reg = loadStoreRegistryMerged()[state.verifiedStoreName];
         if (reg && $('#storeName') && !$('#storeName').value) {
@@ -5001,19 +4654,12 @@
 
   function initTheme() {
     const toggle = $('#themeToggle');
-    try {
-      if (localStorage.getItem('iskaiibi_theme') === 'dark') {
-        document.body.classList.add('dark');
-      }
-    } catch (_) {}
-
     if (toggle) {
       toggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
       toggle.addEventListener('click', () => {
         document.body.classList.toggle('dark');
         const dark = document.body.classList.contains('dark');
         toggle.textContent = dark ? '☀️' : '🌙';
-        try { localStorage.setItem('iskaiibi_theme', dark ? 'dark' : 'light'); } catch (_) {}
       });
     }
   }
@@ -5042,14 +4688,7 @@
   document.addEventListener('DOMContentLoaded', async () => {
     injectCartonStyles();
     loadStoreRegistryMerged();
-
-    try {
-      const saved = localStorage.getItem('iskaiibi_language');
-      state.language = (saved && LANG[saved]) ? saved : 'en';
-    } catch (_) {
-      state.language = 'en';
-    }
-
+    state.language = 'en';
     initTheme();
     initSearchAndFilters();
     initAdminLock();
@@ -5065,11 +4704,9 @@
 
     translateStaticPage();
     syncStoreBanner();
-
     if ($('#listingsGrid')) {
       await loadAndDisplayListings();
     }
-
     await Promise.all([
       syncFreePromoFromCloud(),
       syncStoresFromCloud()

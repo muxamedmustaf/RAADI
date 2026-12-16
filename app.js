@@ -17,6 +17,13 @@
   const listingViewRequests = new Map();
   let sessionStoreCache = Object.create(null);
   let sessionVisitorId = '';
+  let sessionTrackingId = '';
+  let adminSessionToken = '';
+  const trackedSessionKeys = new Set();
+  let visitorEventsCache = [];
+  let selectedVisitorEventIds = new Set();
+  let visitorEventsLoading = false;
+  let visitorEventsError = '';
 
   function getCfg() {
     const base = typeof window !== 'undefined' && typeof window.CONFIG !== 'undefined' && window.CONFIG
@@ -146,32 +153,163 @@
         }
       };
     }
-
-    if (!window.__iskaiibiFetchBridged) {
-      window.__iskaiibiFetchBridged = true;
-      const nativeFetch = window.fetch.bind(window);
-      window.fetch = async (input, init = {}) => {
-        const urlStr = typeof input === 'string' ? input : (input && input.url) || '';
-        if (urlStr.includes('/api/verify-admin')) {
-          try {
-            const res = await nativeFetch(input, init);
-            if (res && res.ok) return res;
-          } catch (_) {}
-          let bodyObj = {};
-          try {
-            bodyObj = init && init.body ? JSON.parse(init.body) : {};
-          } catch (_) {}
-          const cfg = getCfg();
-          const expected = cfg.ADMIN_PASSWORD || 'admin123';
-          const valid = Boolean(bodyObj && bodyObj.password && String(bodyObj.password) === String(expected));
-          return new Response(JSON.stringify({ valid }), { status: 200, headers: { 'Content-Type': 'application/json' } });
-        }
-        return await nativeFetch(input, init);
-      };
-    }
   }
 
   ensureInterFileBridge();
+
+  function generateTrackingId(prefix = 'id') {
+    if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+      return `${prefix}_${window.crypto.randomUUID()}`;
+    }
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 12)}_${Math.random().toString(36).slice(2, 8)}`;
+  }
+
+  function getSessionTrackingId() {
+    if (sessionTrackingId) return sessionTrackingId;
+    sessionTrackingId = generateTrackingId('sess');
+    return sessionTrackingId;
+  }
+
+  function detectClientEnvironment() {
+    const ua = String(navigator?.userAgent || '');
+    const uaLower = ua.toLowerCase();
+
+    const isCapacitor = Boolean(
+      (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) ||
+      window.Capacitor ||
+      location.protocol === 'capacitor:' ||
+      uaLower.includes('capacitor')
+    );
+
+    let platform = 'web';
+    if (isCapacitor || uaLower.includes('android') || uaLower.includes('; wv')) {
+      platform = isCapacitor ? 'android-app' : 'android';
+    } else if (/iphone|ipad|ipod/.test(uaLower)) {
+      platform = 'ios';
+    } else if (/windows/.test(uaLower)) {
+      platform = 'windows';
+    } else if (/macintosh|mac os x/.test(uaLower)) {
+      platform = 'macos';
+    } else if (/linux/.test(uaLower)) {
+      platform = 'linux';
+    }
+
+    let deviceType = 'desktop';
+    if (/tablet|ipad/.test(uaLower)) {
+      deviceType = 'tablet';
+    } else if (/mobile|android|iphone|ipod|windows phone/.test(uaLower) || isCapacitor) {
+      deviceType = 'mobile';
+    }
+
+    let browser = 'browser';
+    if (isCapacitor) {
+      browser = 'Android WebView';
+    } else if (/edg\//.test(uaLower)) {
+      browser = 'Edge';
+    } else if (/opr\/|opera/.test(uaLower)) {
+      browser = 'Opera';
+    } else if (/firefox|fxios/.test(uaLower)) {
+      browser = 'Firefox';
+    } else if (/crios|chrome/.test(uaLower) && !/edg\//.test(uaLower)) {
+      browser = 'Chrome';
+    } else if (/safari/.test(uaLower) && !/chrome|crios|android/.test(uaLower)) {
+      browser = 'Safari';
+    }
+
+    return { platform, device_type: deviceType, browser };
+  }
+
+  async function trackVisitorEvent(eventType, extra = {}) {
+    const validTypes = new Set(['visit_start', 'store_open', 'listing_open']);
+    if (!validTypes.has(eventType)) return;
+
+    const visitorId = getListingViewVisitorId();
+    const sessionId = getSessionTrackingId();
+    const envInfo = detectClientEnvironment();
+
+    const dedupeKey = [
+      eventType,
+      sessionId,
+      normalizeText(extra.store_name || ''),
+      String(extra.listing_id || '').trim()
+    ].join('::');
+
+    if (trackedSessionKeys.has(dedupeKey)) {
+      return;
+    }
+    trackedSessionKeys.add(dedupeKey);
+
+    const payload = {
+      event_type: eventType,
+      visitor_id: visitorId,
+      session_id: sessionId,
+      platform: envInfo.platform,
+      device_type: envInfo.device_type,
+      browser: envInfo.browser,
+      store_name: extra.store_name ? String(extra.store_name).trim().slice(0, 160) : null,
+      listing_id: extra.listing_id ? String(extra.listing_id).trim().slice(0, 120) : null,
+      listing_title: extra.listing_title ? String(extra.listing_title).trim().slice(0, 220) : null
+    };
+
+    try {
+      const res = await fetch('/api/visitor-events', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) {
+        trackedSessionKeys.delete(dedupeKey);
+      }
+    } catch (_) {
+      trackedSessionKeys.delete(dedupeKey);
+    }
+  }
+
+  function getAdminHeaders(extra = {}) {
+    const headers = {
+      'Content-Type': 'application/json',
+      ...extra
+    };
+    if (adminSessionToken) {
+      headers.Authorization = `Bearer ${adminSessionToken}`;
+    }
+    return headers;
+  }
+
+  async function fetchVisitorEventsForAdmin(includeArchived = false) {
+    if (!state.adminActive || !adminSessionToken) {
+      throw new Error(t('visitorEventsUnauthorized'));
+    }
+    const url = `/api/visitor-events?include_archived=${includeArchived ? 'true' : 'false'}&limit=100`;
+    const res = await fetch(url, {
+      method: 'GET',
+      headers: getAdminHeaders()
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.error || `HTTP ${res.status}`);
+    }
+    const data = await res.json().catch(() => []);
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.events)) return data.events;
+    return [];
+  }
+
+  async function patchVisitorEventsAdmin(payload) {
+    if (!state.adminActive || !adminSessionToken) {
+      throw new Error(t('visitorEventsUnauthorized'));
+    }
+    const res = await fetch('/api/visitor-events', {
+      method: 'PATCH',
+      headers: getAdminHeaders(),
+      body: JSON.stringify(payload)
+    });
+    if (!res.ok) {
+      const errJson = await res.json().catch(() => null);
+      throw new Error(errJson?.error || `HTTP ${res.status}`);
+    }
+    return await res.json().catch(() => ({ ok: true }));
+  }
 
   function normalizeText(value) {
     return String(value ?? '')
@@ -508,7 +646,6 @@
     }
   }
 
-  // English ('en') is the official default language; Somali ('so') and Arabic ('ar') are optional
   const state = {
     language: 'en',
     listings: [],
@@ -539,7 +676,8 @@
     savedIds: [],
     reportedIds: [],
     revealedViewIds: [],
-    previewBlobUrls: []
+    previewBlobUrls: [],
+    notifications: []
   };
 
   const LANG = {
@@ -803,7 +941,25 @@
       notifySellerRejectWa: 'Hello, your listing on Iska Iibi could not be approved. Reason:',
       secStoreTitle: 'Step 1 • First 3 Store Fields',
       secDetailsTitle: 'Step 2 • Listing Details',
-      secMediaTitle: 'Step 3 • Photos & Video'
+      secMediaTitle: 'Step 3 • Photos & Video',
+      visitorActivityBtn: '📊 Visitor Activity',
+      visitorActivityTitle: '📊 Visitor Activity Log',
+      visitorActivitySub: 'Live session, store, and listing activity across web and Android.',
+      refreshBtn: '🔄 Refresh',
+      markAllReadBtn: '✅ Mark All Read',
+      archiveSelectedBtn: '🗄️ Archive Selected',
+      visitorEventsEmpty: 'No visitor events recorded yet.',
+      visitorEventsUnauthorized: 'Admin session token missing or expired. Please sign in as Admin again.',
+      visitorEventsLoadError: 'Failed to load visitor activity from server.',
+      visitorEventsActionError: 'Failed to update visitor activity on server.',
+      visitorEventsMarkedRead: 'All active visitor events marked as read.',
+      visitorEventsArchived: 'Selected visitor events archived.',
+      visitorEventsSelectRequired: 'Select at least one event to archive.',
+      evTypeVisitStart: 'Visit Start',
+      evTypeStoreOpen: 'Store Opened',
+      evTypeListingOpen: 'Listing Opened',
+      unreadTag: 'Unread',
+      readTag: 'Read'
     },
     so: {
       pageTitle: '⭐ Iska Iibi | Suuqa Rasmiga ah & Dukaamada Xaqiijisan',
@@ -1065,7 +1221,25 @@
       notifySellerRejectWa: 'Salaan, xayeysiiskaagii Iska Iibi lama aqbalin. Sababta:',
       secStoreTitle: 'Tallaabada 1 • 3-da Goobood ee Ugu Horreeya',
       secDetailsTitle: 'Tallaabada 2 • Faahfaahinta Xayeysiiska',
-      secMediaTitle: 'Tallaabada 3 • Sawirrada & Muuqaalka'
+      secMediaTitle: 'Tallaabada 3 • Sawirrada & Muuqaalka',
+      visitorActivityBtn: '📊 Dhaqdhaqaaqa Booqdayaasha',
+      visitorActivityTitle: '📊 Diiwaanka Dhaqdhaqaaqa Booqdayaasha',
+      visitorActivitySub: 'La soco booqashada, furitaanka dukaamada iyo xayeysiisyada webka iyo Android.',
+      refreshBtn: '🔄 Cusboonaysii',
+      markAllReadBtn: '✅ Dhammaan U Calaamadi Akhristay',
+      archiveSelectedBtn: '🗄️ Kaydi Kuwa La Xushay',
+      visitorEventsEmpty: 'Weli lama diiwaangelin wax dhaqdhaqaaq booqde ah.',
+      visitorEventsUnauthorized: 'Aqoonsiga kulanka maamulka waa maqan yahay ama wuu dhacay. Fadlan mar kale gal.',
+      visitorEventsLoadError: 'Waa lagu guul darreystay soo raridda diiwaanka booqdayaasha.',
+      visitorEventsActionError: 'Waa lagu guul darreystay cusboonaysiinta diiwaanka booqdayaasha.',
+      visitorEventsMarkedRead: 'Dhammaan dhacdooyinka firfircoon waxaa loo calaamadiyay in la akhriyay.',
+      visitorEventsArchived: 'Dhacdooyinka la xushay waa la keydiyay.',
+      visitorEventsSelectRequired: 'Fadlan xulo ugu yaraan hal dhacdo si loo keydiyo.',
+      evTypeVisitStart: 'Bilowga Booqashada',
+      evTypeStoreOpen: 'Furitaanka Dukaan',
+      evTypeListingOpen: 'Furitaanka Xayeysiis',
+      unreadTag: 'Aan La Akhrin',
+      readTag: 'La Akhriyay'
     },
     ar: {
       pageTitle: '⭐ إسكا إيبي | السوق الرسمي والمتاجر الموثقة',
@@ -1327,7 +1501,25 @@
       notifySellerRejectWa: 'مرحباً، تعذرت الموافقة على إعلانك في إسكا إيبي. السبب:',
       secStoreTitle: 'الخطوة 1 • الحقول الثلاثة الأولى',
       secDetailsTitle: 'الخطوة 2 • تفاصيل الإعلان',
-      secMediaTitle: 'الخطوة 3 • الصور والفيديو'
+      secMediaTitle: 'الخطوة 3 • الصور والفيديو',
+      visitorActivityBtn: '📊 نشاط الزوار',
+      visitorActivityTitle: '📊 سجل نشاط الزوار',
+      visitorActivitySub: 'متابعة بداية الزيارة وفتح المتاجر والإعلانات للموقع وتطبيق Android.',
+      refreshBtn: '🔄 تحديث',
+      markAllReadBtn: '✅ تعليم الكل كمقروء',
+      archiveSelectedBtn: '🗄️ أرشفة المحدد',
+      visitorEventsEmpty: 'لا توجد أحداث نشاط مسجلة حتى الآن.',
+      visitorEventsUnauthorized: 'رمز جلسة المدير مفقود أو منتهي الصلاحية. يرجى تسجيل الدخول كمدير مرة أخرى.',
+      visitorEventsLoadError: 'تعذر تحميل سجل نشاط الزوار من الخادم.',
+      visitorEventsActionError: 'تعذر تحديث سجل نشاط الزوار على الخادم.',
+      visitorEventsMarkedRead: 'تم تعليم جميع الأحداث النشطة كمقروءة.',
+      visitorEventsArchived: 'تمت أرشفة الأحداث المحددة.',
+      visitorEventsSelectRequired: 'يرجى تحديد حدث واحد على الأقل لأرشفته.',
+      evTypeVisitStart: 'بداية زيارة',
+      evTypeStoreOpen: 'فتح متجر',
+      evTypeListingOpen: 'فتح إعلان',
+      unreadTag: 'غير مقروء',
+      readTag: 'مقروء'
     }
   };
 
@@ -1350,7 +1542,7 @@
     { value: 'عقارات', id: 'catRealEstate', optId: 'optRealEstate', icon: '🏢', key: 'realEstate' },
     { value: 'سيارات', id: 'catCars', optId: 'optCars', icon: '🚗', key: 'cars' },
     { value: 'إلكترونيات', id: 'catElec', optId: 'optElec', icon: '📱', key: 'electronics' },
-    { value: 'الأزياء والسلع الاستهلاكية', id: 'catFashion', optId: 'optFashion', icon: '👗', key: 'fashion' },
+    { value: 'الأزياء والسلع الاستهلاكية', id: 'catFashion', optId: 'catFashion', icon: '👗', key: 'fashion' },
     { value: 'خدمات', id: 'catServices', optId: 'optServices', icon: '🛠️', key: 'services' }
   ];
 
@@ -1935,6 +2127,55 @@
         padding: 20px;
         box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
       }
+      .isk-visitor-modal-card {
+        max-width: 760px;
+      }
+      .isk-visitor-toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .isk-visitor-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .isk-visitor-row {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 11px 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border, #cbd5e1);
+        background: #f8fafc;
+        font-size: 0.84rem;
+      }
+      body.dark .isk-visitor-row {
+        background: rgba(30, 41, 59, 0.65);
+      }
+      .isk-visitor-row.unread {
+        border-color: var(--primary, #0f766e);
+        box-shadow: inset 3px 0 0 var(--primary, #0f766e);
+      }
+      .isk-visitor-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        color: var(--text-muted, #64748b);
+        font-size: 0.78rem;
+        margin-top: 4px;
+      }
+      @media (max-width: 600px) {
+        .isk-visitor-row {
+          flex-direction: column;
+        }
+        .isk-visitor-toolbar .btn-primary,
+        .isk-visitor-toolbar .btn-secondary {
+          flex: 1 1 auto;
+        }
+      }
       .admin-control-bar {
         display: flex;
         gap: 6px;
@@ -1981,20 +2222,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-      }
-      .isk-error-guide {
-        margin-top: 8px;
-        padding: 9px 12px;
-        border-radius: 10px;
-        background: rgba(220, 38, 38, 0.09);
-        border: 1px solid rgba(220, 38, 38, 0.35);
-        color: #b91c1c;
-        font-size: 0.82rem;
-        font-weight: 700;
-      }
-      body.dark .isk-error-guide {
-        background: rgba(248, 113, 113, 0.14);
-        color: #fca5a5;
       }
     `;
     document.head.appendChild(style);
@@ -2104,7 +2331,6 @@
     });
   }
 
-  
   function setCookieValue(name, value, days = 30) {
     try {
       const maxAge = Math.max(1, Math.floor(days * 86400));
@@ -2174,96 +2400,100 @@
       sessionVisitorId = cookieId;
       return sessionVisitorId;
     }
-    sessionVisitorId = (window.crypto && typeof window.crypto.randomUUID === 'function')
-      ? window.crypto.randomUUID()
-      : `visitor_${Date.now()}_${Math.random().toString(36).slice(2)}_${Math.random().toString(36).slice(2)}`;
+    sessionVisitorId = generateTrackingId('visitor');
     setCookieValue('isk_visitor_id', sessionVisitorId, 365);
     return sessionVisitorId;
   }
 
+  // Preserves existing unified listing view counting logic and RPC contract
   async function incrementListingViewCount(item) {
     if (!item || item.id === undefined || item.id === null) return null;
     const id = String(item.id);
-    const visitorId = getListingViewVisitorId();
-    recordListingViewInCookie(id);
-
-    const cfg = await ensureCloudConfigReady();
-    let baselineCount = getListingViewsCount(item);
-
-    if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
-      try {
-        const freshRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
-        if (Array.isArray(freshRows) && freshRows[0]) {
-          baselineCount = getListingViewsCount(freshRows[0]);
-        }
-      } catch (_) {}
+    if (listingViewRequests.has(id)) {
+      return await listingViewRequests.get(id);
     }
 
-    const expectedNext = baselineCount + 1;
-    setListingViewsCountEverywhere(id, expectedNext);
+    const promise = (async () => {
+      const visitorId = getListingViewVisitorId();
+      recordListingViewInCookie(id);
 
-    if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
-      return expectedNext;
-    }
+      const cfg = await ensureCloudConfigReady();
+      let baselineCount = getListingViewsCount(item);
 
-    let persistedInSupabase = false;
-    const rpcPayloads = [
-      { listing_id: id, p_listing_id: id, visitor_id: visitorId, p_visitor_id: visitorId },
-      { listing_id: id, visitor_id: visitorId },
-      { p_listing_id: id, p_visitor_id: visitorId },
-      { listing_id: id },
-      { p_listing_id: id },
-      { id }
-    ];
-
-    for (const payload of rpcPayloads) {
-      try {
-        const result = await supabaseRestRequest('rpc/increment_listing_view', {
-          method: 'POST',
-          body: JSON.stringify(payload)
-        });
-        const rpcVal = Array.isArray(result) ? result[0] : result;
-        const parsedRpc = Number(
-          typeof rpcVal === 'object' && rpcVal !== null
-            ? (rpcVal.views ?? rpcVal.views_count ?? rpcVal.count ?? rpcVal.increment_listing_view)
-            : rpcVal
-        );
-        if (Number.isFinite(parsedRpc) && parsedRpc >= expectedNext) {
-          setListingViewsCountEverywhere(id, parsedRpc);
-          persistedInSupabase = true;
-          break;
-        }
-        if (result !== null && result !== undefined && !(typeof rpcVal === 'object' && rpcVal !== null && 'error' in rpcVal)) {
-          persistedInSupabase = true;
-          break;
-        }
-      } catch (_) {}
-    }
-
-    if (!persistedInSupabase) {
-      try {
-        await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
-          method: 'PATCH',
-          body: JSON.stringify({ views: expectedNext })
-        });
-        persistedInSupabase = true;
-      } catch (err) {
-        console.warn('Supabase view update failed:', err?.message || err);
+      if (cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
+        try {
+          const freshRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
+          if (Array.isArray(freshRows) && freshRows[0]) {
+            baselineCount = getListingViewsCount(freshRows[0]);
+          }
+        } catch (_) {}
       }
-    }
 
-    try {
-      const confirmedRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
-      if (Array.isArray(confirmedRows) && confirmedRows[0]) {
-        const dbViews = getListingViewsCount(confirmedRows[0]);
-        if (dbViews >= expectedNext) {
+      const expectedNext = baselineCount + 1;
+      setListingViewsCountEverywhere(id, expectedNext);
+
+      if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY) {
+        return expectedNext;
+      }
+
+      let persistedInSupabase = false;
+      const rpcPayloads = [
+        { listing_id: id, visitor_id: visitorId },
+        { p_listing_id: id, p_visitor_id: visitorId },
+        { listing_id: id, p_listing_id: id, visitor_id: visitorId, p_visitor_id: visitorId }
+      ];
+
+      for (const payload of rpcPayloads) {
+        try {
+          const result = await supabaseRestRequest('rpc/increment_listing_view', {
+            method: 'POST',
+            body: JSON.stringify(payload)
+          });
+          const rpcVal = Array.isArray(result) ? result[0] : result;
+          const parsedRpc = Number(
+            typeof rpcVal === 'object' && rpcVal !== null
+              ? (rpcVal.views ?? rpcVal.views_count ?? rpcVal.count ?? rpcVal.increment_listing_view)
+              : rpcVal
+          );
+          if (Number.isFinite(parsedRpc) && parsedRpc >= 0) {
+            setListingViewsCountEverywhere(id, parsedRpc);
+            persistedInSupabase = true;
+            break;
+          }
+          if (result !== null && result !== undefined && !(typeof rpcVal === 'object' && rpcVal !== null && 'error' in rpcVal)) {
+            persistedInSupabase = true;
+            break;
+          }
+        } catch (_) {}
+      }
+
+      if (!persistedInSupabase) {
+        try {
+          await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ views: expectedNext })
+          });
+        } catch (err) {
+          console.warn('Supabase view update failed:', err?.message || err);
+        }
+      }
+
+      try {
+        const confirmedRows = await supabaseRestRequest(`listings?id=eq.${encodeURIComponent(id)}&select=id,views`);
+        if (Array.isArray(confirmedRows) && confirmedRows[0]) {
+          const dbViews = getListingViewsCount(confirmedRows[0]);
           setListingViewsCountEverywhere(id, dbViews);
           return dbViews;
         }
-      }
-    } catch (_) {}
+      } catch (_) {}
 
-    return expectedNext;
+      return expectedNext;
+    })().finally(() => {
+      listingViewRequests.delete(id);
+    });
+
+    listingViewRequests.set(id, promise);
+    return await promise;
   }
 
   window.revealListingViews = async function(event, encodedId) {
@@ -2445,6 +2675,9 @@
     state.storeFilter = storeName;
     syncStoreBanner();
     updateUrlParam('store', storeName);
+    if (storeName) {
+      trackVisitorEvent('store_open', { store_name: storeName });
+    }
     renderListings();
   };
 
@@ -2674,7 +2907,6 @@
     }
   }
 
-  // English is official primary; Somali & Arabic are clearly marked optional choices
   function syncLanguageSelectOptions() {
     const langSelect = $('#langSelect');
     if (!langSelect) return;
@@ -2935,6 +3167,10 @@
     syncFreePromoFormState();
     renderFreePromoBanner();
     updateAdminFreePromoButtonLabel();
+    if (state.adminActive) {
+      ensureAdminVisitorActivityButton();
+      ensureAdminStoreAssistButton();
+    }
   }
 
   window.changeLanguage = function(language) {
@@ -2943,6 +3179,10 @@
     translateStaticPage();
     renderListings();
     renderImagePreviews();
+    const visitorModal = $('#visitorActivityModal');
+    if (visitorModal && visitorModal.style.display === 'flex') {
+      renderVisitorActivityModal();
+    }
   };
 
   async function loadAndDisplayListings(searchTerm = '', category = '') {
@@ -3303,10 +3543,10 @@
         if (result && result.cloudSynced === false && cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY) {
           alert(
             state.language === 'ar'
-              ? 'تم التفعيل في الجلسة الحالية، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase (تحقق من وجود الجدول وسياسات RLS للقراءة والكتابة).'
+              ? 'تم التفعيل في الجلسة الحالية، لكن تعذّر تأكيد مزامنته مع جدول app_settings في Supabase.'
               : state.language === 'so'
               ? 'Waa lagu shaqeysiiyay kulankaaga hadda, balse lama xaqiijin isku-xirka app_settings ee Supabase.'
-              : 'Free mode updated in current session, but syncing to app_settings in Supabase was not confirmed (check table and RLS policies).'
+              : 'Free mode updated in current session, but syncing to app_settings in Supabase was not confirmed.'
           );
         }
       });
@@ -3332,6 +3572,173 @@
     assistBtn.textContent = t('adminAssistBtn');
   }
 
+  function formatEventTypeLabel(eventType) {
+    if (eventType === 'visit_start') return t('evTypeVisitStart');
+    if (eventType === 'store_open') return t('evTypeStoreOpen');
+    if (eventType === 'listing_open') return t('evTypeListingOpen');
+    return String(eventType || '');
+  }
+
+  function renderVisitorActivityModal() {
+    let modal = $('#visitorActivityModal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'visitorActivityModal';
+      modal.className = 'custom-overlay-modal';
+      document.body.appendChild(modal);
+    }
+
+    const rowsHtml = visitorEventsLoading
+      ? `<div class="loading-message">${escapeHtml(t('loading'))}</div>`
+      : visitorEventsError
+      ? `<div class="isk-error-guide">${escapeHtml(visitorEventsError)}</div>`
+      : !visitorEventsCache.length
+      ? `<p style="color:var(--text-muted);">${escapeHtml(t('visitorEventsEmpty'))}</p>`
+      : visitorEventsCache.map(ev => {
+        const evId = String(ev.id || '');
+        const isChecked = selectedVisitorEventIds.has(evId);
+        const isUnread = !ev.is_read;
+        const timeStr = ev.created_at ? relativeTimeLabel(ev.created_at) : '';
+        const targetLabel = ev.event_type === 'listing_open'
+          ? (ev.listing_title || ev.listing_id || '')
+          : ev.event_type === 'store_open'
+          ? (ev.store_name || '')
+          : '';
+
+        return `
+          <div class="isk-visitor-row ${isUnread ? 'unread' : ''}">
+            <div style="display:flex; align-items:flex-start; gap:8px;">
+              <input
+                type="checkbox"
+                data-visitor-event-id="${escapeHtml(evId)}"
+                ${isChecked ? 'checked' : ''}
+                style="width:auto; margin-top:3px;"
+              >
+              <div>
+                <div style="font-weight:800;">
+                  <span>${escapeHtml(formatEventTypeLabel(ev.event_type))}</span>
+                  ${targetLabel ? ` — <span>${escapeHtml(targetLabel)}</span>` : ''}
+                  <span class="isk-spec-chip" style="margin-inline-start:6px;">
+                    ${isUnread ? escapeHtml(t('unreadTag')) : escapeHtml(t('readTag'))}
+                  </span>
+                </div>
+                <div class="isk-visitor-meta">
+                  <span>📱 ${escapeHtml(ev.device_type || 'unknown')}</span>
+                  <span>💻 ${escapeHtml(ev.platform || 'web')}</span>
+                  <span>🌐 ${escapeHtml(ev.browser || 'unknown')}</span>
+                  ${timeStr ? `<span>🕒 ${escapeHtml(timeStr)}</span>` : ''}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+    modal.innerHTML = `
+      <div class="custom-overlay-card isk-visitor-modal-card">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <h3 style="margin:0;">${escapeHtml(t('visitorActivityTitle'))}</h3>
+          <button type="button" class="btn-secondary" id="closeVisitorActivityBtn">✕</button>
+        </div>
+        <p style="font-size:0.84rem; color:var(--text-muted); margin-top:6px;">
+          ${escapeHtml(t('visitorActivitySub'))}
+        </p>
+        <div class="isk-visitor-toolbar">
+          <button type="button" class="btn-secondary" id="btnRefreshVisitorEvents">${escapeHtml(t('refreshBtn'))}</button>
+          <button type="button" class="btn-primary" id="btnMarkAllVisitorRead">${escapeHtml(t('markAllReadBtn'))}</button>
+          <button type="button" class="btn-secondary" id="btnArchiveSelectedVisitor">${escapeHtml(t('archiveSelectedBtn'))}</button>
+        </div>
+        <div class="isk-visitor-list">
+          ${rowsHtml}
+        </div>
+      </div>
+    `;
+    modal.style.display = 'flex';
+
+    $('#closeVisitorActivityBtn', modal)?.addEventListener('click', () => {
+      modal.style.display = 'none';
+    });
+
+    $$('[data-visitor-event-id]', modal).forEach(chk => {
+      chk.addEventListener('change', () => {
+        const id = chk.dataset.visitorEventId;
+        if (!id) return;
+        if (chk.checked) selectedVisitorEventIds.add(id);
+        else selectedVisitorEventIds.delete(id);
+      });
+    });
+
+    $('#btnRefreshVisitorEvents', modal)?.addEventListener('click', async () => {
+      await window.openVisitorActivityModal(true);
+    });
+
+    $('#btnMarkAllVisitorRead', modal)?.addEventListener('click', async () => {
+      try {
+        await patchVisitorEventsAdmin({ action: 'read_all' });
+        visitorEventsCache = visitorEventsCache.map(ev => ({ ...ev, is_read: true }));
+        renderVisitorActivityModal();
+        alert(t('visitorEventsMarkedRead'));
+      } catch (err) {
+        alert(`${t('visitorEventsActionError')} (${err?.message || ''})`);
+      }
+    });
+
+    $('#btnArchiveSelectedVisitor', modal)?.addEventListener('click', async () => {
+      const ids = [...selectedVisitorEventIds];
+      if (!ids.length) {
+        alert(t('visitorEventsSelectRequired'));
+        return;
+      }
+      try {
+        await patchVisitorEventsAdmin({ action: 'archive', ids });
+        visitorEventsCache = visitorEventsCache.filter(ev => !selectedVisitorEventIds.has(String(ev.id)));
+        selectedVisitorEventIds.clear();
+        renderVisitorActivityModal();
+        alert(t('visitorEventsArchived'));
+      } catch (err) {
+        alert(`${t('visitorEventsActionError')} (${err?.message || ''})`);
+      }
+    });
+  }
+
+  window.openVisitorActivityModal = async function(forceReload = true) {
+    if (!state.adminActive || !adminSessionToken) {
+      alert(t('visitorEventsUnauthorized'));
+      return;
+    }
+    if (forceReload) {
+      visitorEventsLoading = true;
+      visitorEventsError = '';
+      renderVisitorActivityModal();
+      try {
+        visitorEventsCache = await fetchVisitorEventsForAdmin(false);
+        visitorEventsLoading = false;
+      } catch (err) {
+        visitorEventsLoading = false;
+        visitorEventsError = `${t('visitorEventsLoadError')} (${err?.message || ''})`;
+      }
+    }
+    renderVisitorActivityModal();
+  };
+
+  function ensureAdminVisitorActivityButton() {
+    const banner = $('#adminBanner');
+    if (!banner) return;
+    let btn = $('#adminVisitorActivityBtn');
+    if (!btn) {
+      btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'adminVisitorActivityBtn';
+      btn.className = 'btn-secondary';
+      btn.style.marginInlineStart = '8px';
+      btn.addEventListener('click', () => {
+        window.openVisitorActivityModal(true);
+      });
+      banner.appendChild(btn);
+    }
+    btn.textContent = t('visitorActivityBtn');
+  }
+
   function updateAdminFreePromoButtonLabel() {
     const btn = $('#adminFreePromoToggleBtn');
     if (!btn) return;
@@ -3348,7 +3755,7 @@
     const filterBtn = $('#adminFilterStatus');
 
     lockBtn?.addEventListener('click', () => {
-      if (state.adminActive) {
+      if (state.adminActive && adminSessionToken) {
         const banner = $('#adminBanner');
         banner?.scrollIntoView({ behavior: 'smooth' });
         return;
@@ -3371,8 +3778,8 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ password })
         });
-        const data = await res.json();
-        if (!data?.valid) {
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data?.valid || !data?.token) {
           const guide = state.language === 'ar'
             ? `${t('adminInvalid')} — تأكد من إدخال كلمة سر المشرف الصحيحة دون مسافات إضافية.`
             : state.language === 'so'
@@ -3383,6 +3790,7 @@
           pinInput?.focus();
           return;
         }
+        adminSessionToken = String(data.token);
         state.adminActive = true;
         window.closeAdminPinModal();
         if (pinInput) pinInput.value = '';
@@ -3390,6 +3798,7 @@
         if (banner) {
           banner.classList.remove('hidden');
           banner.style.display = 'flex';
+          ensureAdminVisitorActivityButton();
           ensureAdminFreePromoButton();
           ensureAdminStoreAssistButton();
         }
@@ -3418,10 +3827,18 @@
   };
 
   window.logoutAdmin = async function() {
+    adminSessionToken = '';
+    visitorEventsCache = [];
+    selectedVisitorEventIds.clear();
+    visitorEventsError = '';
     state.adminActive = false;
     state.adminFilterMode = 'all';
     if (state.quickFilter === 'expired' || state.quickFilter === 'reported') {
       state.quickFilter = 'all';
+    }
+    const visitorModal = $('#visitorActivityModal');
+    if (visitorModal) {
+      visitorModal.style.display = 'none';
     }
     const banner = $('#adminBanner');
     if (banner) {
@@ -3449,6 +3866,12 @@
     }
 
     updateUrlParam('id', String(item.id));
+    trackVisitorEvent('listing_open', {
+      listing_id: String(item.id),
+      listing_title: String(item.title || ''),
+      store_name: String(item.store_name || '')
+    });
+
     if (!state.revealedViewIds.includes(String(item.id))) {
       state.revealedViewIds.push(String(item.id));
     }
@@ -4359,8 +4782,8 @@
   }
 
   window.openAdminStoreAssistModal = async function(prefillQuery = '') {
-    if (!state.adminActive) {
-      alert(t('adminInvalid'));
+    if (!state.adminActive || !adminSessionToken) {
+      alert(t('visitorEventsUnauthorized'));
       return;
     }
     await syncStoresFromCloud();
@@ -4438,134 +4861,125 @@
         const statusBox = $('#adminAssistStatusBox', modal);
         if (!foundEntry) return;
         if (nextPass.length < 4) {
-          if (statusBox) {
-            statusBox.style.color = '#dc2626';
-            statusBox.textContent = t('newPassShort');
-          }
+          alert(t('newPassShort'));
           return;
         }
         await updateStorePasswordEverywhere(foundEntry, nextPass);
         foundEntry = { ...foundEntry, password: nextPass };
-        alert(t('adminResetSuccess'));
-        ensureHeaderLoginButton();
         renderAssist();
+        const updatedBox = $('#adminAssistStatusBox', modal);
+        if (updatedBox) {
+          updatedBox.style.color = '#059669';
+          updatedBox.textContent = t('adminResetSuccess');
+        }
       });
     };
 
     renderAssist();
+    if (prefillQuery) {
+      $('#btnAdminLookupStore', modal)?.click();
+    }
   };
 
-  window.openStorePasswordRecoveryModal = async function(initialMode = 'recover') {
-    await syncStoresFromCloud();
-    let modal = $('#storeRecoveryModal');
+  window.openPasswordRecoveryModal = function(initialTab = 'recover') {
+    let modal = $('#passwordRecoveryModal');
     if (!modal) {
       modal = document.createElement('div');
-      modal.id = 'storeRecoveryModal';
+      modal.id = 'passwordRecoveryModal';
       modal.className = 'custom-overlay-modal';
       document.body.appendChild(modal);
     }
 
-    let activeTab = initialMode === 'change' ? 'change' : (initialMode === 'recoveryWord' ? 'recoveryWord' : 'recover');
+    let activeTab = initialTab;
+    let verifiedAccount = null;
     let generatedOtp = '';
-    let verifiedAccountForChange = null;
-    let verifiedAccountForRecWord = null;
-
-    const getHeaderTitle = () => {
-      if (activeTab === 'change') return t('changePassTitle');
-      if (activeTab === 'recoveryWord') return t('changeRecWordTitle');
-      return t('recoverPassTitle');
-    };
-
-    const getHeaderSub = () => {
-      if (activeTab === 'change') return t('changePassSub');
-      if (activeTab === 'recoveryWord') return t('changeRecWordSub');
-      return t('recoverPassSub');
-    };
 
     const renderModalContent = () => {
+      const isChangeTab = activeTab === 'change';
+      const isRecWordTab = activeTab === 'recword';
+
       modal.innerHTML = `
         <div class="custom-overlay-card">
-          <h3>🗝️ ${escapeHtml(getHeaderTitle())}</h3>
-          <p style="font-size:0.85rem; color:var(--text-muted);">
-            ${escapeHtml(getHeaderSub())}
-          </p>
-          <div class="isk-tab-switch">
-            <button type="button" class="qf-pill ${activeTab === 'recover' ? 'active' : ''}" id="tabRecoverMode">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h3 style="margin:0;">
+              ${escapeHtml(isRecWordTab ? t('changeRecWordTitle') : isChangeTab ? t('changePassTitle') : t('recoverPassTitle'))}
+            </h3>
+            <button type="button" class="btn-secondary" id="closeRecoverModalBtn">✕</button>
+          </div>
+
+          <div class="isk-tab-switch" style="margin-top:10px;">
+            <button type="button" class="qf-pill ${!isChangeTab && !isRecWordTab ? 'active' : ''}" id="tabRecoverBtn">
               ${escapeHtml(t('recoverTabBtn'))}
             </button>
-            <button type="button" class="qf-pill ${activeTab === 'change' ? 'active' : ''}" id="tabChangePassMode">
+            <button type="button" class="qf-pill ${isChangeTab ? 'active' : ''}" id="tabChangePassBtn">
               ${escapeHtml(t('changePassTabBtn'))}
             </button>
-            <button type="button" class="qf-pill ${activeTab === 'recoveryWord' ? 'active' : ''}" id="tabRecWordMode">
+            <button type="button" class="qf-pill ${isRecWordTab ? 'active' : ''}" id="tabChangeRecWordBtn">
               ${escapeHtml(t('changeRecWordTabBtn'))}
             </button>
           </div>
-          <form id="storeRecoveryForm">
-            <div class="form-group">
-              <label>${escapeHtml(t('phone'))} *</label>
-              <input type="text" id="recoverPhoneInput" required placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
+
+          <p style="font-size:0.84rem; color:var(--text-muted); margin-top:4px;">
+            ${escapeHtml(isRecWordTab ? t('changeRecWordSub') : isChangeTab ? t('changePassSub') : t('recoverPassSub'))}
+          </p>
+
+          <div class="form-group">
+            <label>${escapeHtml(t('phone'))} *</label>
+            <input type="text" id="recoverPhoneInput" value="${escapeHtml(verifiedAccount ? verifiedAccount.phone : '')}" placeholder="${escapeHtml(t('recoverPhonePlaceholder'))}">
+          </div>
+
+          <div class="form-group">
+            <label>${escapeHtml(t('recoveryWord'))} *</label>
+            <input type="text" id="recoverWordInput" placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+          </div>
+
+          ${!isChangeTab && !isRecWordTab ? `
+            <button type="button" class="btn-primary btn-block" id="btnVerifyRecover">
+              ${escapeHtml(t('recoverSubmitBtn'))}
+            </button>
+          ` : ''}
+
+          ${isRecWordTab ? `
+            <button type="button" class="btn-secondary btn-block" id="btnShowRecWord">
+              ${escapeHtml(t('showRecWordBtn'))}
+            </button>
+            <div id="recWordRevealBox" style="margin-top:10px;"></div>
+            <div class="form-group" style="margin-top:10px;">
+              <label>${escapeHtml(t('newRecWordLabel'))} *</label>
+              <input type="text" id="newRecWordInput" placeholder="${escapeHtml(t('newRecWordPlaceholder'))}">
             </div>
-            ${activeTab === 'recoveryWord' ? `
+            <button type="button" class="btn-primary btn-block" id="btnSaveNewRecWord">
+              ${escapeHtml(t('saveRecWordBtn'))}
+            </button>
+          ` : ''}
+
+          ${isChangeTab ? `
+            <button type="button" class="btn-secondary btn-block" id="btnSendChangeOtp">
+              ${escapeHtml(t('sendOtpBtn'))}
+            </button>
+            <div id="otpDispatchBox" class="isk-otp-box" style="display:${generatedOtp ? 'block' : 'none'};">
+              <div id="otpSentNoticeText" style="font-size:0.84rem; font-weight:700; margin-bottom:8px;">
+                ${generatedOtp ? `${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(verifiedAccount?.phone || '')}</span>` : ''}
+              </div>
               <div class="form-group">
-                <label>${escapeHtml(t('storePass'))} / ${escapeHtml(t('recoveryWord'))}</label>
-                <input type="text" id="recoverWordInput" placeholder="${escapeHtml(t('storePassPlaceholder'))} / ${escapeHtml(t('recoveryWordPlaceholder'))}">
+                <label>${escapeHtml(t('otpLabel'))} *</label>
+                <input type="text" id="otpCodeInput" maxlength="6" inputmode="numeric" placeholder="${escapeHtml(t('otpPlaceholder'))}">
               </div>
-            ` : `
               <div class="form-group">
-                <label>${escapeHtml(t('recoveryWord'))} *</label>
-                <input type="text" id="recoverWordInput" required placeholder="${escapeHtml(t('recoveryWordPlaceholder'))}">
+                <label>${escapeHtml(t('newPassLabel'))} *</label>
+                <input type="password" id="newStorePassInput" placeholder="${escapeHtml(t('newPassPlaceholder'))}">
               </div>
-            `}
-            <div id="recoverResultBox" style="margin:10px 0; font-weight:700;"></div>
-            ${activeTab === 'recover' ? `
-              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-                <button type="submit" class="btn-primary btn-block">${escapeHtml(t('recoverSubmitBtn'))}</button>
-                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
-              </div>
-            ` : activeTab === 'change' ? `
-              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-                <button type="button" class="btn-primary btn-block" id="btnSendVerificationOtp">
-                  ${escapeHtml(t('sendOtpBtn'))}
-                </button>
-                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
-              </div>
-              <div id="otpVerificationStepBox" class="isk-otp-box hidden">
-                <div id="otpSentBanner" style="font-size:0.84rem; font-weight:700; color:#059669; margin-bottom:8px;"></div>
-                <div class="form-group">
-                  <label>${escapeHtml(t('otpLabel'))} *</label>
-                  <input type="text" id="otpCodeInput" maxlength="6" inputmode="numeric" placeholder="${escapeHtml(t('otpPlaceholder'))}">
-                </div>
-                <div class="form-group">
-                  <label>${escapeHtml(t('newPassLabel'))} *</label>
-                  <input type="password" id="newStorePassInput" placeholder="${escapeHtml(t('newPassPlaceholder'))}">
-                </div>
-                <button type="button" class="btn-primary btn-block" id="btnApplyNewPassword">
-                  ${escapeHtml(t('confirmNewPassBtn'))}
-                </button>
-              </div>
-            ` : `
-              <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
-                <button type="button" class="btn-secondary" style="flex:1;" id="btnVerifyAndShowRecWord">
-                  ${escapeHtml(t('showRecWordBtn'))}
-                </button>
-                <button type="button" class="btn-secondary" id="closeStoreRecoveryBtn">✕</button>
-              </div>
-              <div class="isk-otp-box" style="margin-top:12px;">
-                <div class="form-group">
-                  <label>${escapeHtml(t('newRecWordLabel'))} *</label>
-                  <input type="text" id="newRecWordInput" placeholder="${escapeHtml(t('newRecWordPlaceholder'))}">
-                </div>
-                <button type="button" class="btn-primary btn-block" id="btnApplyNewRecWord">
-                  ${escapeHtml(t('saveRecWordBtn'))}
-                </button>
-              </div>
-            `}
-          </form>
-          <div class="isk-admin-assist-box">
-            <div style="font-size:0.82rem; color:var(--text-muted); margin-bottom:8px;">
-              ${escapeHtml(t('adminAssistHint'))}
+              <button type="button" class="btn-primary btn-block" id="btnConfirmNewPass">
+                ${escapeHtml(t('confirmNewPassBtn'))}
+              </button>
             </div>
-            <button type="button" class="btn-secondary btn-block" id="btnRequestAdminAssist">
+          ` : ''}
+
+          <div id="recoverResultBox" style="margin-top:12px; font-weight:700;"></div>
+
+          <div style="margin-top:12px; padding-top:10px; border-top:1px dashed var(--border, #cbd5e1); font-size:0.8rem; color:var(--text-muted); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>${escapeHtml(t('adminAssistHint'))}</span>
+            <button type="button" class="store-link-btn" id="openAdminAssistFromRecoverBtn">
               ${escapeHtml(t('adminAssistBtn'))}
             </button>
           </div>
@@ -4574,201 +4988,138 @@
       modal.style.display = 'flex';
       syncInputPlaceholdersByLanguage();
 
-      $('#closeStoreRecoveryBtn', modal)?.addEventListener('click', () => {
+      $('#closeRecoverModalBtn', modal)?.addEventListener('click', () => {
         modal.style.display = 'none';
       });
-
-      $('#btnRequestAdminAssist', modal)?.addEventListener('click', () => {
-        const currentPhone = ($('#recoverPhoneInput', modal)?.value || '').trim();
-        modal.style.display = 'none';
-        if (state.adminActive) {
-          window.openAdminStoreAssistModal(currentPhone);
-        } else {
-          const waPhone = String(getCfg().ADMIN_PHONE || '').replace(/\D/g, '');
-          const msg = `${t('adminAssistBtn')} — ${t('phone')}: ${currentPhone || '-'}`;
-          if (waPhone) {
-            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
-          }
-          const pinModal = $('#adminPinModal');
-          if (pinModal) {
-            pinModal.classList.remove('hidden');
-            pinModal.style.display = 'flex';
-            syncInputPlaceholdersByLanguage();
-          }
-        }
-      });
-
-      $('#tabRecoverMode', modal)?.addEventListener('click', () => {
+      $('#tabRecoverBtn', modal)?.addEventListener('click', () => {
         activeTab = 'recover';
-        generatedOtp = '';
-        verifiedAccountForChange = null;
-        verifiedAccountForRecWord = null;
         renderModalContent();
       });
-
-      $('#tabChangePassMode', modal)?.addEventListener('click', () => {
+      $('#tabChangePassBtn', modal)?.addEventListener('click', () => {
         activeTab = 'change';
-        generatedOtp = '';
-        verifiedAccountForChange = null;
-        verifiedAccountForRecWord = null;
         renderModalContent();
       });
-
-      $('#tabRecWordMode', modal)?.addEventListener('click', () => {
-        activeTab = 'recoveryWord';
-        generatedOtp = '';
-        verifiedAccountForChange = null;
-        verifiedAccountForRecWord = null;
+      $('#tabChangeRecWordBtn', modal)?.addEventListener('click', () => {
+        activeTab = 'recword';
         renderModalContent();
       });
+      $('#openAdminAssistFromRecoverBtn', modal)?.addEventListener('click', () => {
+        const q = ($('#recoverPhoneInput', modal)?.value || '').trim();
+        modal.style.display = 'none';
+        window.openAdminStoreAssistModal(q);
+      });
 
-      const formEl = $('#storeRecoveryForm', modal);
-      formEl?.addEventListener('submit', async ev => {
-        ev.preventDefault();
-        const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
-        const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
+      const verifyInputs = async () => {
+        const phoneDigits = normalizePhoneDigits($('#recoverPhoneInput', modal)?.value || '');
+        const wordNorm = normalizeText($('#recoverWordInput', modal)?.value || '');
+        const reg = await syncStoresFromCloud();
+        return findStoreAccountByPhoneAndWord(reg, phoneDigits, wordNorm);
+      };
+
+      $('#btnVerifyRecover', modal)?.addEventListener('click', async () => {
         const resultBox = $('#recoverResultBox', modal);
-        const registry = await syncStoresFromCloud();
-        const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
-        if (!matchedEntry) {
+        const found = await verifyInputs();
+        if (!found) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('recoverNotFound');
           }
           return;
         }
+        verifiedAccount = found;
+        if ($('#storeName')) $('#storeName').value = found.storeName;
+        if ($('#storeReservationPass')) $('#storeReservationPass').value = found.password;
+        if ($('#storeRecoveryWord')) $('#storeRecoveryWord').value = found.recoveryWord;
+        if ($('#phone')) $('#phone').value = found.phone;
+        state.verifiedStoreName = normalizeText(found.storeName);
+        state.verifiedStorePassword = found.password;
+        ensureHeaderLoginButton();
         if (resultBox) {
           resultBox.style.color = '#059669';
           resultBox.innerHTML = `
             <div>${escapeHtml(t('recoverFoundPrefix'))}</div>
-            <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
-              🏪 ${escapeHtml(matchedEntry.storeName)} — 🔑 <span dir="ltr">${escapeHtml(matchedEntry.password)}</span>
-            </div>
+            <div style="margin-top:6px;">🏪 <strong>${escapeHtml(found.storeName)}</strong></div>
+            <div>🔑 ${escapeHtml(t('storePass'))}: <span dir="ltr"><strong>${escapeHtml(found.password)}</strong></span></div>
           `;
         }
-        if ($('#storeName')) $('#storeName').value = matchedEntry.storeName || '';
-        if ($('#storeReservationPass')) $('#storeReservationPass').value = matchedEntry.password || '';
       });
 
-      const resolveStoreForRecWord = async () => {
-        const rawPhone = ($('#recoverPhoneInput', modal)?.value || '').trim();
-        const secretOrWordRaw = ($('#recoverWordInput', modal)?.value || '').trim();
-        const wordNorm = normalizeText(secretOrWordRaw);
-        const registry = await syncStoresFromCloud();
-        const byPhone = findStoreByPhone(rawPhone, registry);
-        if (!byPhone) return null;
-        const phoneDigits = normalizePhoneDigits(rawPhone);
-        const storePhoneDigits = normalizePhoneDigits(byPhone.phone);
-        if (!storePhoneDigits || !phonesMatch(storePhoneDigits, phoneDigits)) {
-          return null;
-        }
-        const matchesPass = Boolean(byPhone.password && secretOrWordRaw && String(byPhone.password) === secretOrWordRaw);
-        const matchesRec = Boolean(byPhone.recoveryWord && wordNorm && normalizeText(byPhone.recoveryWord) === wordNorm);
-        if (!matchesPass && !matchesRec) {
-          return null;
-        }
-        return byPhone;
-      };
-
-      $('#btnVerifyAndShowRecWord', modal)?.addEventListener('click', async () => {
+      $('#btnShowRecWord', modal)?.addEventListener('click', async () => {
         const resultBox = $('#recoverResultBox', modal);
-        const matched = await resolveStoreForRecWord();
-        if (!matched) {
-          verifiedAccountForRecWord = null;
+        const revealBox = $('#recWordRevealBox', modal);
+        const found = await verifyInputs();
+        if (!found) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('recoverNotFound');
           }
           return;
         }
-        verifiedAccountForRecWord = matched;
-        if (resultBox) {
-          resultBox.style.color = '#059669';
-          resultBox.innerHTML = `
-            <div>🏪 ${escapeHtml(matched.storeName)} — 🛡️ ${escapeHtml(t('recoveryWord'))}:</div>
-            <div style="margin-top:6px; padding:8px; border-radius:8px; background:rgba(16,185,129,0.12);">
-              <strong>${escapeHtml(matched.recoveryWord || '—')}</strong>
+        verifiedAccount = found;
+        if (resultBox) resultBox.textContent = '';
+        if (revealBox) {
+          revealBox.innerHTML = `
+            <div class="isk-otp-box">
+              🏪 <strong>${escapeHtml(found.storeName)}</strong> • 🛡️ ${escapeHtml(t('recoveryWord'))}: <strong>${escapeHtml(found.recoveryWord)}</strong>
             </div>
           `;
         }
       });
 
-      $('#btnApplyNewRecWord', modal)?.addEventListener('click', async () => {
-        const newWord = ($('#newRecWordInput', modal)?.value || '').trim();
+      $('#btnSaveNewRecWord', modal)?.addEventListener('click', async () => {
         const resultBox = $('#recoverResultBox', modal);
-        const matched = verifiedAccountForRecWord || (await resolveStoreForRecWord());
-        if (!matched) {
+        const found = verifiedAccount || await verifyInputs();
+        const nextWord = ($('#newRecWordInput', modal)?.value || '').trim();
+        if (!found) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('recoverNotFound');
           }
           return;
         }
-        if (newWord.length < 2) {
+        if (nextWord.length < 2) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('newRecWordShort');
           }
           return;
         }
-        await updateStoreRecoveryWordEverywhere(matched, newWord);
-        verifiedAccountForRecWord = { ...matched, recoveryWord: newWord };
-        alert(t('recWordChangedSuccess'));
+        await updateStoreRecoveryWordEverywhere(found, nextWord);
+        verifiedAccount = { ...found, recoveryWord: nextWord };
         if (resultBox) {
           resultBox.style.color = '#059669';
-          resultBox.textContent = `${t('recWordChangedSuccess')} (${newWord})`;
+          resultBox.textContent = t('recWordChangedSuccess');
         }
       });
 
-      $('#btnSendVerificationOtp', modal)?.addEventListener('click', async () => {
-        const phoneInput = $('#recoverPhoneInput', modal).value.trim().replace(/\D/g, '');
-        const wordInput = normalizeText($('#recoverWordInput', modal).value.trim());
+      $('#btnSendChangeOtp', modal)?.addEventListener('click', async () => {
         const resultBox = $('#recoverResultBox', modal);
-        const registry = await syncStoresFromCloud();
-        const matchedEntry = findStoreAccountByPhoneAndWord(registry, phoneInput, wordInput);
-        if (!matchedEntry) {
-          verifiedAccountForChange = null;
-          generatedOtp = '';
-          $('#otpVerificationStepBox', modal)?.classList.add('hidden');
+        const found = await verifyInputs();
+        if (!found) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('recoverNotFound');
           }
           return;
         }
-        const ownerPhoneDigits = normalizePhoneDigits(matchedEntry.phone);
-        if (!ownerPhoneDigits || !phonesMatch(ownerPhoneDigits, phoneInput)) {
-          verifiedAccountForChange = null;
-          generatedOtp = '';
-          $('#otpVerificationStepBox', modal)?.classList.add('hidden');
-          if (resultBox) {
-            resultBox.style.color = '#dc2626';
-            resultBox.textContent = t('phoneAlreadyReservedError');
-          }
-          return;
-        }
-        verifiedAccountForChange = matchedEntry;
+        verifiedAccount = found;
         generatedOtp = String(Math.floor(100000 + Math.random() * 900000));
-        const otpBox = $('#otpVerificationStepBox', modal);
-        const otpBanner = $('#otpSentBanner', modal);
-        if (otpBox) otpBox.classList.remove('hidden');
-        if (otpBanner) {
-          otpBanner.innerHTML = `
-            <div>${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(ownerPhoneDigits)}</span></div>
-          `;
-        }
         if (resultBox) resultBox.textContent = '';
-        const waMsg = `Iska Iibi Verification Code (${matchedEntry.storeName}): ${generatedOtp}`;
-        try {
-          window.open(`https://wa.me/${ownerPhoneDigits}?text=${encodeURIComponent(waMsg)}`, '_blank', 'noopener');
-        } catch (_) {}
+        const otpBox = $('#otpDispatchBox', modal);
+        const noticeEl = $('#otpSentNoticeText', modal);
+        if (otpBox) otpBox.style.display = 'block';
+        if (noticeEl) {
+          noticeEl.innerHTML = `${escapeHtml(t('otpSentNotice'))} <span dir="ltr">${escapeHtml(found.phone)}</span>`;
+        }
+        const ownerWaText = `${t('otpSentNotice')} ${generatedOtp} — ${found.storeName}`;
+        window.open(whatsappUrl(found.phone, found.storeName, ownerWaText), '_blank', 'noopener,noreferrer');
       });
 
-      $('#btnApplyNewPassword', modal)?.addEventListener('click', async () => {
+      $('#btnConfirmNewPass', modal)?.addEventListener('click', async () => {
+        const resultBox = $('#recoverResultBox', modal);
         const enteredOtp = ($('#otpCodeInput', modal)?.value || '').trim();
         const newPass = ($('#newStorePassInput', modal)?.value || '').trim();
-        const resultBox = $('#recoverResultBox', modal);
-        if (!generatedOtp || enteredOtp !== generatedOtp) {
+        if (!verifiedAccount || !generatedOtp || enteredOtp !== generatedOtp) {
           if (resultBox) {
             resultBox.style.color = '#dc2626';
             resultBox.textContent = t('otpInvalid');
@@ -4782,18 +5133,20 @@
           }
           return;
         }
-        if (!verifiedAccountForChange) return;
-        await updateStorePasswordEverywhere(verifiedAccountForChange, newPass);
-        alert(t('passwordChangedSuccess'));
-        ensureHeaderLoginButton();
-        modal.style.display = 'none';
+        await updateStorePasswordEverywhere(verifiedAccount, newPass);
+        generatedOtp = '';
+        if (resultBox) {
+          resultBox.style.color = '#059669';
+          resultBox.textContent = t('passwordChangedSuccess');
+        }
       });
     };
 
     renderModalContent();
   };
 
-  window.openSiteLoginModal = function() {
+  window.openSiteLoginModal = async function() {
+    await syncStoresFromCloud();
     let modal = $('#siteLoginChoiceModal');
     if (!modal) {
       modal = document.createElement('div');
@@ -4802,468 +5155,423 @@
       document.body.appendChild(modal);
     }
 
-    modal.innerHTML = `
-      <div class="custom-overlay-card">
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-          <h3 style="margin:0;">${escapeHtml(t('loginModalTitle'))}</h3>
-          <button type="button" class="btn-secondary" id="closeSiteLoginBtn">✕</button>
-        </div>
-        <p style="font-size:0.86rem; color:var(--text-muted); margin-top:6px;">
-          ${escapeHtml(t('loginModalSub'))}
-        </p>
-        <div id="siteLoginActionArea" style="display:flex; flex-direction:column; gap:12px; margin-top:14px;">
-          <div class="isk-login-choice-card">
-            <strong>${escapeHtml(t('existingClientBtn'))}</strong>
-            <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('existingClientSub'))}</span>
-            <button type="button" class="btn-primary" id="btnChooseExistingClient" style="margin-top:6px;">
-              ${escapeHtml(t('existingClientBtn'))}
-            </button>
+    const renderLoginView = (mode = 'menu') => {
+      modal.innerHTML = `
+        <div class="custom-overlay-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <h3 style="margin:0;">${escapeHtml(t('loginModalTitle'))}</h3>
+            <button type="button" class="btn-secondary" id="closeSiteLoginBtn">✕</button>
           </div>
-          <div class="isk-login-choice-card">
-            <strong>${escapeHtml(t('newClientBtn'))}</strong>
-            <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('newClientSub'))}</span>
-            <button type="button" class="btn-secondary" id="btnChooseNewClient" style="margin-top:6px;">
-              ${escapeHtml(t('newClientBtn'))}
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-    modal.style.display = 'flex';
+          <p style="font-size:0.85rem; color:var(--text-muted); margin-top:6px;">
+            ${escapeHtml(t('loginModalSub'))}
+          </p>
 
-    $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
-      modal.style.display = 'none';
-    });
-
-    $('#btnChooseNewClient', modal)?.addEventListener('click', () => {
-      state.clientMode = 'new';
-      state.verifiedStoreName = '';
-      state.verifiedStorePassword = '';
-      ensureHeaderLoginButton();
-      modal.style.display = 'none';
-      window.openAddModal();
-      if ($('#storeName')) {
-        $('#storeName').value = '';
-        $('#storeName').focus();
-      }
-      if ($('#storeReservationPass')) {
-        $('#storeReservationPass').value = '';
-      }
-      if ($('#storeRecoveryWord')) {
-        $('#storeRecoveryWord').value = '';
-      }
-    });
-
-    $('#btnChooseExistingClient', modal)?.addEventListener('click', () => {
-      const area = $('#siteLoginActionArea', modal);
-      if (!area) return;
-      area.innerHTML = `
-        <div class="form-group">
-          <label>${escapeHtml(t('store'))} *</label>
-          <input type="text" id="loginExistingStoreInput" placeholder="${escapeHtml(t('storePlaceholder'))}" required>
-        </div>
-        <div class="form-group">
-          <label>${escapeHtml(t('storePass'))} *</label>
-          <input type="password" id="loginExistingPassInput" placeholder="${escapeHtml(t('storePassPlaceholder'))}" required>
-        </div>
-        <button type="button" class="btn-primary btn-block" id="btnSubmitExistingLogin">
-          ✅ ${escapeHtml(t('existingClientBtn'))}
-        </button>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginRecoverPass">
-            ${escapeHtml(t('recoverTabBtn'))}
-          </button>
-          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginChangePass">
-            ${escapeHtml(t('changePassTabBtn'))}
-          </button>
-          <button type="button" class="btn-secondary" style="flex:1;" id="btnLoginChangeRecWord">
-            ${escapeHtml(t('changeRecWordTabBtn'))}
-          </button>
+          ${mode === 'menu' ? `
+            <div style="display:flex; flex-direction:column; gap:10px; margin-top:12px;">
+              <div class="isk-login-choice-card">
+                <strong>${escapeHtml(t('existingClientBtn'))}</strong>
+                <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('existingClientSub'))}</span>
+                <button type="button" class="btn-primary" id="chooseExistingClientBtn" style="margin-top:4px;">
+                  ${escapeHtml(t('existingClientBtn'))}
+                </button>
+              </div>
+              <div class="isk-login-choice-card">
+                <strong>${escapeHtml(t('newClientBtn'))}</strong>
+                <span style="font-size:0.82rem; color:var(--text-muted);">${escapeHtml(t('newClientSub'))}</span>
+                <button type="button" class="btn-secondary" id="chooseNewClientBtn" style="margin-top:4px;">
+                  ${escapeHtml(t('newClientBtn'))}
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="form-group" style="margin-top:10px;">
+              <label>${escapeHtml(t('store'))} *</label>
+              <input type="text" id="loginExistingStoreInput" placeholder="${escapeHtml(t('storePlaceholder'))}">
+            </div>
+            <div class="form-group">
+              <label>${escapeHtml(t('storePass'))} *</label>
+              <input type="password" id="loginExistingPassInput" placeholder="${escapeHtml(t('storePassPlaceholder'))}">
+            </div>
+            <div id="existingLoginError" style="color:#dc2626; font-size:0.84rem; font-weight:700; margin-bottom:8px;"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="submitExistingLoginBtn" style="flex:1;">
+                ${escapeHtml(t('existingClientBtn'))}
+              </button>
+              <button type="button" class="btn-secondary" id="backToLoginMenuBtn">
+                ${escapeHtml(t('prevStepBtn'))}
+              </button>
+            </div>
+            <div style="margin-top:10px; text-align:center;">
+              <button type="button" class="store-link-btn" id="openRecoverFromLoginBtn">
+                ${escapeHtml(t('recoverPassBtn'))}
+              </button>
+            </div>
+          `}
         </div>
       `;
+      modal.style.display = 'flex';
       syncInputPlaceholdersByLanguage();
 
-      $('#btnLoginRecoverPass', area)?.addEventListener('click', () => {
+      $('#closeSiteLoginBtn', modal)?.addEventListener('click', () => {
         modal.style.display = 'none';
-        window.openStorePasswordRecoveryModal('recover');
       });
 
-      $('#btnLoginChangePass', area)?.addEventListener('click', () => {
-        modal.style.display = 'none';
-        window.openStorePasswordRecoveryModal('change');
+      $('#chooseExistingClientBtn', modal)?.addEventListener('click', () => {
+        renderLoginView('existing');
       });
 
-      $('#btnLoginChangeRecWord', area)?.addEventListener('click', () => {
+      $('#chooseNewClientBtn', modal)?.addEventListener('click', () => {
+        state.clientMode = 'new';
+        state.onboardingCompleted = true;
+        state.verifiedStoreName = '';
+        state.verifiedStorePassword = '';
+        ensureHeaderLoginButton();
         modal.style.display = 'none';
-        window.openStorePasswordRecoveryModal('recoveryWord');
+        if (typeof window.openAddModal === 'function') {
+          window.openAddModal();
+        }
+        window.setListingWizardStep(1);
+        if ($('#storeName')) {
+          $('#storeName').value = '';
+          $('#storeName').focus();
+        }
+        if ($('#storeReservationPass')) $('#storeReservationPass').value = '';
+        if ($('#storeRecoveryWord')) $('#storeRecoveryWord').value = '';
+        alert(t('newClientPrepared'));
       });
 
-      $('#btnSubmitExistingLogin', area)?.addEventListener('click', async () => {
-        const sName = ($('#loginExistingStoreInput', area)?.value || '').trim();
-        const sPass = ($('#loginExistingPassInput', area)?.value || '').trim();
+      $('#backToLoginMenuBtn', modal)?.addEventListener('click', () => {
+        renderLoginView('menu');
+      });
+
+      $('#openRecoverFromLoginBtn', modal)?.addEventListener('click', () => {
+        modal.style.display = 'none';
+        window.openPasswordRecoveryModal('recover');
+      });
+
+      $('#submitExistingLoginBtn', modal)?.addEventListener('click', async () => {
+        const sName = ($('#loginExistingStoreInput', modal)?.value || '').trim();
+        const sPass = ($('#loginExistingPassInput', modal)?.value || '').trim();
+        const errBox = $('#existingLoginError', modal);
+        const reg = await syncStoresFromCloud();
         const norm = normalizeText(sName);
-        await syncStoresFromCloud();
-        const reg = findStoreByName(sName);
-        if (!sName || !sPass) {
-          const missMsg = state.language === 'ar'
-            ? 'يرجى إدخال اسم المتجر وكلمة السر معاً لإتمام الدخول.'
-            : state.language === 'so'
-            ? 'Fadlan geli magaca dukaanka iyo furaha sirta ah.'
-            : 'Please enter both the store name and password to sign in.';
-          alert(missMsg);
-          if (!sName) $('#loginExistingStoreInput', area)?.focus();
-          else $('#loginExistingPassInput', area)?.focus();
-          return;
-        }
-        if (!reg) {
-          const notFoundMsg = state.language === 'ar'
-            ? 'اسم المتجر غير مسجل بعد: تأكد من كتابة الاسم بدقة أو اختر "تسجيل متجر جديد".'
-            : state.language === 'so'
-            ? 'Magaca dukaanka weli lama diiwaangelin: hubi qoraalka ama dooro "Diiwaangelin Dukaan Cusub".'
-            : 'Store name not found: check spelling or choose "New Store Registration".';
-          pushUserNotification(t('store'), notFoundMsg, 'error');
-          alert(notFoundMsg);
-          $('#loginExistingStoreInput', area)?.focus();
-          return;
-        }
-        if (String(reg.password) !== String(sPass)) {
-          const wrongPassMsg = state.language === 'ar'
-            ? 'كلمة سر المتجر غير مطابقة: تحقق من الأحرف والأرقام أو استخدم خيار "استرداد كلمة السر".'
-            : state.language === 'so'
-            ? 'Furaha sirta ah ee dukaanku waa khalad: hubi furaha ama isticmaal "Soo Celi Furaha".'
-            : 'Incorrect store password: check your password or use "Recover Password".';
-          pushUserNotification(reg.storeName || sName, wrongPassMsg, 'error');
-          alert(wrongPassMsg);
-          $('#loginExistingPassInput', area)?.focus();
+        const found = findStoreByName(sName, reg);
+        if (!norm || !found || String(found.password || '') !== sPass) {
+          if (errBox) errBox.textContent = t('storeAlreadyReservedError');
           return;
         }
         state.clientMode = 'existing';
+        state.onboardingCompleted = true;
         state.verifiedStoreName = norm;
-        state.verifiedStorePassword = String(sPass);
-        if ($('#storeName')) $('#storeName').value = reg.storeName || sName;
-        if ($('#storeReservationPass')) $('#storeReservationPass').value = String(sPass);
-        if ($('#storeRecoveryWord') && reg.recoveryWord) $('#storeRecoveryWord').value = reg.recoveryWord;
-        if ($('#phone') && reg.phone && !$('#phone').value) $('#phone').value = reg.phone;
+        state.verifiedStorePassword = sPass;
+        if ($('#storeName')) $('#storeName').value = found.storeName || sName;
+        if ($('#storeReservationPass')) $('#storeReservationPass').value = sPass;
+        if ($('#storeRecoveryWord') && found.recoveryWord) $('#storeRecoveryWord').value = found.recoveryWord;
+        if ($('#phone') && found.phone) $('#phone').value = found.phone;
         ensureHeaderLoginButton();
         modal.style.display = 'none';
-        alert(`${t('existingClientSuccess')} (${reg.storeName || sName})`);
+        alert(t('existingClientSuccess'));
       });
-    });
-  };
-
-  window.handlePublishSubmit = async function(event) {
-    event.preventDefault();
-    const form = $('#addListingForm');
-    const submit = $('#submitBtn');
-    if (state.loading) return;
-
-    if (!validateStepOneFields()) {
-      window.setListingWizardStep(1);
-      return;
-    }
-    if (!validateStepTwoFields()) {
-      window.setListingWizardStep(2);
-      return;
-    }
-
-    const val = id => {
-      const el = document.getElementById(id);
-      return el ? el.value.trim() : '';
     };
 
-    const storeNameVal = val('storeName');
-    const storePassVal = val('storeReservationPass');
-    const storeRecWordVal = val('storeRecoveryWord');
-    const phoneVal = val('phone');
+    renderLoginView('menu');
+  };
 
-    const storeCheck = await validateOrReserveStoreName(storeNameVal, storePassVal, storeRecWordVal, phoneVal);
-    if (!storeCheck.ok) {
-      window.setListingWizardStep(1);
-      alert(storeCheck.reason);
-      if (storeCheck.showRecoveryOption) {
-        window.openStorePasswordRecoveryModal('recover');
-      } else if (storeCheck.focusRecovery) {
-        $('#storeRecoveryWord')?.focus();
-      } else {
-        $('#storeName')?.focus();
-      }
-      return;
-    }
+  function initAddListingForm() {
+    const form = $('#addListingForm');
+    if (!form) return;
+    ensureAddFormExtraFields();
 
-    ensureHeaderLoginButton();
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (state.loading) return;
 
-    let filesToUpload = [];
-    if (state.imageUploadMode === 'single') {
-      if (!state.singleImageFile) {
-        alert(t('singleImageRequired'));
-        $('#singleImageInput')?.click();
+      const storeName = ($('#storeName')?.value || '').trim();
+      const storePass = ($('#storeReservationPass')?.value || '').trim();
+      const recoveryWord = ($('#storeRecoveryWord')?.value || '').trim();
+      const title = ($('#title')?.value || '').trim();
+      const category = resolveCategoryValue(($('#category')?.value || '').trim());
+      const locationVal = ($('#location')?.value || '').trim();
+      const priceRaw = ($('#price')?.value || '').trim();
+      const currency = ($('#currency')?.value || 'USD').trim();
+      const isNegotiable = Boolean($('#isNegotiable')?.checked);
+      const phone = ($('#phone')?.value || '').trim();
+      const rawDesc = ($('#description')?.value || '').trim();
+      const pinCode = ($('#pinCode')?.value || '').trim();
+
+      if (!validateStepOneFields()) {
+        window.setListingWizardStep(1);
         return;
       }
-      filesToUpload = [state.singleImageFile];
-    } else {
-      const fourSideFiles = state.angleFiles.filter(Boolean);
-      if (fourSideFiles.length < 4) {
-        alert(t('imageRequired'));
-        const firstEmptyIdx = state.angleFiles.findIndex(f => !f);
-        const targetInput = $(`#sideInput${firstEmptyIdx >= 0 ? firstEmptyIdx : 0}`);
-        targetInput?.click();
+      if (!validateStepTwoFields()) {
+        window.setListingWizardStep(2);
         return;
       }
-      filesToUpload = fourSideFiles;
-    }
 
-    state.loading = true;
-    if (submit) {
-      submit.disabled = true;
-      submit.textContent = t('publishing');
-    }
-
-    try {
-      const imageUrls = [];
-      for (const file of filesToUpload) {
-        const url = await db.uploadImage(file);
-        if (url) imageUrls.push(url);
-      }
-      if (!imageUrls.length) throw new Error(t('imageError'));
-
-      let videoUrl = '';
-      if (state.selectedVideo) {
-        if (typeof db.uploadFile === 'function') {
-          videoUrl = await db.uploadFile(state.selectedVideo);
+      const storeCheck = await validateOrReserveStoreName(storeName, storePass, recoveryWord, phone);
+      if (!storeCheck.ok) {
+        alert(storeCheck.reason);
+        window.setListingWizardStep(1);
+        if (storeCheck.focusRecovery) {
+          $('#storeRecoveryWord')?.focus();
+        } else if (storeCheck.showRecoveryOption) {
+          window.openPasswordRecoveryModal();
         } else {
-          videoUrl = await db.uploadImage(state.selectedVideo);
+          $('#storeName')?.focus();
         }
-      }
-
-      const storeAdsCount = state.listings.filter(
-        x => normalizeText(x.store_name) === normalizeText(storeNameVal)
-      ).length;
-      const priceValue = val('price');
-      const categorySpecs = collectDynamicCategorySpecs();
-      const baseDescription = val('description');
-      const encodedSpecsSuffix = categorySpecs
-        ? `\n[SPECS:${Object.entries(categorySpecs).map(([k, v]) => `${k}=${String(v).replace(/[\]|=]/g, ' ')}`).join('|')}]`
-        : '';
-
-      const listingData = {
-        title: val('title'),
-        store_name: storeNameVal,
-        store_password: storePassVal,
-        recovery_word: storeRecWordVal || loadStoreRegistryMerged()[normalizeText(storeNameVal)]?.recoveryWord || null,
-        store_item_no: storeAdsCount + 1,
-        category: val('category'),
-        location: val('location'),
-        price: priceValue === '' ? null : Number(priceValue),
-        currency: val('currency') || 'USD',
-        is_negotiable: Boolean($('#isNegotiable')?.checked),
-        phone: phoneVal,
-        description: `${baseDescription}${encodedSpecsSuffix}`,
-        pin_code: val('pinCode'),
-        image_url: imageUrls[0],
-        image_urls: imageUrls,
-        video_url: videoUrl || null,
-        is_free_promo: Boolean(state.freePromoActive),
-        views: 0,
-        status: 'approved',
-        is_approved: true,
-        is_hidden: false,
-        is_sold: false
-      };
-
-      await db.createListing(listingData);
-      if (form) form.reset();
-      state.wizardStep = 1;
-      syncCategorySelectAndPills();
-      renderDynamicCategoryFields($('#category')?.value || 'عقارات');
-
-      if (state.singleImagePreviewUrl) {
-        try { URL.revokeObjectURL(state.singleImagePreviewUrl); } catch (_) {}
-        state.singleImagePreviewUrl = '';
-      }
-      state.singleImageFile = null;
-      state.anglePreviewUrls.forEach(url => {
-        if (url) {
-          try { URL.revokeObjectURL(url); } catch (_) {}
-        }
-      });
-      state.angleFiles = [null, null, null, null];
-      state.anglePreviewUrls = ['', '', '', ''];
-      state.selectedImages = [];
-      state.selectedInvoice = null;
-
-      if (state.invoicePreviewUrl) {
-        try { URL.revokeObjectURL(state.invoicePreviewUrl); } catch (_) {}
-        state.invoicePreviewUrl = '';
-      }
-      if (state.videoPreviewUrl) {
-        try { URL.revokeObjectURL(state.videoPreviewUrl); } catch (_) {}
-        state.videoPreviewUrl = '';
-      }
-      state.selectedVideo = null;
-
-      $('#invoicePreview')?.classList.add('hidden');
-      $('#videoPreview')?.classList.add('hidden');
-      renderFourSidesInputs();
-      renderImagePreviews();
-      updateFeePreview();
-      applyWizardStepVisibility();
-      syncInputPlaceholdersByLanguage();
-      closeAddModal();
-      showPostUploadNotice();
-
-      if (document.body.dataset.page === 'add-listing') {
-        setTimeout(() => {
-          location.href = 'index.html';
-        }, 3500);
         return;
       }
-      await loadAndDisplayListings(state.search, state.category);
-    } catch (error) {
-      console.error('Listing submission failed:', error);
-      const msg = String(error?.message || '').toLowerCase();
-      alert(
-        msg.includes('image') || msg.includes('bucket') || msg.includes('storage')
-          ? `${t('imageError')} (${error.message})`
-          : `${t('error')} (${error?.message || ''})`
-      );
-    } finally {
-      state.loading = false;
-      if (submit) {
-        submit.disabled = false;
-        submit.textContent = `🚀 ${t('publish')}`;
+
+      const filesToUpload = state.imageUploadMode === 'single'
+        ? (state.singleImageFile ? [state.singleImageFile] : [])
+        : state.angleFiles.filter(Boolean);
+
+      if (state.imageUploadMode === 'single' && !filesToUpload.length) {
+        alert(t('singleImageRequired'));
+        window.setListingWizardStep(3);
+        return;
       }
-    }
-  };
+      if (state.imageUploadMode !== 'single' && filesToUpload.length < 4) {
+        alert(t('imageRequired'));
+        window.setListingWizardStep(3);
+        return;
+      }
 
-  window.openAddModal = function() {
-    const modal = $('#addModal');
-    if (modal) {
-      modal.classList.remove('hidden');
-      modal.style.display = 'flex';
-      state.wizardStep = 1;
-      ensureAddFormExtraFields();
-      renderDynamicCategoryFields($('#category')?.value || 'عقارات');
-      renderFourSidesInputs();
-      updateFeePreview();
-      syncFreePromoFormState();
-      applyWizardStepVisibility();
-      syncInputPlaceholdersByLanguage();
-      if (state.verifiedStoreName) {
-        const reg = loadStoreRegistryMerged()[state.verifiedStoreName];
-        if (reg && $('#storeName') && !$('#storeName').value) {
-          $('#storeName').value = reg.storeName || '';
+      const submitBtn = $('#submitBtn');
+      const originalBtnText = submitBtn ? submitBtn.textContent : '';
+      state.loading = true;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = `⏳ ${t('publishing')}`;
+      }
+
+      try {
+        const uploadedUrls = [];
+        for (const file of filesToUpload) {
+          if (typeof db.uploadImage === 'function') {
+            uploadedUrls.push(await db.uploadImage(file));
+          } else if (typeof db.uploadFile === 'function') {
+            uploadedUrls.push(await db.uploadFile(file));
+          } else {
+            uploadedUrls.push(await fileToDataUrl(file));
+          }
         }
-        if (state.verifiedStorePassword && $('#storeReservationPass') && !$('#storeReservationPass').value) {
-          $('#storeReservationPass').value = state.verifiedStorePassword;
+
+        let videoUrl = '';
+        if (state.selectedVideo) {
+          if (typeof db.uploadFile === 'function') {
+            videoUrl = await db.uploadFile(state.selectedVideo);
+          } else if (typeof db.uploadImage === 'function') {
+            videoUrl = await db.uploadImage(state.selectedVideo);
+          } else {
+            videoUrl = await fileToDataUrl(state.selectedVideo);
+          }
         }
-        if (reg && reg.recoveryWord && $('#storeRecoveryWord') && !$('#storeRecoveryWord').value) {
-          $('#storeRecoveryWord').value = reg.recoveryWord;
+
+        const catSpecs = collectDynamicCategorySpecs();
+        const specsTag = catSpecs
+          ? `\n[SPECS:${Object.entries(catSpecs).map(([k, v]) => `${k}=${v}`).join('|')}]`
+          : '';
+        const finalDescription = `${cleanDescriptionText(rawDesc)}${specsTag}`.trim();
+
+        const priceNumber = priceRaw === '' ? null : Number(priceRaw);
+        const nowDate = new Date();
+        const durationDays = 7;
+        const expiresAtIso = new Date(nowDate.getTime() + durationDays * 86400000).toISOString();
+
+        const payload = {
+          title,
+          category,
+          location: locationVal,
+          price: Number.isFinite(priceNumber) ? priceNumber : 0,
+          currency,
+          is_negotiable: isNegotiable,
+          phone,
+          whatsapp: phone,
+          store_name: storeName,
+          store_password: storePass,
+          recovery_word: recoveryWord || findStoreByName(storeName)?.recoveryWord || '',
+          description: finalDescription,
+          category_specs: catSpecs,
+          pin_code: pinCode,
+          duration_type: 'week',
+          fee_amount: 0,
+          is_free_promo: true,
+          invoice_url: '',
+          video_url: videoUrl,
+          image_url: uploadedUrls[0],
+          image_urls: uploadedUrls,
+          is_approved: true,
+          is_hidden: false,
+          is_sold: false,
+          status: 'approved',
+          expires_at: expiresAtIso,
+          views: 0
+        };
+
+        await db.createListing(payload);
+        form.reset();
+        state.singleImageFile = null;
+        if (state.singleImagePreviewUrl) {
+          try {
+            URL.revokeObjectURL(state.singleImagePreviewUrl);
+          } catch (_) {}
+          state.singleImagePreviewUrl = '';
+        }
+        state.angleFiles = [null, null, null, null];
+        state.anglePreviewUrls.forEach(u => {
+          if (u) {
+            try {
+              URL.revokeObjectURL(u);
+            } catch (_) {}
+          }
+        });
+        state.anglePreviewUrls = ['', '', '', ''];
+        state.selectedImages = [];
+        state.selectedInvoice = null;
+        state.invoicePreviewUrl = '';
+        state.selectedVideo = null;
+        if (state.videoPreviewUrl) {
+          try {
+            URL.revokeObjectURL(state.videoPreviewUrl);
+          } catch (_) {}
+          state.videoPreviewUrl = '';
+        }
+        const vPrev = $('#videoPreview');
+        if (vPrev) {
+          vPrev.innerHTML = '';
+          vPrev.classList.add('hidden');
+        }
+        revokePreviewUrls();
+        renderFourSidesInputs();
+        renderImagePreviews();
+        updateFeePreview();
+        renderDynamicCategoryFields($('#category')?.value || 'عقارات');
+        window.setListingWizardStep(1);
+
+        if (typeof window.closeAddModal === 'function') {
+          window.closeAddModal();
+        }
+        await loadAndDisplayListings(state.search, state.category);
+        showPostUploadNotice();
+      } catch (error) {
+        console.error('Publish failed:', error);
+        const rawErr = String(error?.message || '').toLowerCase();
+        const isMediaErr = rawErr.includes('storage') || rawErr.includes('bucket') || rawErr.includes('upload') || rawErr.includes('image') || rawErr.includes('file');
+        const msg = isMediaErr
+          ? `${t('imageError')} (${error?.message || ''})`
+          : `${t('error')} (${error?.message || ''})`;
+        pushUserNotification(t('error'), msg, 'error');
+        alert(msg);
+      } finally {
+        state.loading = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.textContent = originalBtnText || `🚀 ${t('publish')}`;
         }
       }
-    } else {
-      location.href = 'add-listing.html';
-    }
-  };
-
-  window.closeAddModal = function() {
-    const modal = $('#addModal');
-    if (modal) {
-      modal.style.display = 'none';
-      modal.classList.add('hidden');
-    }
-    scrollResultsToTop();
-  };
-
-  window.closeModal = function() {
-    const modal = $('#detailModal');
-    if (modal) {
-      modal.style.display = 'none';
-      modal.classList.add('hidden');
-    }
-    updateUrlParam('id', '');
-    scrollResultsToTop();
-  };
-
-  window.closeStoreModal = function() {
-    const modal = $('#storeModal');
-    if (modal) {
-      modal.style.display = 'none';
-      modal.classList.add('hidden');
-    }
-  };
-
-  function initTheme() {
-    const toggle = $('#themeToggle');
-    if (toggle) {
-      toggle.textContent = document.body.classList.contains('dark') ? '☀️' : '🌙';
-      toggle.addEventListener('click', () => {
-        document.body.classList.toggle('dark');
-        const dark = document.body.classList.contains('dark');
-        toggle.textContent = dark ? '☀️' : '🌙';
-      });
-    }
+    });
   }
 
-  window.shareCurrentStore = function() {
-    const url = state.storeFilter ? storeShareLink(state.storeFilter) : location.href;
-    window.copyShareLink(url);
-  };
-
-  window.exitStoreFilter = function() {
-    state.category = '';
-    state.search = '';
-    state.storeFilter = '';
-    state.quickFilter = 'all';
-    const search = $('#searchInput');
-    if (search) search.value = '';
-    syncStoreBanner();
-    updateUrlParam('store', '');
-    $$('#categoryPills .pill').forEach(button => {
-      button.classList.toggle('active', button.dataset.cat === 'الكل');
-    });
-    loadAndDisplayListings('', '').then(() => scrollResultsToTop());
-  };
-
-  // English ('en') is the official default language; Somali ('so') and Arabic ('ar') are optional
-  document.addEventListener('DOMContentLoaded', async () => {
-    injectCartonStyles();
-    loadStoreRegistryMerged();
-    getListingViewVisitorId();
+  function applyUrlParamsOnStart() {
     try {
-      const savedNotifs = getCookieValue('isk_notifications_log');
-      if (savedNotifs) {
-        const parsedNotifs = JSON.parse(savedNotifs);
-        if (Array.isArray(parsedNotifs)) state.notifications = parsedNotifs;
+      const params = new URLSearchParams(location.search);
+      const storeParam = params.get('store');
+      const idParam = params.get('id');
+      if (storeParam) {
+        state.storeFilter = storeParam.trim();
+        syncStoreBanner();
+        if (state.storeFilter) {
+          trackVisitorEvent('store_open', { store_name: state.storeFilter });
+        }
+      }
+      if (idParam) {
+        setTimeout(() => {
+          window.openListingDetails(encodeURIComponent(idParam));
+        }, 350);
       }
     } catch (_) {}
-    state.language = 'en';
-    state.wizardStep = 1;
-    initTheme();
+  }
+
+  window.exitStoreFilter = function() {
+    state.storeFilter = '';
+    syncStoreBanner();
+    updateUrlParam('store', '');
+    renderListings();
+  };
+
+  function bindModalCloseEvents() {
+    document.addEventListener('click', event => {
+      const detailModal = $('#detailModal');
+      if (detailModal && event.target === detailModal) {
+        detailModal.style.display = 'none';
+        detailModal.classList.add('hidden');
+      }
+      const addModal = $('#addModal');
+      if (addModal && event.target === addModal) {
+        addModal.style.display = 'none';
+        addModal.classList.add('hidden');
+      }
+      const adminModal = $('#adminPinModal');
+      if (adminModal && event.target === adminModal) {
+        window.closeAdminPinModal();
+      }
+      const postModal = $('#postUploadModal');
+      if (postModal && event.target === postModal) {
+        window.closePostUploadModal();
+      }
+      const visitorModal = $('#visitorActivityModal');
+      if (visitorModal && event.target === visitorModal) {
+        visitorModal.style.display = 'none';
+      }
+    });
+
+    document.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        const detailModal = $('#detailModal');
+        if (detailModal) {
+          detailModal.style.display = 'none';
+          detailModal.classList.add('hidden');
+        }
+        const addModal = $('#addModal');
+        if (addModal) {
+          addModal.style.display = 'none';
+          addModal.classList.add('hidden');
+        }
+        const visitorModal = $('#visitorActivityModal');
+        if (visitorModal) {
+          visitorModal.style.display = 'none';
+        }
+        window.closeAdminPinModal();
+        window.closePostUploadModal();
+      }
+    });
+  }
+
+  window.addEventListener('DOMContentLoaded', async () => {
+    try {
+      const rawNotifs = getCookieValue('isk_notifications_log');
+      if (rawNotifs) {
+        const parsedNotifs = JSON.parse(rawNotifs);
+        if (Array.isArray(parsedNotifs)) {
+          state.notifications = parsedNotifs.slice(0, 30);
+        }
+      }
+    } catch (_) {}
+
+    injectCartonStyles();
+    translateStaticPage();
     initSearchAndFilters();
-    initAdminLock();
     initMultipleImagePicker();
     initInvoicePicker();
-    $('#listingDuration')?.addEventListener('change', updateFeePreview);
+    initAddListingForm();
+    initAdminLock();
+    bindModalCloseEvents();
+    applyUrlParamsOnStart();
 
-    const params = new URLSearchParams(window.location.search);
-    const storeParam = params.get('store');
-    if (storeParam) {
-      state.storeFilter = storeParam.trim();
-    }
+    trackVisitorEvent('visit_start');
 
-    translateStaticPage();
-    syncStoreBanner();
-    if ($('#listingsGrid')) {
-      await loadAndDisplayListings();
-    }
-    await Promise.all([
-      syncFreePromoFromCloud(),
-      syncStoresFromCloud()
-    ]);
-
-    const targetId = params.get('id');
-    if (targetId) {
-      await window.openListingDetails(encodeURIComponent(targetId));
-    }
+    await syncFreePromoFromCloud();
+    await loadAndDisplayListings();
   });
 })();

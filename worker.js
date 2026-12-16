@@ -284,6 +284,25 @@ async function handleVisitorEvents(request, env) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/config') {
+  if (request.method !== 'GET') {
+    return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+
+  const supabaseUrl = String(env.SUPABASE_URL || '').trim();
+  const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
+
+  if (!supabaseUrl || !supabaseAnonKey) {
+    return jsonResponse({
+      error: 'Supabase public configuration missing'
+    }, 500);
+  }
+
+  return jsonResponse({
+    SUPABASE_URL: supabaseUrl,
+    SUPABASE_ANON_KEY: supabaseAnonKey
+  });
+}
 
     if (url.pathname === '/api/verify-admin') {
       if (request.method !== 'POST') {

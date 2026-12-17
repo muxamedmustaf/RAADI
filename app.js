@@ -222,7 +222,6 @@
   async function trackVisitorEvent(eventType, extra = {}) {
     const validTypes = new Set(['visit_start', 'store_open', 'listing_open']);
     if (!validTypes.has(eventType)) return;
-
     const visitorId = getListingViewVisitorId();
     const sessionId = getSessionTrackingId();
     const envInfo = detectClientEnvironment();

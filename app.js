@@ -2669,8 +2669,7 @@
     closeAllListingMenus('');
   });
 
-  window.openStoreFront = function(encodedStore) {
-    window.closeStoreModal = function() {
+  window.closeStoreModal = function() {
   const modal = document.getElementById('storeModal');
   if (!modal) return;
 
@@ -2678,15 +2677,30 @@
   modal.classList.add('hidden');
   document.body.classList.remove('modal-open');
 };
-    const storeName = decodeURIComponent(String(encodedStore || '')).trim();
-    state.storeFilter = storeName;
-    syncStoreBanner();
-    updateUrlParam('store', storeName);
-    if (storeName) {
-      trackVisitorEvent('store_open', { store_name: storeName });
-    }
-    renderListings();
-  };
+
+window.openStoreFront = function(encodedStore) {
+  const storeName = decodeURIComponent(String(encodedStore || '')).trim();
+  state.storeFilter = storeName;
+  syncStoreBanner();
+  updateUrlParam('store', storeName);
+
+  if (storeName) {
+    trackVisitorEvent('store_open', { store_name: storeName });
+  }
+
+  renderListings();
+};
+
+window.shareCurrentStore = function() {
+  const storeName = String(state.storeFilter || '').trim();
+
+  if (!storeName) {
+    alert('افتح صفحة المتجر أولاً.');
+    return;
+  }
+
+  window.copyShareLink(storeShareLink(storeName));
+};
 
   function buildCarton4DHtml(images, altText, containerId) {
     const list = images.length ? images : [getCfg().DEFAULT_IMG];
@@ -2757,27 +2771,20 @@
         if (startX === null) return;
         const delta = ev.clientX - startX;
         startX = null;
-        if (Math.abs(delta) > 25) {
-          ev.stopPropagation();
-          layoutFaces();
-          applyStep(delta < 0 ? step + 1 : step - 1);
-        }
-      });
-    });
-  }
+window.closeStoreModal = function() {
+  const modal = document.getElementById('storeModal');
+  if (!modal) return;
 
-  function positionHeroShowcaseRelativeToResults() {
-    const stage = $('#heroFloatStage');
-    const grid = $('#listingsGrid');
-    const qfBar = $('#quickFilterBar');
-    if (!stage || !grid) return;
-    const hasSearchQuery = Boolean(normalizeText(state.search));
-    if (hasSearchQuery) {
-      grid.insertAdjacentElement('afterend', stage);
-    } else {
-      const anchor = qfBar || grid;
-      anchor.insertAdjacentElement('beforebegin', stage);
-    }
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+};
+
+window.openStoreFront = function(encodedStore) {
+  const storeName = decodeURIComponent(String(encodedStore || '')).trim();
+  state.storeFilter = storeName;
+  syncStoreBanner();
+  updateUrlParam('store', storeName);
   }
 
   function renderFloatingHeroShowcase(approvedItems) {

@@ -2886,6 +2886,24 @@ window.shareCurrentStore = function() {
     positionHeroShowcaseRelativeToResults();
   }
 
+  function positionHeroShowcaseRelativeToResults() {
+  const grid = $('#listingsGrid');
+  if (!grid || !grid.parentNode) return;
+
+  const parent = grid.parentNode;
+
+  const elements = [
+    $('#freePromoPublicBanner'),
+    $('#heroFloatStage'),
+    $('#quickFilterBar')
+  ];
+
+  elements.forEach(element => {
+    if (element) {
+      parent.insertBefore(element, grid);
+    }
+  });
+}
   function syncFreePromoFormState() {
     const planCard = $('#iskSecPlanCard');
     const durationGroup = $('#listingDuration')?.closest('.form-group') || $('#listingDuration')?.parentElement;

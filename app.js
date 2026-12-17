@@ -5276,6 +5276,25 @@
 
     renderLoginView('menu');
   };
+  window.openAddModal = function() {
+  const modal = document.getElementById('addModal');
+  if (!modal) {
+    console.error('Add modal not found');
+    return;
+  }
+
+  modal.classList.remove('hidden');
+  modal.style.display = 'flex';
+  document.body.classList.add('modal-open');
+};
+  window.closeAddModal = function() {
+  const modal = document.getElementById('addModal');
+  if (!modal) return;
+
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+};
 
   function initAddListingForm() {
     const form = $('#addListingForm');

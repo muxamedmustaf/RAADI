@@ -2670,6 +2670,14 @@
   });
 
   window.openStoreFront = function(encodedStore) {
+    window.closeStoreModal = function() {
+  const modal = document.getElementById('storeModal');
+  if (!modal) return;
+
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+};
     const storeName = decodeURIComponent(String(encodedStore || '')).trim();
     state.storeFilter = storeName;
     syncStoreBanner();
@@ -5288,6 +5296,14 @@
 };
   window.closeAddModal = function() {
   const modal = document.getElementById('addModal');
+  if (!modal) return;
+
+  modal.style.display = 'none';
+  modal.classList.add('hidden');
+  document.body.classList.remove('modal-open');
+};
+  window.closeModal = function() {
+  const modal = document.getElementById('detailModal');
   if (!modal) return;
 
   modal.style.display = 'none';

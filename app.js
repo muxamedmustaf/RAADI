@@ -2771,20 +2771,12 @@ window.shareCurrentStore = function() {
         if (startX === null) return;
         const delta = ev.clientX - startX;
         startX = null;
-window.closeStoreModal = function() {
-  const modal = document.getElementById('storeModal');
-  if (!modal) return;
-
-  modal.style.display = 'none';
-  modal.classList.add('hidden');
-  document.body.classList.remove('modal-open');
-};
-
-window.openStoreFront = function(encodedStore) {
-  const storeName = decodeURIComponent(String(encodedStore || '')).trim();
-  state.storeFilter = storeName;
-  syncStoreBanner();
-  updateUrlParam('store', storeName);
+        if (Math.abs(delta) > 35) {
+          layoutFaces();
+          applyStep(step + (delta < 0 ? 1 : -1));
+        }
+      });
+    });
   }
 
   function renderFloatingHeroShowcase(approvedItems) {

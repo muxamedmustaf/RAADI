@@ -5734,3 +5734,13 @@ window.shareCurrentStore = function() {
       });
 
     })();
+
+    // Complete page initialization
+    bindModalCloseEvents();
+    applyUrlParamsOnStart();
+
+  });
+
+})();
+
+                          

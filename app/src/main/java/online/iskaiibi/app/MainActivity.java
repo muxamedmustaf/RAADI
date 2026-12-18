@@ -142,6 +142,11 @@ settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setLoadsImagesAutomatically(true);
+        // Correct mobile viewport rendering
+settings.setUseWideViewPort(true);
+settings.setLoadWithOverviewMode(false);
+settings.setTextZoom(100);
+webView.setInitialScale(0);
 
         webView.setWebViewClient(new WebViewClient() {
 

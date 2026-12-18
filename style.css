@@ -1228,3 +1228,28 @@ html[dir="ltr"] body {
     right: auto;
   }
 }
+
+
+/* FIX: ISKA IIBI MENU DISPLAY */
+.isk-header-menu-panel {
+  display: none !important;
+  flex-direction: column !important;
+  flex-wrap: nowrap !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
+  width: min(280px, calc(100vw - 40px)) !important;
+  height: auto !important;
+  z-index: 99999 !important;
+}
+
+.isk-header-menu-panel.is-open {
+  display: flex !important;
+}
+
+.isk-header-menu-panel > * {
+  width: 100% !important;
+  min-width: 0 !important;
+  flex-shrink: 0 !important;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+}

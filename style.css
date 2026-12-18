@@ -1165,30 +1165,45 @@ html[dir="ltr"] body {
 }
 
 
+
 /* =========================================
-   ISKA IIBI - HEADER MENU FINAL LAYOUT
+   ISKA IIBI - REBUILT HEADER LAYOUT
 ========================================= */
+
+/* Main header */
 
 .nav-content {
   position: relative;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
+  display: block !important;
+  width: 100%;
 }
 
-/* Menu icon */
+/* Dedicated top row */
+
+.isk-header-top-row {
+  display: flex !important;
+  width: 100%;
+  min-width: 0;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+/* Menu button */
 
 .isk-header-menu-toggle {
   display: inline-flex !important;
+
   align-items: center;
   justify-content: center;
 
-  order: 0;
   flex: 0 0 42px;
-
   width: 42px;
   height: 42px;
+
   padding: 0;
 
   border: 1px solid var(--border);
@@ -1198,43 +1213,67 @@ html[dir="ltr"] body {
   color: var(--text);
 
   font-size: 23px;
+  line-height: 1;
+
   cursor: pointer;
+  z-index: 10003;
 }
 
 /* Logo */
 
-.nav-content > .logo {
-  order: 1;
-  flex: 0 0 auto;
-  margin-inline-end: auto;
+.isk-header-top-row > .logo {
+  display: inline-flex !important;
+
+  flex: 0 1 auto;
+  min-width: 0;
+
+  margin: 0 !important;
+
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+
+  font-size: 1.2rem;
 }
 
 /* Publish button */
 
-.nav-content > #btnAddListing {
-  order: 2;
+.isk-header-top-row > #btnAddListing {
   display: inline-flex !important;
 
   flex: 0 1 auto;
-  max-width: 42%;
-
   min-width: 0;
+  max-width: 48%;
+
+  align-items: center;
+  justify-content: center;
+
+  margin: 0 !important;
+
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+
+  box-sizing: border-box;
 }
 
-/* Search */
+/* Search row */
 
 .nav-content > .search-box {
-  order: 3;
+  display: block !important;
 
-  flex: 0 0 100%;
   width: 100%;
   min-width: 0;
 
-  margin: 0;
+  margin: 10px 0 0 !important;
+
+  box-sizing: border-box;
+}
+
+.nav-content > .search-box input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
 /* Menu panel */
@@ -1243,16 +1282,15 @@ html[dir="ltr"] body {
   display: none !important;
 
   position: absolute;
-  top: calc(100% + 8px);
 
+  top: 52px;
   inset-inline-start: 0;
-  inset-inline-end: auto;
 
-  width: min(290px, calc(100vw - 24px));
+  width: min(290px, calc(100vw - 28px));
   max-height: 70vh;
 
-  overflow-y: auto;
   overflow-x: hidden;
+  overflow-y: auto;
 
   padding: 12px;
 
@@ -1267,25 +1305,32 @@ html[dir="ltr"] body {
   z-index: 10002;
 }
 
+/* Open menu */
+
 .isk-header-menu-panel.is-open {
   display: block !important;
 }
 
-/* Menu controls */
+/* Menu contents */
 
 .isk-header-menu-panel .nav-actions {
   display: flex !important;
 
   width: 100%;
+
   flex-direction: column !important;
   flex-wrap: nowrap !important;
 
   align-items: stretch !important;
+  justify-content: flex-start !important;
+
   gap: 10px !important;
 }
 
+/* Each menu control */
+
 .isk-header-menu-panel .nav-actions > * {
-  display: flex !important;
+  display: inline-flex !important;
 
   width: 100% !important;
   min-width: 0 !important;
@@ -1294,13 +1339,14 @@ html[dir="ltr"] body {
   height: auto !important;
   flex: 0 0 auto !important;
 
+  align-items: center !important;
   justify-content: flex-start !important;
-  box-sizing: border-box;
 
   margin: 0 !important;
+  box-sizing: border-box;
 }
 
-/* Never show publish button inside menu */
+/* Add Listing must not appear inside menu */
 
 .isk-header-menu-panel #btnAddListing {
   display: none !important;
@@ -1314,53 +1360,47 @@ html[dir="ltr"] body {
     padding: 8px 0;
   }
 
-  .nav-content {
-    justify-content: flex-start;
+  .isk-header-top-row {
     gap: 8px;
   }
 
   .isk-header-menu-toggle {
-    flex: 0 0 40px;
+    flex-basis: 40px;
     width: 40px;
     height: 40px;
   }
 
-  .nav-content > .logo {
-    font-size: 1.1rem;
-    margin-inline-end: auto;
+  .isk-header-top-row > .logo {
+    font-size: 1.05rem;
   }
 
-  .nav-content > #btnAddListing {
-    max-width: 42%;
-    padding: 7px 9px;
+  .isk-header-top-row > #btnAddListing {
+    max-width: 48%;
+    padding: 8px 10px;
     font-size: .78rem;
   }
 
   .nav-content > .search-box {
-    flex: 0 0 100%;
-    width: 100%;
-    min-width: 0;
+    margin-top: 10px !important;
   }
 
-  .isk-header-menu-panel {
-    width: min(290px, calc(100vw - 24px));
-  }
 }
 
 /* Very small screens */
 
 @media (max-width: 380px) {
 
-  .nav-content {
+  .isk-header-top-row {
     gap: 6px;
   }
 
-  .nav-content > .logo {
-    font-size: .95rem;
+  .isk-header-top-row > .logo {
+    font-size: .92rem;
   }
 
-  .nav-content > #btnAddListing {
-    max-width: 38%;
+  .isk-header-top-row > #btnAddListing {
+    max-width: 45%;
+    padding: 7px 8px;
     font-size: .72rem;
   }
 

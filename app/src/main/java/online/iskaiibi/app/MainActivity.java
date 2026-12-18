@@ -125,7 +125,18 @@ public class MainActivity extends Activity {
         webView = new WebView(this);
         setContentView(webView);
 
-        WebSettings settings = webView.getSettings();
+        
+WebSettings settings = webView.getSettings();
+
+settings.setJavaScriptEnabled(true);
+settings.setDomStorageEnabled(true);
+settings.setAllowFileAccess(true);
+settings.setLoadsImagesAutomatically(true);
+
+// Force WebView to load the latest website files
+webView.clearCache(true);
+settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
 
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);

@@ -124,6 +124,23 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         setContentView(webView);
+        // Keep WebView content below Android system bars
+ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
+    Insets systemBars = windowInsets.getInsets(
+            WindowInsetsCompat.Type.systemBars()
+    );
+
+    view.setPadding(
+            systemBars.left,
+            systemBars.top,
+            systemBars.right,
+            systemBars.bottom
+    );
+
+    return windowInsets;
+});
+
+ViewCompat.requestApplyInsets(webView);
 
         
 WebSettings settings = webView.getSettings();

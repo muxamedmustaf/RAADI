@@ -5619,34 +5619,37 @@ window.shareCurrentStore = function() {
     initAdminLock();
     
 
-    // ISKA IIBI: Stable Compact Header Menu
+    
+    // ISKA IIBI - REBUILT HEADER MENU
     (() => {
 
       const nav = document.querySelector('.nav-content');
 
-      if (!nav) {
-        console.warn('Header navigation not found.');
-        return;
-      }
+      if (!nav) return;
 
       const logo = nav.querySelector('.logo');
       const search = nav.querySelector('.search-box');
       const actions = nav.querySelector('.nav-actions');
 
-      if (!logo || !actions) {
-        console.warn('Header elements are missing.');
+      if (!logo || !search || !actions) {
+        console.error('Header elements are missing.');
         return;
       }
 
-      // Prevent duplicate menu creation
+      // Prevent duplicate initialization
       if (document.getElementById('iskHeaderMenuToggle')) {
         return;
       }
 
-      // Find the publish button
+      // Find Add Listing before moving the actions container
       const addListing = actions.querySelector('#btnAddListing');
 
-      // Create menu toggle button
+      // Create a dedicated top row
+      const topRow = document.createElement('div');
+
+      topRow.className = 'isk-header-top-row';
+
+      // Create menu button
       const toggle = document.createElement('button');
 
       toggle.id = 'iskHeaderMenuToggle';
@@ -5664,45 +5667,33 @@ window.shareCurrentStore = function() {
       panel.id = 'iskHeaderMenuPanel';
       panel.className = 'isk-header-menu-panel';
 
-      // Keep Add Listing visible outside the menu
+      // Insert the top row before search
+      nav.insertBefore(topRow, search);
+
+      // Build the top row in a fixed order
+      topRow.appendChild(toggle);
+      topRow.appendChild(logo);
+
+      // Keep Add Listing visible in the top row
       if (addListing) {
-
-        nav.insertBefore(
-          addListing,
-          search || actions
-        );
-
-        addListing.classList.add(
-          'isk-header-publish-visible'
-        );
-
+        addListing.classList.add('isk-header-publish-visible');
+        topRow.appendChild(addListing);
       }
 
-      // Place menu icon before the logo
-      nav.insertBefore(toggle, logo);
-
-      // Move the complete actions container
-      // This preserves existing and future header controls
+      // Move all remaining header controls into the menu
       panel.appendChild(actions);
 
-      // Add menu panel to navigation
+      // Attach menu panel to navigation
       nav.appendChild(panel);
 
       // Close menu
-      const closeMenu = () => {
-
+      function closeMenu() {
         panel.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+      }
 
-        toggle.setAttribute(
-          'aria-expanded',
-          'false'
-        );
-
-      };
-
-      // Toggle menu open / closed
+      // Toggle menu
       toggle.addEventListener('click', event => {
-
         event.stopPropagation();
 
         const isOpen = panel.classList.toggle('is-open');
@@ -5711,54 +5702,35 @@ window.shareCurrentStore = function() {
           'aria-expanded',
           String(isOpen)
         );
-
       });
 
-      // Close after clicking a menu button
+      // Close after choosing a menu button
       panel.addEventListener('click', event => {
-
         if (event.target.closest('button')) {
           closeMenu();
         }
-
       });
 
       // Close after changing language
       panel.addEventListener('change', event => {
-
         if (event.target.matches('select')) {
           closeMenu();
         }
-
       });
 
-      // Close when clicking outside navigation
+      // Close outside the menu
       document.addEventListener('click', event => {
-
-        if (!nav.contains(event.target)) {
+        if (!panel.contains(event.target) &&
+            !toggle.contains(event.target)) {
           closeMenu();
         }
-
       });
 
-      // Close with Escape key
+      // Close with Escape
       document.addEventListener('keydown', event => {
-
         if (event.key === 'Escape') {
           closeMenu();
         }
-
       });
 
     })();
-
-    
-    bindModalCloseEvents();
-    applyUrlParamsOnStart();
-
-    trackVisitorEvent('visit_start');
-
-    await syncFreePromoFromCloud();
-    await loadAndDisplayListings();
-  });
-})();

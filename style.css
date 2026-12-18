@@ -1166,22 +1166,21 @@ html[dir="ltr"] body {
 
 
 /* =========================================
-   ISKA IIBI - STABLE HEADER MENU
-   Corrected RTL / LTR / Mobile Layout
+   ISKA IIBI - HEADER MENU FINAL LAYOUT
 ========================================= */
-
-
-/* Main navigation container */
 
 .nav-content {
   position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
 }
-
 
 /* Menu icon */
 
 .isk-header-menu-toggle {
-  display: inline-flex;
+  display: inline-flex !important;
   align-items: center;
   justify-content: center;
 
@@ -1199,14 +1198,46 @@ html[dir="ltr"] body {
   color: var(--text);
 
   font-size: 23px;
-  line-height: 1;
-
   cursor: pointer;
-  z-index: 10001;
 }
 
+/* Logo */
 
-/* Menu panel - hidden by default */
+.nav-content > .logo {
+  order: 1;
+  flex: 0 0 auto;
+  margin-inline-end: auto;
+  white-space: nowrap;
+}
+
+/* Publish button */
+
+.nav-content > #btnAddListing {
+  order: 2;
+  display: inline-flex !important;
+
+  flex: 0 1 auto;
+  max-width: 42%;
+
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Search */
+
+.nav-content > .search-box {
+  order: 3;
+
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 0;
+
+  margin: 0;
+}
+
+/* Menu panel */
 
 .isk-header-menu-panel {
   display: none !important;
@@ -1217,11 +1248,11 @@ html[dir="ltr"] body {
   inset-inline-start: 0;
   inset-inline-end: auto;
 
-  width: min(290px, calc(100vw - 32px));
-  max-height: min(70vh, 520px);
+  width: min(290px, calc(100vw - 24px));
+  max-height: 70vh;
 
-  overflow-x: hidden;
   overflow-y: auto;
+  overflow-x: hidden;
 
   padding: 12px;
 
@@ -1231,37 +1262,27 @@ html[dir="ltr"] body {
   border: 1px solid var(--border);
   border-radius: 14px;
 
-  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  box-shadow: 0 10px 30px rgba(0,0,0,.18);
 
   z-index: 10002;
 }
-
-
-/* Show menu when opened */
 
 .isk-header-menu-panel.is-open {
   display: block !important;
 }
 
-
-/* Menu buttons container */
+/* Menu controls */
 
 .isk-header-menu-panel .nav-actions {
   display: flex !important;
 
   width: 100%;
-
   flex-direction: column !important;
   flex-wrap: nowrap !important;
 
   align-items: stretch !important;
-  justify-content: flex-start !important;
-
   gap: 10px !important;
 }
-
-
-/* Individual menu items */
 
 .isk-header-menu-panel .nav-actions > * {
   display: flex !important;
@@ -1273,65 +1294,19 @@ html[dir="ltr"] body {
   height: auto !important;
   flex: 0 0 auto !important;
 
-  align-items: center !important;
   justify-content: flex-start !important;
-
   box-sizing: border-box;
+
   margin: 0 !important;
 }
 
+/* Never show publish button inside menu */
 
-/* Hide publish button inside menu */
-
-.isk-header-menu-panel .nav-actions #btnAddListing {
+.isk-header-menu-panel #btnAddListing {
   display: none !important;
 }
 
-
-/* Keep publish button visible in header */
-
-.isk-header-publish-visible {
-  display: inline-flex !important;
-
-  order: 2;
-  flex: 0 0 auto;
-
-  white-space: nowrap;
-}
-
-
-/* Logo position */
-
-.nav-content > .logo {
-  order: 1;
-}
-
-
-/* Search position */
-
-.nav-content > .search-box {
-  order: 3;
-
-  flex: 1 1 100%;
-  width: 100%;
-  min-width: 100%;
-}
-
-
-/* Menu icon hover and focus */
-
-.isk-header-menu-toggle:hover {
-  border-color: var(--primary);
-  color: var(--primary);
-}
-
-.isk-header-menu-toggle:focus-visible {
-  outline: 3px solid rgba(15, 118, 110, .25);
-  outline-offset: 2px;
-}
-
-
-/* Mobile layout */
+/* Mobile */
 
 @media (max-width: 760px) {
 
@@ -1340,67 +1315,39 @@ html[dir="ltr"] body {
   }
 
   .nav-content {
-    display: flex;
-    flex-wrap: wrap;
-
-    align-items: center;
     justify-content: flex-start;
-
     gap: 8px;
   }
 
   .isk-header-menu-toggle {
-    order: 0;
     flex: 0 0 40px;
-
     width: 40px;
     height: 40px;
   }
 
   .nav-content > .logo {
-    order: 1;
+    font-size: 1.1rem;
     margin-inline-end: auto;
-
-    font-size: 1.15rem;
   }
 
-  .isk-header-publish-visible {
-    order: 2;
-
-    max-width: 58vw;
-
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+  .nav-content > #btnAddListing {
+    max-width: 42%;
+    padding: 7px 9px;
+    font-size: .78rem;
   }
 
   .nav-content > .search-box {
-    order: 3;
-
     flex: 0 0 100%;
     width: 100%;
-    min-width: 100%;
-
-    margin-top: 2px;
-  }
-
-  .search-box input {
-    padding: 9px 12px;
-    font-size: .9rem;
+    min-width: 0;
   }
 
   .isk-header-menu-panel {
     width: min(290px, calc(100vw - 24px));
-    max-height: 70vh;
-
-    inset-inline-start: 0;
-    inset-inline-end: auto;
   }
-
 }
 
-
-/* Small screens */
+/* Very small screens */
 
 @media (max-width: 380px) {
 
@@ -1409,18 +1356,12 @@ html[dir="ltr"] body {
   }
 
   .nav-content > .logo {
-    font-size: 1rem;
+    font-size: .95rem;
   }
 
-  .isk-header-menu-toggle {
-    width: 38px;
-    height: 38px;
-    flex-basis: 38px;
-  }
-
-  .isk-header-publish-visible {
-    max-width: 52vw;
-    font-size: .78rem;
+  .nav-content > #btnAddListing {
+    max-width: 38%;
+    font-size: .72rem;
   }
 
 }

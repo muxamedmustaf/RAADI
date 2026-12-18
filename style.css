@@ -1165,91 +1165,260 @@ html[dir="ltr"] body {
 }
 
 
-/* ISKA IIBI - Compact Header Menu */
+/* =========================================
+   ISKA IIBI - STABLE HEADER MENU
+========================================= */
+
+
+/* Main navigation container */
+
 .nav-content {
+
   position: relative;
+
 }
+
+
+/* Menu icon */
 
 .isk-header-menu-toggle {
+
   display: inline-flex;
+
   align-items: center;
+
   justify-content: center;
-  width: 42px;
-  height: 42px;
-  border: 1px solid var(--border, #cbd5e1);
-  border-radius: 12px;
-  background: var(--card-bg, #fff);
-  color: var(--text, #172033);
-  font-size: 23px;
-  cursor: pointer;
-  flex-shrink: 0;
+
   order: 0;
+
+  flex: 0 0 42px;
+
+  width: 42px;
+
+  height: 42px;
+
+  padding: 0;
+
+  border: 1px solid var(--border);
+
+  border-radius: 12px;
+
+  background: var(--card-bg);
+
+  color: var(--text);
+
+  font-size: 23px;
+
+  line-height: 1;
+
+  cursor: pointer;
+
+  z-index: 10001;
+
 }
+
+
+/* Menu panel - hidden by default */
 
 .isk-header-menu-panel {
-  display: none;
+
+  display: none !important;
+
   position: absolute;
+
   top: calc(100% + 8px);
+
   left: 0;
-  z-index: 9999;
-  width: min(280px, calc(100vw - 40px));
+
+  right: auto;
+
+  width: min(290px, calc(100vw - 32px));
+
+  max-height: min(70vh, 520px);
+
+  overflow-y: auto;
+
   padding: 12px;
-  background: var(--card-bg, #fff);
-  border: 1px solid var(--border, #cbd5e1);
+
+  background: var(--card-bg);
+
+  color: var(--text);
+
+  border: 1px solid var(--border);
+
   border-radius: 14px;
-  box-shadow: 0 8px 28px rgba(0,0,0,.15);
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
+
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+
+  z-index: 10002;
+
 }
+
+
+/* Show menu when opened */
 
 .isk-header-menu-panel.is-open {
-  display: flex;
+
+  display: block !important;
+
 }
 
-.isk-header-menu-panel > * {
+
+/* Menu buttons container */
+
+.isk-header-menu-panel .nav-actions {
+
+  display: flex !important;
+
   width: 100%;
-  box-sizing: border-box;
-  margin: 0 !important;
-  justify-content: flex-start;
+
+  flex-direction: column !important;
+
+  flex-wrap: nowrap !important;
+
+  align-items: stretch !important;
+
+  justify-content: flex-start !important;
+
+  gap: 10px !important;
+
 }
+
+
+/* Individual menu items */
+
+.isk-header-menu-panel .nav-actions > * {
+
+  display: flex !important;
+
+  width: 100% !important;
+
+  min-width: 0 !important;
+
+  min-height: 42px;
+
+  height: auto !important;
+
+  flex: 0 0 auto !important;
+
+  justify-content: flex-start !important;
+
+  box-sizing: border-box;
+
+  margin: 0 !important;
+
+}
+
+
+/* Hide publish button inside menu */
+
+.isk-header-menu-panel .nav-actions #btnAddListing {
+
+  display: none !important;
+
+}
+
+
+/* Keep publish button visible */
+
+.isk-header-publish-visible {
+
+  display: inline-flex !important;
+
+  order: 2;
+
+  flex: 0 0 auto;
+
+  white-space: nowrap;
+
+}
+
+
+/* Logo position */
+
+.nav-content > .logo {
+
+  order: 1;
+
+}
+
+
+/* Search position */
+
+.nav-content > .search-box {
+
+  order: 3;
+
+  flex: 1 1 100%;
+
+  width: 100%;
+
+  min-width: 100%;
+
+}
+
+
+/* Mobile layout */
 
 @media (max-width: 760px) {
-  .isk-header-menu-toggle {
-    order: 0;
-  }
 
   .nav-content {
-    position: relative;
+
+    justify-content: flex-start;
+
+    gap: 8px;
+
   }
+
+
+  .isk-header-menu-toggle {
+
+    order: 0;
+
+  }
+
+
+  .nav-content > .logo {
+
+    order: 1;
+
+    margin-right: auto;
+
+  }
+
+
+  .isk-header-publish-visible {
+
+    order: 2;
+
+    max-width: 58vw;
+
+    overflow: hidden;
+
+    text-overflow: ellipsis;
+
+  }
+
+
+  .nav-content > .search-box {
+
+    order: 3;
+
+    flex: 0 0 100%;
+
+    width: 100%;
+
+    min-width: 100%;
+
+  }
+
 
   .isk-header-menu-panel {
+
     left: 0;
+
     right: auto;
+
   }
-}
 
-
-/* FIX: ISKA IIBI MENU DISPLAY */
-.isk-header-menu-panel {
-  display: none !important;
-  flex-direction: column !important;
-  flex-wrap: nowrap !important;
-  align-items: stretch !important;
-  justify-content: flex-start !important;
-  width: min(280px, calc(100vw - 40px)) !important;
-  height: auto !important;
-  z-index: 99999 !important;
-}
-
-.isk-header-menu-panel.is-open {
-  display: flex !important;
-}
-
-.isk-header-menu-panel > * {
-  width: 100% !important;
-  min-width: 0 !important;
-  flex-shrink: 0 !important;
-  box-sizing: border-box !important;
-  margin: 0 !important;
 }

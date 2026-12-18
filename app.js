@@ -5742,3 +5742,4 @@ applyUrlParamsOnStart();
 await loadAndDisplayListings();
 
 });
+  })();

@@ -5617,6 +5617,68 @@ window.shareCurrentStore = function() {
     initInvoicePicker();
     initAddListingForm();
     initAdminLock();
+    
+    // ISKA IIBI: Compact Header Menu
+    (() => {
+      const nav = document.querySelector('.nav-content');
+      const actions = document.querySelector('.nav-actions');
+
+      if (!nav || !actions || document.getElementById('iskHeaderMenuToggle')) return;
+
+      const toggle = document.createElement('button');
+      toggle.id = 'iskHeaderMenuToggle';
+      toggle.type = 'button';
+      toggle.className = 'isk-header-menu-toggle';
+      toggle.textContent = '☰';
+      toggle.setAttribute('aria-label', 'Open menu');
+      toggle.setAttribute('aria-expanded', 'false');
+
+      const panel = document.createElement('div');
+      panel.id = 'iskHeaderMenuPanel';
+      panel.className = 'isk-header-menu-panel';
+
+      nav.insertBefore(toggle, nav.firstChild);
+      nav.appendChild(panel);
+
+      // نقل العناصر الموجودة دون إنشاء نسخ أو حذف وظائفها
+      [
+        'langSelect',
+        'themeToggle',
+        'iskNotificationBellBtn',
+        'clientLoginHeaderBtn',
+        'adminToggleBtn'
+      ].forEach(id => {
+        const element = document.getElementById(id);
+        if (element) panel.appendChild(element);
+      });
+
+      toggle.addEventListener('click', () => {
+        const isOpen = panel.classList.toggle('is-open');
+        toggle.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      document.addEventListener('click', event => {
+        if (!nav.contains(event.target)) {
+          panel.classList.remove('is-open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      panel.addEventListener('click', event => {
+        if (event.target.closest('button')) {
+          panel.classList.remove('is-open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') {
+          panel.classList.remove('is-open');
+          toggle.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+    
     bindModalCloseEvents();
     applyUrlParamsOnStart();
 

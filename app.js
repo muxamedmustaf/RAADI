@@ -5734,13 +5734,11 @@ window.shareCurrentStore = function() {
       });
 
     })();
+// Complete page initialization
+bindModalCloseEvents();
+applyUrlParamsOnStart();
 
-    // Complete page initialization
-    bindModalCloseEvents();
-    applyUrlParamsOnStart();
+// Load public advertisements immediately on page startup
+await loadAndDisplayListings();
 
-  });
-
-})();
-
-                          
+});

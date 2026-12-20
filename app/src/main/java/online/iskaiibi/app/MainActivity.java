@@ -127,6 +127,15 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         setContentView(webView);
+        int green = 0xFFDDF5E5;
+
+getWindow().setStatusBarColor(green);
+getWindow().getDecorView().setBackgroundColor(green);
+getWindow().getDecorView().setSystemUiVisibility(
+        android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+);
+
+webView.setBackgroundColor(green);
         // Keep WebView content below Android system bars
 ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
     Insets systemBars = windowInsets.getInsets(

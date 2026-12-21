@@ -5617,7 +5617,40 @@ window.shareCurrentStore = function() {
     initInvoicePicker();
     initAddListingForm();
     initAdminLock();
-    
+  // Initialize Dark Mode
+const themeToggle = document.getElementById('themeToggle');
+
+function applyTheme(isDark) {
+  document.body.classList.toggle('dark', isDark);
+
+  if (themeToggle) {
+    themeToggle.textContent = isDark ? '☀️' : '🌙';
+    themeToggle.title = isDark ? 'Light Mode' : 'Dark Mode';
+  }
+}
+
+let savedTheme = 'light';
+
+try {
+  savedTheme = localStorage.getItem('iskaiibi_theme') || 'light';
+} catch (_) {}
+
+applyTheme(savedTheme === 'dark');
+
+if (themeToggle) {
+  themeToggle.addEventListener('click', () => {
+    const isDark = !document.body.classList.contains('dark');
+
+    applyTheme(isDark);
+
+    try {
+      localStorage.setItem(
+        'iskaiibi_theme',
+        isDark ? 'dark' : 'light'
+      );
+    } catch (_) {}
+  });
+}  
 
     
     // ISKA IIBI - REBUILT HEADER MENU

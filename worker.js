@@ -1,3 +1,4 @@
+
 const SESSION_TTL_SECONDS = 8 * 60 * 60;
 
 function jsonResponse(data, status = 200, extraHeaders = {}) {
@@ -126,7 +127,7 @@ function sanitizeEventPayload(body) {
       visitor_id: visitorId,
       session_id: sessionId,
       platform: cleanText(body?.platform, 60) || 'web',
-      device_type: cleanText(body?.device_type, 60) || 'unknown',
+      device: cleanText(body?.device_type || body?.device, 60) || 'unknown',
       browser: cleanText(body?.browser, 80) || 'unknown',
       store_name: cleanText(body?.store_name, 160),
       listing_id: cleanText(body?.listing_id, 120),
@@ -285,24 +286,24 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (url.pathname === '/api/config') {
-  if (request.method !== 'GET') {
-    return jsonResponse({ error: 'Method not allowed' }, 405);
-  }
+      if (request.method !== 'GET') {
+        return jsonResponse({ error: 'Method not allowed' }, 405);
+      }
 
-  const supabaseUrl = String(env.SUPABASE_URL || '').trim();
-  const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
+      const supabaseUrl = String(env.SUPABASE_URL || '').trim();
+      const supabaseAnonKey = String(env.SUPABASE_ANON_KEY || '').trim();
 
-  if (!supabaseUrl || !supabaseAnonKey) {
-    return jsonResponse({
-      error: 'Supabase public configuration missing'
-    }, 500);
-  }
+      if (!supabaseUrl || !supabaseAnonKey) {
+        return jsonResponse({
+          error: 'Supabase public configuration missing'
+        }, 500);
+      }
 
-  return jsonResponse({
-    SUPABASE_URL: supabaseUrl,
-    SUPABASE_ANON_KEY: supabaseAnonKey
-  });
-}
+      return jsonResponse({
+        SUPABASE_URL: supabaseUrl,
+        SUPABASE_ANON_KEY: supabaseAnonKey
+      });
+    }
 
     if (url.pathname === '/api/verify-admin') {
       if (request.method !== 'POST') {

@@ -5612,6 +5612,7 @@ window.shareCurrentStore = function() {
 
     injectCartonStyles();
     translateStaticPage();
+    trackVisitorEvent('visit_start');
     initSearchAndFilters();
     initMultipleImagePicker();
     initInvoicePicker();

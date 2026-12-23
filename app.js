@@ -3628,6 +3628,9 @@ window.shareCurrentStore = function() {
           : ev.event_type === 'store_open'
           ? (ev.store_name || '')
           : '';
+                const locationLabel = [ev.city, ev.country]
+          .filter(Boolean)
+          .join(', ');
 
         return `
           <div class="isk-visitor-row ${isUnread ? 'unread' : ''}">
@@ -3646,11 +3649,13 @@ window.shareCurrentStore = function() {
                     ${isUnread ? escapeHtml(t('unreadTag')) : escapeHtml(t('readTag'))}
                   </span>
                 </div>
-                <div class="isk-visitor-meta">
-                  <span>📱 ${escapeHtml(ev.device_type || 'unknown')}</span>
+                                <div class="isk-visitor-meta">
+                  <span>📱 ${escapeHtml(ev.device || ev.device_type || 'unknown')}</span>
+                  ${locationLabel ? `<span>📍 ${escapeHtml(locationLabel)}</span>` : ''}
                   <span>💻 ${escapeHtml(ev.platform || 'web')}</span>
                   <span>🌐 ${escapeHtml(ev.browser || 'unknown')}</span>
                   ${timeStr ? `<span>🕒 ${escapeHtml(timeStr)}</span>` : ''}
+                </div>
                 </div>
               </div>
             </div>

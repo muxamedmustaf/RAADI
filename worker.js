@@ -186,6 +186,8 @@ async function handleVisitorEvents(request, env) {
     if (error) {
       return jsonResponse({ error }, 400);
     }
+    record.country = String(request.cf?.country || '').slice(0, 2) || null;
+record.city = String(request.cf?.city || '').slice(0, 100) || null;
 
     const res = await fetch(`${supabaseUrl}/rest/v1/visitor_events`, {
       method: 'POST',

@@ -2136,10 +2136,14 @@
         margin: 12px 0;
       }
       .isk-visitor-list {
-        display: flex;
-        flex-direction: column;
-        gap: 8px;
-      }
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 55vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px;
+}
       .isk-visitor-row {
         display: flex;
         align-items: flex-start;
@@ -3659,7 +3663,6 @@ window.shareCurrentStore = function() {
                 </div>
               </div>
             </div>
-          </div>
         `;
       }).join('');
 

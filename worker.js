@@ -123,6 +123,7 @@ function sanitizeEventPayload(body) {
 
   return {
     record: {
+      event_key: crypto.randomUUID(),
       event_type: eventType,
       visitor_id: visitorId,
       session_id: sessionId,

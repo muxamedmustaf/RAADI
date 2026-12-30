@@ -5,16 +5,25 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.pm.PackageInfo;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.Typeface;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.provider.Settings;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebResourceRequest;
+import android.widget.FrameLayout;
 import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
@@ -37,6 +46,9 @@ public class MainActivity extends Activity {
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
 
+    private FrameLayout rootLayout;
+    private SplashView splashView;
+
     private static final String WEBSITE_URL =
             "https://iskaiibi.online";
 
@@ -54,6 +66,8 @@ public class MainActivity extends Activity {
     private File pendingInstallFile;
     private boolean waitingForInstallPermission = false;
     private boolean updateDownloadRunning = false;
+
+    private boolean splashFinished = false;
 
     private boolean openWhatsApp(String url) {
 
@@ -125,57 +139,71 @@ public class MainActivity extends Activity {
 
         super.onCreate(savedInstanceState);
 
-        webView = new WebView(this);
-        setContentView(webView);
         int green = 0xFFDDF5E5;
 
-getWindow().setStatusBarColor(green);
-getWindow().getDecorView().setBackgroundColor(green);
-getWindow().getDecorView().setSystemUiVisibility(
-        android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
-);
+        // Main application container
+        rootLayout = new FrameLayout(this);
+        rootLayout.setBackgroundColor(green);
 
-webView.setBackgroundColor(green);
+        webView = new WebView(this);
+
+        rootLayout.addView(
+                webView,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                )
+        );
+
+        setContentView(rootLayout);
+
+        getWindow().setStatusBarColor(green);
+        getWindow().getDecorView().setBackgroundColor(green);
+
+        getWindow().getDecorView().setSystemUiVisibility(
+                View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR
+        );
+
+        webView.setBackgroundColor(green);
+
         // Keep WebView content below Android system bars
-ViewCompat.setOnApplyWindowInsetsListener(webView, (view, windowInsets) -> {
-    Insets systemBars = windowInsets.getInsets(
-            WindowInsetsCompat.Type.systemBars()
-    );
+        ViewCompat.setOnApplyWindowInsetsListener(
+                webView,
+                (view, windowInsets) -> {
 
-    view.setPadding(
-            systemBars.left,
-            systemBars.top,
-            systemBars.right,
-            systemBars.bottom
-    );
+                    Insets systemBars = windowInsets.getInsets(
+                            WindowInsetsCompat.Type.systemBars()
+                    );
 
-    return windowInsets;
-});
+                    view.setPadding(
+                            systemBars.left,
+                            systemBars.top,
+                            systemBars.right,
+                            systemBars.bottom
+                    );
 
-ViewCompat.requestApplyInsets(webView);
+                    return windowInsets;
+                }
+        );
 
-        
-WebSettings settings = webView.getSettings();
+        ViewCompat.requestApplyInsets(webView);
 
-settings.setJavaScriptEnabled(true);
-settings.setDomStorageEnabled(true);
-settings.setAllowFileAccess(true);
-settings.setLoadsImagesAutomatically(true);
-
-// Force WebView to load the latest website files
-webView.clearCache(true);
-settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
-
+        WebSettings settings = webView.getSettings();
 
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setAllowFileAccess(true);
         settings.setLoadsImagesAutomatically(true);
+
+        // Force WebView to load the latest website files
+        webView.clearCache(true);
+        settings.setCacheMode(WebSettings.LOAD_NO_CACHE);
+
         // Correct mobile viewport rendering
-settings.setUseWideViewPort(true);
-settings.setLoadWithOverviewMode(false);
-settings.setTextZoom(100);
-webView.setInitialScale(0);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(false);
+        settings.setTextZoom(100);
+        webView.setInitialScale(0);
 
         webView.setWebViewClient(new WebViewClient() {
 
@@ -245,7 +273,258 @@ webView.setInitialScale(0);
             webView.loadUrl(WEBSITE_URL);
         }
 
-        checkForUpdate();
+        // Show animated splash over the website
+        showAnimatedSplash();
+    }
+
+    // Animated opening screen
+    private void showAnimatedSplash() {
+
+        splashFinished = false;
+
+        splashView = new SplashView(this);
+
+        rootLayout.addView(
+                splashView,
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT
+                )
+        );
+
+        // Start fade at 9 seconds, finish at 10 seconds
+        rootLayout.postDelayed(() -> {
+
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            if (splashView != null) {
+
+                splashView.animate()
+                        .alpha(0f)
+                        .setDuration(1000)
+                        .withEndAction(() -> {
+
+                            if (rootLayout != null &&
+                                    splashView != null) {
+
+                                rootLayout.removeView(splashView);
+                                splashView = null;
+                            }
+
+                            splashFinished = true;
+
+                            // Check updates after splash screen
+                            checkForUpdate();
+                        })
+                        .start();
+
+            } else {
+
+                splashFinished = true;
+                checkForUpdate();
+            }
+
+        }, 9000);
+    }
+
+    // Animated birds and brand name
+    private static class SplashView extends View {
+
+        private final Paint paint =
+                new Paint(Paint.ANTI_ALIAS_FLAG);
+
+        private final long startTime =
+                SystemClock.uptimeMillis();
+
+        private final String brand = "iskaiibi.online";
+
+        private final int birdCount = 14;
+
+        private final float density;
+
+        public SplashView(android.content.Context context) {
+
+            super(context);
+
+            density = getResources()
+                    .getDisplayMetrics().density;
+
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+
+            super.onDraw(canvas);
+
+            float elapsed =
+                    (SystemClock.uptimeMillis() - startTime)
+                            / 1000f;
+
+            float w = getWidth();
+            float h = getHeight();
+
+            float cx = w / 2f;
+            float cy = h / 2f;
+
+            canvas.drawColor(0xFFDDF5E5);
+
+            // Soft green background decoration
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(0x2270B987);
+
+            canvas.drawCircle(
+                    cx,
+                    cy - 25f * density,
+                    w * 0.38f,
+                    paint
+            );
+
+            paint.setColor(0x1870B987);
+
+            canvas.drawCircle(
+                    cx,
+                    cy - 25f * density,
+                    w * 0.27f,
+                    paint
+            );
+
+            // Smooth bird gathering animation
+            float progress = Math.min(1f, elapsed / 7f);
+
+            progress =
+                    progress * progress * (3f - 2f * progress);
+
+            for (int i = 0; i < birdCount; i++) {
+
+                float angle =
+                        (float) (i * Math.PI * 2 / birdCount);
+
+                float startX =
+                        cx + (float) Math.cos(angle) * w * 0.48f;
+
+                float startY =
+                        cy - 55f * density
+                        + (float) Math.sin(angle) * h * 0.31f;
+
+                float targetX =
+                        cx + (i - (birdCount - 1) / 2f)
+                        * 15f * density;
+
+                float targetY =
+                        cy - 100f * density
+                        + (float) Math.sin(angle) * 15f * density;
+
+                float x =
+                        startX + (targetX - startX) * progress;
+
+                float y =
+                        startY + (targetY - startY) * progress;
+
+                float wingMotion =
+                        (float) Math.sin(
+                                elapsed * 5f + i
+                        ) * 5f * density;
+
+                paint.setColor(0xFF237A4A);
+                paint.setStyle(Paint.Style.STROKE);
+                paint.setStrokeWidth(2.5f * density);
+                paint.setStrokeCap(Paint.Cap.ROUND);
+
+                Path bird = new Path();
+
+                bird.moveTo(
+                        x - 10f * density,
+                        y + wingMotion
+                );
+
+                bird.quadTo(
+                        x - 5f * density,
+                        y - 7f * density,
+                        x,
+                        y
+                );
+
+                bird.quadTo(
+                        x + 5f * density,
+                        y - 7f * density,
+                        x + 10f * density,
+                        y + wingMotion
+                );
+
+                canvas.drawPath(bird, paint);
+            }
+
+            // Brand name gradually appears
+            float textAlpha = Math.max(
+                    0f,
+                    Math.min(1f, (elapsed - 5.2f) / 1.8f)
+            );
+
+            paint.setStyle(Paint.Style.FILL);
+
+            paint.setColor(
+                    Color.argb(
+                            (int) (255 * textAlpha),
+                            23,
+                            107,
+                            59
+                    )
+            );
+
+            paint.setTypeface(
+                    Typeface.create(
+                            "sans-serif",
+                            Typeface.BOLD
+                    )
+            );
+
+            paint.setTextAlign(Paint.Align.CENTER);
+
+            paint.setTextSize(
+                    Math.min(w * 0.085f, 35f * density)
+            );
+
+            canvas.drawText(
+                    brand,
+                    cx,
+                    cy + 30f * density,
+                    paint
+            );
+
+            // Somali tagline
+            paint.setTextSize(13f * density);
+
+            paint.setTypeface(
+                    Typeface.create(
+                            "sans-serif",
+                            Typeface.NORMAL
+                    )
+            );
+
+            paint.setColor(
+                    Color.argb(
+                            (int) (190 * textAlpha),
+                            40,
+                            107,
+                            69
+                    )
+            );
+
+            canvas.drawText(
+                    "Suuqaaga • Fursadahaaga",
+                    cx,
+                    cy + 65f * density,
+                    paint
+            );
+
+            // Continue animation frames
+            if (elapsed < 9f) {
+                postInvalidateDelayed(16);
+            }
+        }
     }
 
     // فحص وجود إصدار جديد
@@ -598,6 +877,11 @@ webView.setInitialScale(0);
         if (fileCallback != null) {
             fileCallback.onReceiveValue(null);
             fileCallback = null;
+        }
+
+        if (splashView != null) {
+            splashView.animate().cancel();
+            splashView = null;
         }
 
         if (webView != null) {
